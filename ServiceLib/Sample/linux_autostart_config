@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Exec=$ExecPath$
+Hidden=false
+NoDisplay=false
+X-GNOME-Autostart-enabled=true
+Name[en_US]=ArasClient
+Name=ArasClient
+Comment[en_US]=ArasClient
+Comment=ArasClient

@@ -1,0 +1,216 @@
+<UserControl
+    x:Class="ArasClient.Desktop.Views.ClashProxiesView"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:conv="using:ArasClient.Desktop.Converters"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:dd="clr-namespace:ArasClient.Desktop.DesignData"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:resx="clr-namespace:ServiceLib.Resx;assembly=ServiceLib"
+    xmlns:vms="clr-namespace:ServiceLib.ViewModels;assembly=ServiceLib"
+    d:DesignHeight="450"
+    d:DesignWidth="800"
+    x:DataType="vms:ClashProxiesViewModel"
+    Design.DataContext="{x:Static dd:DesignData.ClashProxies}"
+    mc:Ignorable="d">
+    <UserControl.Resources>
+        <conv:DelayColorConverter x:Key="DelayColorConverter" />
+    </UserControl.Resources>
+
+    <DockPanel Margin="4">
+        <Border
+            Margin="0,0,0,8"
+            Classes="ArasGlassBar"
+            DockPanel.Dock="Top">
+            <WrapPanel
+                VerticalAlignment="Center"
+                Orientation="Horizontal">
+
+                <TextBlock
+                    Margin="4,0,6,0"
+                    VerticalAlignment="Center"
+                    FontSize="12"
+                    Foreground="{DynamicResource ArasTextSecondaryBrush}"
+                    Text="{x:Static resx:ResUI.menuRulemode}" />
+                <ComboBox
+                    x:Name="cmbRulemode"
+                    Width="112"
+                    Margin="0,2,12,2">
+                    <ComboBox.ItemTemplate>
+                        <DataTemplate x:DataType="x:String">
+                            <TextBlock Text="{Binding}" />
+                        </DataTemplate>
+                    </ComboBox.ItemTemplate>
+                </ComboBox>
+
+                <TextBlock
+                    Margin="0,0,6,0"
+                    VerticalAlignment="Center"
+                    FontSize="12"
+                    Foreground="{DynamicResource ArasTextSecondaryBrush}"
+                    Text="{x:Static resx:ResUI.TbSorting}" />
+                <ComboBox
+                    x:Name="cmbSorting"
+                    Width="112"
+                    Margin="0,2,10,2">
+                    <ComboBoxItem Content="{x:Static resx:ResUI.TbSortingDelay}" />
+                    <ComboBoxItem Content="{x:Static resx:ResUI.TbSortingName}" />
+                    <ComboBoxItem Content="{x:Static resx:ResUI.TbSortingDefault}" />
+                </ComboBox>
+
+                <Button
+                    x:Name="menuProxiesReload"
+                    Margin="2,0"
+                    Classes="IconButton"
+                    ToolTip.Tip="{x:Static resx:ResUI.menuProxiesReload}">
+                    <Button.Content>
+                        <PathIcon Data="{StaticResource SemiIconRefresh}" />
+                    </Button.Content>
+                </Button>
+
+                <Button
+                    x:Name="menuGroupProxiesDelaytest"
+                    Margin="2,0,10,0"
+                    Classes="IconButton"
+                    ToolTip.Tip="{x:Static resx:ResUI.menuDelaytest}">
+                    <Button.Content>
+                        <PathIcon Data="{StaticResource SemiIconBolt}" />
+                    </Button.Content>
+                </Button>
+
+                <StackPanel
+                    Margin="4,0,0,0"
+                    VerticalAlignment="Center"
+                    Orientation="Horizontal"
+                    Spacing="6">
+                    <TextBlock
+                        VerticalAlignment="Center"
+                        FontSize="12"
+                        Foreground="{DynamicResource ArasTextSecondaryBrush}"
+                        Text="{x:Static resx:ResUI.TbAutoRefresh}" />
+                    <ToggleSwitch
+                        x:Name="togAutoRefresh"
+                        HorizontalAlignment="Left"
+                        Theme="{DynamicResource SimpleToggleSwitch}" />
+                </StackPanel>
+            </WrapPanel>
+        </Border>
+
+        <Grid ColumnDefinitions="0.42*,6,0.58*">
+            <Border
+                Grid.Column="0"
+                Padding="6"
+                Classes="ArasSubCard">
+                <ListBox
+                    x:Name="lstProxyGroups"
+                    ItemsSource="{Binding ProxyGroups}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <StackPanel Orientation="Vertical" Spacing="4" />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Border
+                                Padding="10,8"
+                                Background="{DynamicResource ArasGlassCardBrush}"
+                                BorderBrush="{DynamicResource ArasGlassBorderBrush}"
+                                BorderThickness="1"
+                                CornerRadius="10">
+                                <Grid RowDefinitions="Auto,6,Auto">
+                                    <DockPanel Grid.Row="0">
+                                        <TextBlock
+                                            Margin="6,0,0,0"
+                                            VerticalAlignment="Center"
+                                            DockPanel.Dock="Right"
+                                            FontSize="11"
+                                            Foreground="{DynamicResource ArasAccentBrush}"
+                                            Text="{Binding Type}" />
+                                        <TextBlock
+                                            VerticalAlignment="Center"
+                                            FontWeight="SemiBold"
+                                            Foreground="{DynamicResource ArasTextPrimaryBrush}"
+                                            Text="{Binding Name}"
+                                            TextTrimming="CharacterEllipsis" />
+                                    </DockPanel>
+                                    <TextBlock
+                                        Grid.Row="2"
+                                        FontSize="11.5"
+                                        Foreground="{DynamicResource ArasTextSecondaryBrush}"
+                                        Text="{Binding Now}"
+                                        TextTrimming="CharacterEllipsis" />
+                                </Grid>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ListBox>
+            </Border>
+
+            <Border
+                Grid.Column="2"
+                Padding="8"
+                Classes="ArasSubCard">
+                <ListBox x:Name="lstProxyDetails" ItemsSource="{Binding ProxyDetails}">
+                    <ItemsControl.ContextMenu>
+                        <ContextMenu>
+                            <MenuItem x:Name="menuProxyDelaytest" Header="{x:Static resx:ResUI.menuDelaytest}" />
+                            <MenuItem
+                                x:Name="menuProxiesSelectActivity"
+                                Header="{x:Static resx:ResUI.menuProxiesSelectActivity}"
+                                InputGesture="Enter" />
+                        </ContextMenu>
+                    </ItemsControl.ContextMenu>
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <WrapPanel Orientation="Horizontal" />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Border
+                                Width="178"
+                                Margin="2"
+                                Padding="10,8"
+                                Background="{DynamicResource ArasGlassCardBrush}"
+                                BorderBrush="{DynamicResource ArasGlassBorderBrush}"
+                                BorderThickness="1"
+                                CornerRadius="12">
+                                <DockPanel>
+                                    <Border
+                                        Width="4"
+                                        Margin="0,1,8,1"
+                                        Background="{DynamicResource ArasAccentBrush}"
+                                        CornerRadius="2"
+                                        DockPanel.Dock="Left"
+                                        IsVisible="{Binding IsActive}" />
+                                    <Grid RowDefinitions="Auto,8,Auto">
+                                        <TextBlock
+                                            Grid.Row="0"
+                                            FontWeight="SemiBold"
+                                            Foreground="{DynamicResource ArasTextPrimaryBrush}"
+                                            Text="{Binding Name}"
+                                            TextTrimming="CharacterEllipsis" />
+                                        <DockPanel Grid.Row="2">
+                                            <TextBlock
+                                                Margin="6,0,0,0"
+                                                DockPanel.Dock="Right"
+                                                FontSize="11.5"
+                                                FontWeight="SemiBold"
+                                                Foreground="{Binding Path=Delay, Converter={StaticResource DelayColorConverter}}"
+                                                Text="{Binding DelayName}" />
+                                            <TextBlock
+                                                FontSize="11.5"
+                                                Foreground="{DynamicResource ArasTextSecondaryBrush}"
+                                                Text="{Binding Type}"
+                                                TextTrimming="CharacterEllipsis" />
+                                        </DockPanel>
+                                    </Grid>
+                                </DockPanel>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ListBox>
+            </Border>
+        </Grid>
+    </DockPanel>
+</UserControl>

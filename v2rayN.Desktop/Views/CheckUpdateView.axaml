@@ -1,0 +1,149 @@
+<UserControl
+    x:Class="ArasClient.Desktop.Views.CheckUpdateView"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:dd="clr-namespace:ArasClient.Desktop.DesignData"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:resx="clr-namespace:ServiceLib.Resx;assembly=ServiceLib"
+    xmlns:vms="clr-namespace:ServiceLib.ViewModels;assembly=ServiceLib"
+    d:DesignHeight="600"
+    d:DesignWidth="800"
+    x:DataType="vms:CheckUpdateViewModel"
+    Design.DataContext="{x:Static dd:DesignData.CheckUpdate}"
+    Background="#EE141E32"
+    mc:Ignorable="d">
+
+    <DockPanel Margin="10">
+        <Border
+            Margin="0,0,0,10"
+            Padding="14,10"
+            Classes="ArasGlassBar"
+            DockPanel.Dock="Top">
+            <StackPanel Spacing="2">
+                <TextBlock
+                    FontSize="14"
+                    FontWeight="SemiBold"
+                    Foreground="{DynamicResource ArasTextPrimaryBrush}"
+                    Text="ArasClient Component Updates" />
+                <TextBlock
+                    FontSize="12"
+                    Foreground="{DynamicResource ArasTextSecondaryBrush}"
+                    Text="Check and update proxy cores, geo databases, and runtime components." />
+            </StackPanel>
+        </Border>
+
+        <Border
+            Margin="0,10,0,0"
+            Padding="12,8"
+            Classes="ArasGlassBar"
+            DockPanel.Dock="Bottom">
+            <DockPanel LastChildFill="False">
+                <StackPanel
+                    VerticalAlignment="Center"
+                    DockPanel.Dock="Left"
+                    Orientation="Horizontal"
+                    Spacing="8">
+                    <TextBlock
+                        VerticalAlignment="Center"
+                        Foreground="{DynamicResource ArasTextSecondaryBrush}"
+                        Text="{x:Static resx:ResUI.TbSettingsEnableUpdateViaProxy}" />
+                    <ToggleSwitch
+                        x:Name="togEnableUpdateViaProxy"
+                        HorizontalAlignment="Left"
+                        VerticalAlignment="Center" />
+                </StackPanel>
+
+                <StackPanel
+                    VerticalAlignment="Center"
+                    DockPanel.Dock="Right"
+                    Orientation="Horizontal"
+                    Spacing="8">
+                    <Button
+                        x:Name="btnCheckOnly"
+                        MinWidth="110"
+                        Content="{x:Static resx:ResUI.menuCheckOnly}" />
+                    <Button
+                        x:Name="btnCheckUpdate"
+                        MinWidth="120"
+                        Background="{DynamicResource ArasAccentBrush}"
+                        Content="{x:Static resx:ResUI.menuCheckAndUpdate}"
+                        FontWeight="SemiBold"
+                        Foreground="{DynamicResource ArasAccentFgBrush}" />
+                </StackPanel>
+            </DockPanel>
+        </Border>
+
+        <Border Padding="8" Classes="ArasSubCard">
+            <ListBox
+                x:Name="lstCheckUpdates"
+                BorderThickness="0"
+                ItemsSource="{Binding CheckUpdateModels}">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <StackPanel Orientation="Vertical" Spacing="6" />
+                    </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <Border
+                            Padding="12,8"
+                            Background="{DynamicResource ArasGlassCardBrush}"
+                            BorderBrush="{DynamicResource ArasGlassBorderBrush}"
+                            BorderThickness="1"
+                            CornerRadius="12">
+                            <Grid
+                                MinWidth="640"
+                                ColumnDefinitions="Auto,2*,1.2*,3*"
+                                RowDefinitions="Auto">
+                                <ToggleSwitch
+                                    x:Name="togAutoRefresh"
+                                    Grid.Column="0"
+                                    Margin="0,0,10,0"
+                                    HorizontalAlignment="Left"
+                                    VerticalAlignment="Center"
+                                    IsChecked="{Binding IsSelected}" />
+
+                                <DockPanel
+                                    Grid.Column="1"
+                                    Margin="4,0,8,0"
+                                    VerticalAlignment="Center"
+                                    IsVisible="{Binding ShowCheckPreRelease}">
+                                    <ToggleSwitch
+                                        Margin="0,0,6,0"
+                                        HorizontalAlignment="Left"
+                                        VerticalAlignment="Center"
+                                        IsChecked="{Binding IsCheckPreRelease}"
+                                        OffContent=""
+                                        OnContent="" />
+                                    <TextBlock
+                                        VerticalAlignment="Center"
+                                        Foreground="{DynamicResource ArasTextSecondaryBrush}"
+                                        Text="{x:Static resx:ResUI.TbSettingsEnableCheckPreReleaseUpdate}"
+                                        TextWrapping="Wrap" />
+                                </DockPanel>
+
+                                <TextBlock
+                                    Grid.Column="2"
+                                    Margin="4,0"
+                                    HorizontalAlignment="Left"
+                                    VerticalAlignment="Center"
+                                    FontWeight="SemiBold"
+                                    Foreground="{DynamicResource ArasTextPrimaryBrush}"
+                                    Text="{Binding CoreTypeForStorage}" />
+                                <TextBlock
+                                    Grid.Column="3"
+                                    Margin="4,0"
+                                    HorizontalAlignment="Left"
+                                    VerticalAlignment="Center"
+                                    Foreground="{DynamicResource ArasTextSecondaryBrush}"
+                                    Text="{Binding Remarks}"
+                                    TextWrapping="WrapWithOverflow" />
+                            </Grid>
+                        </Border>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ListBox>
+        </Border>
+    </DockPanel>
+</UserControl>

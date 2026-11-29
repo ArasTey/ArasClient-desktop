@@ -1,0 +1,818 @@
+<UserControl
+    x:Class="ArasClient.Desktop.Views.ProfilesView"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="using:ArasClient.Desktop.Controls"
+    xmlns:conv="using:ArasClient.Desktop.Converters"
+    xmlns:lg="using:LiquidGlassAvaloniaUI"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:dd="clr-namespace:ArasClient.Desktop.DesignData"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:models="clr-namespace:ServiceLib.Models.Dto;assembly=ServiceLib"
+    xmlns:resx="clr-namespace:ServiceLib.Resx;assembly=ServiceLib"
+    xmlns:vms="clr-namespace:ServiceLib.ViewModels;assembly=ServiceLib"
+    x:Name="Root"
+    d:DesignHeight="450"
+    d:DesignWidth="800"
+    x:DataType="vms:ProfilesViewModel"
+    Design.DataContext="{x:Static dd:DesignData.Profiles}"
+    mc:Ignorable="d">
+    <UserControl.Resources>
+        <conv:DelayColorConverter x:Key="DelayColorConverter" />
+        <conv:NonEmptyStringConverter x:Key="NonEmptyStringConverter" />
+        <conv:HasAnyNonEmptyConverter x:Key="HasAnyNonEmptyConverter" />
+        <conv:DelayDisplayConverter x:Key="DelayDisplayConverter" />
+        <conv:DelayBgConverter x:Key="DelayBgConverter" />
+        <conv:DelayBorderConverter x:Key="DelayBorderConverter" />
+        <conv:ProtocolShortConverter x:Key="ProtocolShortConverter" />
+        <conv:EndpointDisplayConverter x:Key="EndpointDisplayConverter" />
+        <conv:IsInfoRowConverter x:Key="IsInfoRowConverter" />
+        <conv:CleanRemarksConverter x:Key="CleanRemarksConverter" />
+        <conv:CleanGroupNameConverter x:Key="CleanGroupNameConverter" />
+    </UserControl.Resources>
+
+    <DockPanel LastChildFill="True">
+        <!-- Floating Real LiquidGlassAvaloniaUI Group & Action Toolbar (iOS 26 Capsule) -->
+        <lg:LiquidGlassSurface
+            Margin="0,0,0,6"
+            Classes="IosGlassChrome"
+            CornerRadius="16"
+            DockPanel.Dock="Top">
+            <StackPanel Margin="8,6" Spacing="5">
+                <!-- Row 1: Group Pills + Edit/Add Group -->
+                <DockPanel LastChildFill="True">
+                    <StackPanel
+                        VerticalAlignment="Center"
+                        DockPanel.Dock="Right"
+                        Orientation="Horizontal"
+                        Spacing="2">
+                        <Button
+                            x:Name="btnEditSub"
+                            Classes="IconButton"
+                            ToolTip.Tip="Edit Group">
+                            <Button.Content>
+                                <PathIcon Data="{StaticResource aras_edit}" />
+                            </Button.Content>
+                        </Button>
+                        <Button
+                            x:Name="btnAddSub"
+                            Classes="IconButton"
+                            ToolTip.Tip="Add Group / Subscription">
+                            <Button.Content>
+                                <PathIcon Data="{StaticResource aras_plus}" />
+                            </Button.Content>
+                        </Button>
+                    </StackPanel>
+
+                    <ScrollViewer
+                        x:Name="svGroupTabs"
+                        AllowAutoHide="True"
+                        HorizontalScrollBarVisibility="Hidden"
+                        VerticalScrollBarVisibility="Disabled">
+                        <ListBox
+                            x:Name="lstGroup"
+                            Margin="0,0,4,0"
+                            ItemsSource="{Binding SubItems}"
+                            Classes="ArasGroupPills">
+                            <ListBox.ItemTemplate>
+                                <DataTemplate>
+                                    <TextBlock Text="{Binding Remarks, Converter={StaticResource CleanGroupNameConverter}}" />
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                            <ListBox.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <StackPanel Orientation="Horizontal" Spacing="2" />
+                                </ItemsPanelTemplate>
+                            </ListBox.ItemsPanel>
+                            <ListBox.ContextMenu>
+                                <ContextMenu>
+                                    <MenuItem x:Name="menuSubEdit" Header="{x:Static resx:ResUI.menuSubEdit}" />
+                                    <MenuItem x:Name="menuSubAdd" Header="{x:Static resx:ResUI.menuSubAdd}" />
+                                    <MenuItem x:Name="menuSubDelete" Header="{x:Static resx:ResUI.menuSubDelete}" />
+                                </ContextMenu>
+                            </ListBox.ContextMenu>
+                        </ListBox>
+                    </ScrollViewer>
+                </DockPanel>
+
+                <!-- Row 2: Search + Ping All + Sort + View Toggle -->
+                <DockPanel LastChildFill="True">
+                    <StackPanel
+                        Margin="6,0,0,0"
+                        VerticalAlignment="Center"
+                        DockPanel.Dock="Right"
+                        Orientation="Horizontal"
+                        Spacing="3">
+                        <Button
+                            x:Name="btnFastRealPing"
+                            Height="30"
+                            Padding="10,0"
+                            Classes="ArasQuickAction"
+                            CornerRadius="10"
+                            ToolTip.Tip="Ping All Servers">
+                            <StackPanel
+                                VerticalAlignment="Center"
+                                Orientation="Horizontal"
+                                Spacing="5">
+                                <PathIcon
+                                    Width="13"
+                                    Height="13"
+                                    Data="{StaticResource aras_bolt}"
+                                    Foreground="{DynamicResource ArasAccentBrush}" />
+                                <TextBlock
+                                    VerticalAlignment="Center"
+                                    FontSize="11.5"
+                                    FontWeight="Medium"
+                                    Foreground="{DynamicResource ArasTextPrimaryBrush}"
+                                    Text="Ping" />
+                            </StackPanel>
+                        </Button>
+
+                        <Button
+                            x:Name="btnSortByPing"
+                            Classes="IconButton"
+                            ToolTip.Tip="Sort by Ping">
+                            <Button.Content>
+                                <PathIcon Data="{StaticResource aras_sort}" />
+                            </Button.Content>
+                        </Button>
+
+                        <Button
+                            x:Name="menuMixedTestServer"
+                            Classes="IconButton"
+                            ToolTip.Tip="Mixed Latency &amp; Speed Test">
+                            <Button.Content>
+                                <PathIcon Data="{StaticResource building_ping}" />
+                            </Button.Content>
+                        </Button>
+
+                        <Button
+                            x:Name="btnToggleViewMode"
+                            Classes="IconButton"
+                            ToolTip.Tip="Switch between Cards &amp; Table View">
+                            <Button.Content>
+                                <PathIcon x:Name="iconViewMode" Data="{StaticResource aras_list}" />
+                            </Button.Content>
+                        </Button>
+
+                        <Button
+                            x:Name="btnAutofitColumnWidth"
+                            Classes="IconButton"
+                            IsVisible="False"
+                            ToolTip.Tip="Auto-fit table columns">
+                            <Button.Content>
+                                <PathIcon Data="{StaticResource building_fit}" />
+                            </Button.Content>
+                        </Button>
+                    </StackPanel>
+
+                    <TextBox
+                        x:Name="txtServerFilter"
+                        Height="30"
+                        MinWidth="100"
+                        CornerRadius="10"
+                        VerticalContentAlignment="Center"
+                        PlaceholderText="Search..."
+                        ToolTip.Tip="Search servers (press Enter)" />
+                </DockPanel>
+            </StackPanel>
+        </lg:LiquidGlassSurface>
+
+        <!-- Main Server Stage: V2Box Compact Rows (Phone Mode) + Bubble Cards (Wide Mode) + Table View + Empty State -->
+        <Grid>
+            <!-- V2BOX-STYLE COMPACT PORTRAIT SERVER ROWS (Default in Phone Mode < 860px) -->
+            <ScrollViewer
+                x:Name="svCompactRows"
+                Padding="0,0,8,0"
+                HorizontalScrollBarVisibility="Disabled"
+                VerticalScrollBarVisibility="Auto"
+                IsVisible="True">
+                <ListBox
+                    x:Name="lstCompactRows"
+                    Classes="ArasCompactList"
+                    ItemsSource="{Binding ProfileItems}"
+                    SelectionMode="Multiple">
+                    <ListBox.KeyBindings>
+                        <KeyBinding Command="{Binding Export2ShareUrlCmd}" Gesture="Ctrl+C" />
+                        <KeyBinding Command="{Binding SetDefaultServerCmd}" Gesture="Enter" />
+                    </ListBox.KeyBindings>
+                    <ListBox.ItemTemplate>
+                        <DataTemplate x:DataType="models:ProfileItemModel">
+                            <Border Classes="ArasV2BoxRow" Padding="0">
+                                <Grid>
+                                    <!-- Luminous Curved Liquid Glass Sheen Overlay (Fades in on Select) -->
+                                    <Border Classes="ArasSelectSheen" IsHitTestVisible="False" />
+                                    <!-- Glowing Left Selection Accent Pill -->
+                                    <Border Classes="ArasSelectIndicator" IsHitTestVisible="False" />
+
+                                    <Grid Margin="11,7,8,7" ColumnDefinitions="32,10,*,8,Auto,4,Auto">
+                                    <!-- Left: Crisp 32x32 Square Rounded Vector Flag (Zero Stretch) OR Subtle Info Crown -->
+                                    <Grid Grid.Column="0" VerticalAlignment="Center">
+                                        <controls:ArasCountryFlagControl
+                                            Width="32"
+                                            Height="32"
+                                            Address="{Binding Address}"
+                                            Remarks="{Binding Remarks}">
+                                            <controls:ArasCountryFlagControl.IsVisible>
+                                                <MultiBinding Converter="{StaticResource IsInfoRowConverter}" ConverterParameter="invert">
+                                                    <Binding Path="Address" />
+                                                    <Binding Path="Remarks" />
+                                                </MultiBinding>
+                                            </controls:ArasCountryFlagControl.IsVisible>
+                                        </controls:ArasCountryFlagControl>
+
+                                        <Border
+                                            Width="32"
+                                            Height="32"
+                                            Background="#1E38BDF8"
+                                            BorderBrush="#3838BDF8"
+                                            BorderThickness="1"
+                                            CornerRadius="7">
+                                            <Border.IsVisible>
+                                                <MultiBinding Converter="{StaticResource IsInfoRowConverter}">
+                                                    <Binding Path="Address" />
+                                                    <Binding Path="Remarks" />
+                                                </MultiBinding>
+                                            </Border.IsVisible>
+                                            <PathIcon
+                                                Width="15"
+                                                Height="15"
+                                                HorizontalAlignment="Center"
+                                                VerticalAlignment="Center"
+                                                Data="M5 16L3 6l5.5 4L12 4l3.5 6L21 6l-2 10H5zm14 3c0 .6-.4 1-1 1H6c-.6 0-1-.4-1-1v-1h14v1z"
+                                                Foreground="#38BDF8" />
+                                        </Border>
+                                    </Grid>
+
+                                    <!-- Center: Refined 2-Line Typography Hierarchy -->
+                                    <StackPanel Grid.Column="2" VerticalAlignment="Center" Spacing="1.5">
+                                        <StackPanel Orientation="Horizontal" Spacing="6">
+                                            <Ellipse
+                                                Width="6"
+                                                Height="6"
+                                                VerticalAlignment="Center"
+                                                Fill="#22C55E"
+                                                IsVisible="{Binding IsActive}" />
+                                            <TextBlock
+                                                Classes="ArasServerTitle"
+                                                VerticalAlignment="Center"
+                                                FontSize="12.5"
+                                                FontWeight="Medium"
+                                                LetterSpacing="-0.1"
+                                                Foreground="{DynamicResource ArasTextPrimaryBrush}"
+                                                Text="{Binding Remarks, Converter={StaticResource CleanRemarksConverter}}"
+                                                TextTrimming="CharacterEllipsis" />
+                                        </StackPanel>
+
+                                        <TextBlock
+                                            VerticalAlignment="Center"
+                                            FontSize="10.5"
+                                            FontWeight="Regular"
+                                            Foreground="{DynamicResource ArasTextSecondaryBrush}"
+                                            Opacity="0.60"
+                                            TextTrimming="CharacterEllipsis">
+                                            <TextBlock.Text>
+                                                <MultiBinding Converter="{StaticResource EndpointDisplayConverter}">
+                                                    <Binding Path="Address" />
+                                                    <Binding Path="Port" />
+                                                    <Binding Path="Network" />
+                                                    <Binding Path="StreamSecurity" />
+                                                </MultiBinding>
+                                            </TextBlock.Text>
+                                        </TextBlock>
+                                    </StackPanel>
+
+                                    <!-- Right-Center: Minimal Semantic Latency Indicator (Tiny Dot + Compact Text, Zero Pill Box) -->
+                                    <StackPanel
+                                        Grid.Column="4"
+                                        VerticalAlignment="Center"
+                                        Orientation="Horizontal"
+                                        Spacing="5"
+                                        IsVisible="{Binding DelayVal, Converter={StaticResource NonEmptyStringConverter}}">
+                                        <Ellipse
+                                            Width="6"
+                                            Height="6"
+                                            VerticalAlignment="Center"
+                                            Fill="{Binding Delay, Converter={StaticResource DelayColorConverter}}" />
+                                        <TextBlock
+                                            VerticalAlignment="Center"
+                                            FontSize="11"
+                                            FontWeight="Medium"
+                                            LetterSpacing="0.1"
+                                            Foreground="{Binding Delay, Converter={StaticResource DelayColorConverter}}"
+                                            Text="{Binding DelayVal, Mode=OneWay, Converter={StaticResource DelayDisplayConverter}}" />
+                                    </StackPanel>
+
+                                    <!-- Far Right: Minimal Borderless Action Menu Button -->
+                                    <Button
+                                        Grid.Column="6"
+                                        Width="26"
+                                        Height="26"
+                                        MinWidth="26"
+                                        Padding="0"
+                                        VerticalAlignment="Center"
+                                        Background="Transparent"
+                                        BorderThickness="0"
+                                        Classes="ArasRowIconBtn"
+                                        CornerRadius="8"
+                                        ToolTip.Tip="Server actions">
+                                        <PathIcon
+                                            Width="13"
+                                            Height="13"
+                                            Data="{StaticResource aras_more_h}"
+                                            Foreground="{DynamicResource ArasTextSecondaryBrush}" />
+                                        <Button.Flyout>
+                                            <MenuFlyout Placement="BottomEdgeAlignedRight">
+                                                <MenuItem
+                                                    Click="BtnRowConnect_Click"
+                                                    Header="Set Active"
+                                                    Tag="{Binding}" />
+                                                <MenuItem
+                                                    Click="BtnRowPing_Click"
+                                                    Header="Test Ping"
+                                                    Tag="{Binding}" />
+                                                <Separator />
+                                                <MenuItem
+                                                    Click="BtnRowEdit_Click"
+                                                    Header="Edit Server"
+                                                    Tag="{Binding}" />
+                                                <MenuItem
+                                                    Click="BtnRowShare_Click"
+                                                    Header="Share / QR Code"
+                                                    Tag="{Binding}" />
+                                                <Separator />
+                                                <MenuItem
+                                                    Click="BtnRowDelete_Click"
+                                                    Foreground="{DynamicResource ArasDangerBrush}"
+                                                    Header="Delete"
+                                                    Tag="{Binding}" />
+                                            </MenuFlyout>
+                                        </Button.Flyout>
+                                    </Button>
+                                    </Grid>
+                                </Grid>
+                            </Border>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+            </ScrollViewer>
+
+            <!-- SIGNATURE BUBBLE CARD GRID (Wide Desktop View >= 860px) -->
+            <ScrollViewer
+                x:Name="svProfileCards"
+                HorizontalScrollBarVisibility="Disabled"
+                VerticalScrollBarVisibility="Auto">
+                <ListBox
+                    x:Name="lstProfileCards"
+                    Classes="ArasBubbleGrid"
+                    ItemsSource="{Binding ProfileItems}"
+                    SelectionMode="Multiple">
+                    <ListBox.ContextMenu>
+        <ContextMenu>
+            <MenuItem
+                x:Name="menuSetDefaultServer"
+                Header="{x:Static resx:ResUI.menuSetDefaultServer}"
+                InputGesture="Enter" />
+            <MenuItem
+                x:Name="menuEditServer"
+                Header="{x:Static resx:ResUI.menuEditServer}"
+                InputGesture="Ctrl+D" />
+            <MenuItem x:Name="menuCopyServer" Header="{x:Static resx:ResUI.menuCopyServer}" />
+            <MenuItem
+                x:Name="menuRemoveServer"
+                Header="{x:Static resx:ResUI.menuRemoveServer}"
+                InputGesture="Back" />
+            <MenuItem x:Name="menuRemoveDuplicateServer" Header="{x:Static resx:ResUI.menuRemoveDuplicateServer}" />
+            <MenuItem x:Name="menuRemoveInvalidServerResult" Header="{x:Static resx:ResUI.menuRemoveInvalidServerResult}" />
+            <Separator />
+            <MenuItem
+                x:Name="menuTcpingServer"
+                Header="{x:Static resx:ResUI.menuTcpingServer}"
+                InputGesture="Ctrl+O" />
+            <MenuItem
+                x:Name="menuRealPingServer"
+                Header="{x:Static resx:ResUI.menuRealPingServer}"
+                InputGesture="Ctrl+R" />
+            <MenuItem
+                x:Name="menuSpeedServer"
+                Header="{x:Static resx:ResUI.menuSpeedServer}"
+                InputGesture="Ctrl+T" />
+            <MenuItem x:Name="menuUdpTestServer" Header="{x:Static resx:ResUI.menuUdpTestServer}" />
+            <MenuItem x:Name="menuSortServerResult" Header="{x:Static resx:ResUI.menuSortServerResult}" />
+            <Separator />
+            <MenuItem
+                x:Name="menuMoveToGroup"
+                Header="{x:Static resx:ResUI.menuMoveToGroup}"
+                ItemsSource="{Binding DataContext.SubItems, ElementName=Root}">
+                <MenuItem.ItemTemplate>
+                    <DataTemplate>
+                        <MenuItem
+                            Command="{Binding DataContext.MoveToGroupCmd, ElementName=Root}"
+                            CommandParameter="{Binding}"
+                            Header="{Binding Remarks}" />
+                    </DataTemplate>
+                </MenuItem.ItemTemplate>
+            </MenuItem>
+            <MenuItem Header="{x:Static resx:ResUI.menuMoveTo}">
+                <MenuItem
+                    x:Name="menuMoveTop"
+                    Header="{x:Static resx:ResUI.menuMoveTop}"
+                    InputGesture="T" />
+                <MenuItem
+                    x:Name="menuMoveUp"
+                    Header="{x:Static resx:ResUI.menuMoveUp}"
+                    InputGesture="U" />
+                <MenuItem
+                    x:Name="menuMoveDown"
+                    Header="{x:Static resx:ResUI.menuMoveDown}"
+                    InputGesture="D" />
+                <MenuItem
+                    x:Name="menuMoveBottom"
+                    Header="{x:Static resx:ResUI.menuMoveBottom}"
+                    InputGesture="B" />
+            </MenuItem>
+            <MenuItem
+                x:Name="menuSelectAll"
+                Header="{x:Static resx:ResUI.menuSelectAll}"
+                InputGesture="Ctrl+A" />
+            <Separator />
+            <MenuItem
+                x:Name="menuShareServer"
+                Header="{x:Static resx:ResUI.menuShareServer}"
+                InputGesture="Ctrl+F" />
+            <MenuItem Header="{x:Static resx:ResUI.menuExportConfig}">
+                <MenuItem x:Name="menuExport2ClientConfig" Header="{x:Static resx:ResUI.menuExport2ClientConfig}" />
+                <MenuItem x:Name="menuExport2ClientConfigClipboard" Header="{x:Static resx:ResUI.menuExport2ClientConfigClipboard}" />
+                <Separator />
+                <MenuItem
+                    x:Name="menuExport2ShareUrl"
+                    Header="{x:Static resx:ResUI.menuExport2ShareUrl}"
+                    InputGesture="Ctrl+C" />
+                <MenuItem x:Name="menuExport2ShareUrlBase64" Header="{x:Static resx:ResUI.menuExport2ShareUrlBase64}" />
+                <MenuItem x:Name="menuExport2InnerUri" Header="{x:Static resx:ResUI.menuExport2InnerUri}" />
+            </MenuItem>
+            <Separator />
+            <MenuItem Header="{x:Static resx:ResUI.menuGenGroupServer}">
+                <MenuItem x:Name="menuGenGroupAllServer" Header="{x:Static resx:ResUI.menuAllServers}" />
+                <MenuItem x:Name="menuGenGroupRegionServer" Header="{x:Static resx:ResUI.menuGenRegionGroup}" />
+            </MenuItem>
+        </ContextMenu>
+                    </ListBox.ContextMenu>
+                    <ListBox.KeyBindings>
+                        <KeyBinding Command="{Binding Export2ShareUrlCmd}" Gesture="Ctrl+C" />
+                        <KeyBinding Command="{Binding SetDefaultServerCmd}" Gesture="Enter" />
+                    </ListBox.KeyBindings>
+                    <ListBox.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <WrapPanel Orientation="Horizontal" />
+                        </ItemsPanelTemplate>
+                    </ListBox.ItemsPanel>
+                    <ListBox.ItemTemplate>
+                        <DataTemplate x:DataType="models:ProfileItemModel">
+                            <Border Classes="ArasServerBubble" Padding="11,9">
+                                <Grid ColumnDefinitions="32,10,*,8,Auto">
+                                    <controls:ArasCountryFlagControl
+                                        Grid.Column="0"
+                                        Width="32"
+                                        Height="32"
+                                        VerticalAlignment="Center"
+                                        Address="{Binding Address}"
+                                        Remarks="{Binding Remarks}" />
+                                    <StackPanel Grid.Column="2" VerticalAlignment="Center" Spacing="2">
+                                        <StackPanel Orientation="Horizontal" Spacing="6">
+                                            <Ellipse
+                                                Width="6"
+                                                Height="6"
+                                                VerticalAlignment="Center"
+                                                Fill="#22C55E"
+                                                IsVisible="{Binding IsActive}" />
+                                            <TextBlock
+                                                VerticalAlignment="Center"
+                                                FontSize="12.5"
+                                                FontWeight="Medium"
+                                                Foreground="{DynamicResource ArasTextPrimaryBrush}"
+                                                Text="{Binding Remarks, Converter={StaticResource CleanRemarksConverter}}"
+                                                TextTrimming="CharacterEllipsis" />
+                                        </StackPanel>
+                                        <TextBlock
+                                            FontSize="10.5"
+                                            FontWeight="Regular"
+                                            Foreground="{DynamicResource ArasTextSecondaryBrush}"
+                                            Opacity="0.62"
+                                            TextTrimming="CharacterEllipsis">
+                                            <TextBlock.Text>
+                                                <MultiBinding Converter="{StaticResource EndpointDisplayConverter}">
+                                                    <Binding Path="Address" />
+                                                    <Binding Path="Port" />
+                                                    <Binding Path="Network" />
+                                                    <Binding Path="StreamSecurity" />
+                                                </MultiBinding>
+                                            </TextBlock.Text>
+                                        </TextBlock>
+                                    </StackPanel>
+                                    <StackPanel
+                                        Grid.Column="4"
+                                        VerticalAlignment="Center"
+                                        Orientation="Horizontal"
+                                        Spacing="5"
+                                        IsVisible="{Binding DelayVal, Converter={StaticResource NonEmptyStringConverter}}">
+                                        <Ellipse
+                                            Width="6"
+                                            Height="6"
+                                            VerticalAlignment="Center"
+                                            Fill="{Binding Delay, Converter={StaticResource DelayColorConverter}}" />
+                                        <TextBlock
+                                            VerticalAlignment="Center"
+                                            FontSize="11"
+                                            FontWeight="Medium"
+                                            Foreground="{Binding Delay, Converter={StaticResource DelayColorConverter}}"
+                                            Text="{Binding DelayVal, Mode=OneWay, Converter={StaticResource DelayDisplayConverter}}" />
+                                    </StackPanel>
+                                </Grid>
+                            </Border>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+            </ScrollViewer>
+
+            <!-- OPTIONAL CLASSIC TABLE VIEW (Hidden by Default, 1-Click Toggle) -->
+            <Border
+                x:Name="brdTableContainer"
+                Padding="0"
+                Classes="ArasSubCard"
+                ClipToBounds="True"
+                CornerRadius="16"
+                IsVisible="False">
+            <DataGrid
+                x:Name="lstProfiles"
+                AutoGenerateColumns="False"
+                Background="Transparent"
+                BorderThickness="0"
+                CornerRadius="0"
+                CanUserAddRows="False"
+                CanUserDeleteRows="False"
+                CanUserHideColumns="True"
+                CanUserReorderColumns="True"
+                CanUserResizeColumns="True"
+                GridLinesVisibility="Horizontal"
+                HeadersVisibility="Column"
+                IsReadOnly="True"
+                IsVisible="True"
+                ItemsSource="{Binding ProfileItems}"
+                ScrollViewer.AllowAutoHide="True"
+                ShowRowNumbers="False">
+                <DataGrid.KeyBindings>
+                    <KeyBinding Command="{Binding Export2ShareUrlCmd}" Gesture="Ctrl+C" />
+                    <KeyBinding Command="{Binding SetDefaultServerCmd}" Gesture="Enter" />
+                </DataGrid.KeyBindings>
+
+                <DataGrid.Columns>
+                    <DataGridTemplateColumn
+                        Width="*"
+                        MinWidth="130"
+                        Header="{x:Static resx:ResUI.LvRemarks}"
+                        SortMemberPath="Remarks"
+                        Tag="Remarks">
+                        <DataGridTemplateColumn.CellTemplate>
+                            <DataTemplate x:DataType="models:ProfileItemModel">
+                                <Grid Margin="6,2" ColumnDefinitions="22,7,*">
+                                    <controls:ArasCountryFlagControl
+                                        Grid.Column="0"
+                                        Width="22"
+                                        Height="22"
+                                        VerticalAlignment="Center"
+                                        Address="{Binding Address}"
+                                        Remarks="{Binding Remarks}" />
+                                    <TextBlock
+                                        Grid.Column="2"
+                                        VerticalAlignment="Center"
+                                        FontSize="12"
+                                        FontWeight="Medium"
+                                        Text="{Binding Remarks, Converter={StaticResource CleanRemarksConverter}}"
+                                        TextTrimming="CharacterEllipsis" />
+                                </Grid>
+                            </DataTemplate>
+                        </DataGridTemplateColumn.CellTemplate>
+                    </DataGridTemplateColumn>
+
+                    <DataGridTemplateColumn
+                        Width="62"
+                        Header="{x:Static resx:ResUI.LvServiceType}"
+                        SortMemberPath="ConfigType"
+                        Tag="ConfigType">
+                        <DataGridTemplateColumn.CellTemplate>
+                            <DataTemplate x:DataType="models:ProfileItemModel">
+                                <TextBlock
+                                    Margin="4,0"
+                                    HorizontalAlignment="Center"
+                                    VerticalAlignment="Center"
+                                    FontSize="10.5"
+                                    FontWeight="Medium"
+                                    Foreground="#38BDF8"
+                                    Text="{Binding ConfigType, Converter={StaticResource ProtocolShortConverter}}"
+                                    TextWrapping="NoWrap" />
+                            </DataTemplate>
+                        </DataGridTemplateColumn.CellTemplate>
+                    </DataGridTemplateColumn>
+
+                    <DataGridTextColumn
+                        Width="120"
+                        Binding="{Binding Address}"
+                        Header="{x:Static resx:ResUI.LvAddress}"
+                        IsReadOnly="True"
+                        Tag="Address" />
+                    <DataGridTemplateColumn
+                        Width="60"
+                        Header="{x:Static resx:ResUI.LvPort}"
+                        SortMemberPath="Port"
+                        Tag="Port">
+                        <DataGridTemplateColumn.CellTemplate>
+                            <DataTemplate x:DataType="models:ProfileItemModel">
+                                <TextBlock
+                                    Margin="4,0"
+                                    HorizontalAlignment="Center"
+                                    VerticalAlignment="Center"
+                                    FontSize="11"
+                                    Foreground="{DynamicResource ArasTextSecondaryBrush}"
+                                    Text="{Binding Port}"
+                                    TextWrapping="NoWrap" />
+                            </DataTemplate>
+                        </DataGridTemplateColumn.CellTemplate>
+                    </DataGridTemplateColumn>
+                    <DataGridTextColumn
+                        Width="100"
+                        Binding="{Binding Network}"
+                        Header="{x:Static resx:ResUI.LvTransportProtocol}"
+                        IsReadOnly="True"
+                        Tag="Network" />
+                    <DataGridTextColumn
+                        Width="100"
+                        Binding="{Binding StreamSecurity}"
+                        Header="{x:Static resx:ResUI.LvTLS}"
+                        IsReadOnly="True"
+                        Tag="StreamSecurity" />
+                    <DataGridTextColumn
+                        Width="100"
+                        Binding="{Binding SubRemarks}"
+                        Header="{x:Static resx:ResUI.LvSubscription}"
+                        IsReadOnly="True"
+                        Tag="SubRemarks" />
+                    <DataGridTemplateColumn
+                        Width="68"
+                        Header="{x:Static resx:ResUI.LvTestDelay}"
+                        SortMemberPath="Delay"
+                        Tag="DelayVal">
+                        <DataGridTemplateColumn.CellTemplate>
+                            <DataTemplate x:DataType="models:ProfileItemModel">
+                                <StackPanel
+                                    HorizontalAlignment="Center"
+                                    VerticalAlignment="Center"
+                                    Orientation="Horizontal"
+                                    Spacing="4"
+                                    IsVisible="{Binding DelayVal, Converter={StaticResource NonEmptyStringConverter}}">
+                                    <Ellipse
+                                        Width="5.5"
+                                        Height="5.5"
+                                        VerticalAlignment="Center"
+                                        Fill="{Binding Delay, Converter={StaticResource DelayColorConverter}}" />
+                                    <TextBlock
+                                        VerticalAlignment="Center"
+                                        FontSize="11"
+                                        FontWeight="Medium"
+                                        Foreground="{Binding Delay, Converter={StaticResource DelayColorConverter}}"
+                                        Text="{Binding DelayVal, Mode=OneWay, Converter={StaticResource DelayDisplayConverter}}" />
+                                </StackPanel>
+                            </DataTemplate>
+                        </DataGridTemplateColumn.CellTemplate>
+                    </DataGridTemplateColumn>
+                    <DataGridTextColumn
+                        Width="100"
+                        Binding="{Binding SpeedVal}"
+                        Header="{x:Static resx:ResUI.LvTestSpeed}"
+                        IsReadOnly="True"
+                        Tag="SpeedVal" />
+
+                    <DataGridTemplateColumn
+                        Header="{x:Static resx:ResUI.LvTestIpInfo}"
+                        SortMemberPath="IpInfo"
+                        Tag="IpInfo">
+                        <DataGridTemplateColumn.CellTemplate>
+                            <DataTemplate>
+                                <TextBlock
+                                    Margin="{StaticResource MarginLr8}"
+                                    VerticalAlignment="Center"
+                                    Text="{Binding Path=IpInfo, Mode=OneWay}">
+                                    <TextBlock.ContextMenu>
+                                        <ContextMenu>
+                                            <MenuItem
+                                                Click="CopyIpInfo_Click"
+                                                CommandParameter="{Binding IpInfo}"
+                                                Header="{x:Static resx:ResUI.menuEditCopy}" />
+                                        </ContextMenu>
+                                    </TextBlock.ContextMenu>
+                                </TextBlock>
+                            </DataTemplate>
+                        </DataGridTemplateColumn.CellTemplate>
+                    </DataGridTemplateColumn>
+
+                    <DataGridTextColumn
+                        Width="100"
+                        Binding="{Binding TodayUp}"
+                        Header="{x:Static resx:ResUI.LvTodayUploadDataAmount}"
+                        IsReadOnly="True"
+                        Tag="TodayUp" />
+                    <DataGridTextColumn
+                        Width="100"
+                        Binding="{Binding TodayDown}"
+                        Header="{x:Static resx:ResUI.LvTodayDownloadDataAmount}"
+                        IsReadOnly="True"
+                        Tag="TodayDown" />
+                    <DataGridTextColumn
+                        Width="100"
+                        Binding="{Binding TotalUp}"
+                        Header="{x:Static resx:ResUI.LvTotalUploadDataAmount}"
+                        IsReadOnly="True"
+                        Tag="TotalUp" />
+                    <DataGridTextColumn
+                        Width="100"
+                        Binding="{Binding TotalDown}"
+                        Header="{x:Static resx:ResUI.LvTotalDownloadDataAmount}"
+                        IsReadOnly="True"
+                        Tag="TotalDown" />
+                </DataGrid.Columns>
+            </DataGrid>
+            </Border>
+
+            <!-- REFINED EMPTY STATE OVERLAY (Shown Automatically When ProfileItems.Count == 0) -->
+            <lg:LiquidGlassSurface
+                x:Name="brdEmptyState"
+                MaxWidth="310"
+                Margin="16"
+                HorizontalAlignment="Center"
+                VerticalAlignment="Center"
+                Classes="IosGlassCard"
+                CornerRadius="26"
+                IsVisible="False">
+                <StackPanel
+                    Margin="28,26"
+                    HorizontalAlignment="Center"
+                    Spacing="12">
+                    <Border
+                        Width="54"
+                        Height="54"
+                        HorizontalAlignment="Center"
+                        BorderBrush="#487DD3FC"
+                        BorderThickness="1"
+                        BoxShadow="0 4 16 0 #2638BDF8, inset 0 1 0 0 #38FFFFFF"
+                        CornerRadius="16">
+                        <Border.Background>
+                            <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,100%">
+                                <GradientStop Offset="0" Color="#2C38BDF8" />
+                                <GradientStop Offset="1" Color="#140284C7" />
+                            </LinearGradientBrush>
+                        </Border.Background>
+                        <PathIcon
+                            Width="25"
+                            Height="25"
+                            HorizontalAlignment="Center"
+                            VerticalAlignment="Center"
+                            Data="{StaticResource aras_shield}"
+                            Foreground="#7DD3FC" />
+                    </Border>
+                    <TextBlock
+                        HorizontalAlignment="Center"
+                        FontSize="15.5"
+                        FontWeight="SemiBold"
+                        Foreground="{DynamicResource ArasTextPrimaryBrush}"
+                        Text="No Servers" />
+                    <TextBlock
+                        HorizontalAlignment="Center"
+                        FontSize="12"
+                        Foreground="{DynamicResource ArasTextSecondaryBrush}"
+                        Text="Paste a config or add a subscription"
+                        TextAlignment="Center"
+                        TextWrapping="Wrap" />
+                    <Button
+                        x:Name="btnEmptyImportClipboard"
+                        Margin="0,4,0,0"
+                        Padding="18,9"
+                        HorizontalAlignment="Center"
+                        Classes="ArasAccentButton"
+                        CornerRadius="18">
+                        <StackPanel Orientation="Horizontal" Spacing="7">
+                            <PathIcon
+                                Width="14"
+                                Height="14"
+                                Data="{StaticResource aras_copy}" />
+                            <TextBlock
+                                VerticalAlignment="Center"
+                                FontSize="12.5"
+                                FontWeight="SemiBold"
+                                Text="Paste Config" />
+                        </StackPanel>
+                    </Button>
+                </StackPanel>
+            </lg:LiquidGlassSurface>
+        </Grid>
+    </DockPanel>
+</UserControl>

@@ -1,0 +1,103 @@
+<Window
+    x:Class="ArasClient.Desktop.Views.MessageBoxDialog"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:resx="clr-namespace:ServiceLib.Resx;assembly=ServiceLib"
+    Title="ArasClient"
+    Width="390"
+    MinWidth="340"
+    MaxWidth="520"
+    Background="Transparent"
+    CanResize="False"
+    ExtendClientAreaToDecorationsHint="True"
+    ExtendClientAreaTitleBarHeightHint="-1"
+    ShowInTaskbar="False"
+    SizeToContent="Height"
+    TransparencyBackgroundFallback="#E6162034"
+    TransparencyLevelHint="AcrylicBlur"
+    WindowDecorations="None"
+    WindowStartupLocation="CenterOwner"
+    mc:Ignorable="d">
+
+    <Border CornerRadius="18" ClipToBounds="True" Background="Transparent">
+        <Grid>
+            <ExperimentalAcrylicBorder CornerRadius="18" IsHitTestVisible="False">
+                <ExperimentalAcrylicBorder.Material>
+                    <ExperimentalAcrylicMaterial
+                        BackgroundSource="Digger"
+                        MaterialOpacity="0.65"
+                        TintColor="#1B263B"
+                        TintOpacity="0.60" />
+                </ExperimentalAcrylicBorder.Material>
+            </ExperimentalAcrylicBorder>
+            <!-- Soft iOS white-frost sheen -->
+            <Border
+                Background="#18FFFFFF"
+                CornerRadius="18"
+                IsHitTestVisible="False" />
+
+            <DockPanel Margin="16">
+                <StackPanel
+                    Margin="0,14,0,0"
+                    HorizontalAlignment="Right"
+                    DockPanel.Dock="Bottom"
+                    Orientation="Horizontal"
+                    Spacing="8">
+                    <Button
+                        x:Name="btnNo"
+                        MinWidth="92"
+                        Height="34"
+                        HorizontalContentAlignment="Center"
+                        Classes="ArasQuickAction"
+                        CornerRadius="17"
+                        Content="Cancel"
+                        IsCancel="True" />
+                    <Button
+                        x:Name="btnYes"
+                        MinWidth="96"
+                        Height="34"
+                        HorizontalContentAlignment="Center"
+                        Classes="ArasAccentButton"
+                        Padding="16,0"
+                        CornerRadius="17"
+                        Content="Confirm"
+                        IsDefault="True" />
+                </StackPanel>
+
+                <StackPanel Spacing="10">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <Image Width="18" Height="18" Source="/Assets/ArasClientLogo.png" />
+                        <TextBlock
+                            VerticalAlignment="Center"
+                            FontSize="13.5"
+                            FontWeight="Bold"
+                            Foreground="{DynamicResource ArasTextPrimaryBrush}"
+                            Text="ArasClient" />
+                    </StackPanel>
+
+                    <ScrollViewer
+                        MinHeight="44"
+                        MaxHeight="280"
+                        HorizontalScrollBarVisibility="Disabled"
+                        VerticalScrollBarVisibility="Auto">
+                        <TextBlock
+                            x:Name="txtMessage"
+                            VerticalAlignment="Center"
+                            FontSize="13.5"
+                            Foreground="{DynamicResource ArasTextPrimaryBrush}"
+                            LineHeight="21"
+                            TextWrapping="Wrap" />
+                    </ScrollViewer>
+                </StackPanel>
+            </DockPanel>
+
+            <Border
+                BorderBrush="#55FFFFFF"
+                BorderThickness="1"
+                CornerRadius="18"
+                IsHitTestVisible="False" />
+        </Grid>
+    </Border>
+</Window>

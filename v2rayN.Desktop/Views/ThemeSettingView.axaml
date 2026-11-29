@@ -1,0 +1,100 @@
+<UserControl
+    x:Class="ArasClient.Desktop.Views.ThemeSettingView"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:dd="clr-namespace:ArasClient.Desktop.DesignData"
+    xmlns:dto="clr-namespace:ServiceLib.Models.Dto;assembly=ServiceLib"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:resx="clr-namespace:ServiceLib.Resx;assembly=ServiceLib"
+    xmlns:vms="clr-namespace:ArasClient.Desktop.ViewModels"
+    x:DataType="vms:ThemeSettingViewModel"
+    Design.DataContext="{x:Static dd:DesignData.ThemeSetting}"
+    mc:Ignorable="d">
+    <UserControl.Styles>
+        <Style Selector="TextBlock.FlyoutLabel">
+            <Setter Property="Width" Value="115" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="Foreground" Value="{DynamicResource ArasTextSecondaryBrush}" />
+            <Setter Property="FontWeight" Value="Medium" />
+        </Style>
+        <Style Selector="ComboBox.FlyoutCombo">
+            <Setter Property="Width" Value="190" />
+            <Setter Property="HorizontalAlignment" Value="Stretch" />
+        </Style>
+    </UserControl.Styles>
+
+    <Button Margin="{StaticResource MarginLr8}" Classes="IconButton">
+        <Button.Content>
+            <PathIcon Data="{StaticResource SemiIconMore}">
+                <PathIcon.RenderTransform>
+                    <RotateTransform Angle="90" />
+                </PathIcon.RenderTransform>
+            </PathIcon>
+        </Button.Content>
+        <Button.Flyout>
+            <Flyout>
+                <StackPanel
+                    MinWidth="330"
+                    Margin="6"
+                    Spacing="10">
+                    <StackPanel Spacing="2">
+                        <TextBlock
+                            FontSize="13"
+                            FontWeight="SemiBold"
+                            Foreground="{DynamicResource ArasTextPrimaryBrush}"
+                            Text="Quick Appearance" />
+                        <TextBlock
+                            FontSize="11"
+                            Foreground="{DynamicResource ArasTextSecondaryBrush}"
+                            Text="Theme, typography &amp; language" />
+                    </StackPanel>
+
+                    <Border Height="1" Background="{DynamicResource ArasGlassBorderBrush}" />
+
+                    <Border Classes="ArasSubCard" Padding="12,10">
+                        <StackPanel Spacing="8">
+                            <Grid ColumnDefinitions="Auto,*">
+                                <TextBlock
+                                    Grid.Column="0"
+                                    Margin="0,0,10,0"
+                                    Classes="FlyoutLabel"
+                                    Text="{x:Static resx:ResUI.TbSettingsTheme}" />
+                                <ComboBox
+                                    x:Name="cmbCurrentTheme"
+                                    Grid.Column="1"
+                                    Classes="FlyoutCombo" />
+                            </Grid>
+
+                            <Grid ColumnDefinitions="Auto,*">
+                                <TextBlock
+                                    Grid.Column="0"
+                                    Margin="0,0,10,0"
+                                    Classes="FlyoutLabel"
+                                    Text="{x:Static resx:ResUI.TbSettingsFontSize}" />
+                                <ComboBox
+                                    x:Name="cmbCurrentFontSize"
+                                    Grid.Column="1"
+                                    Classes="FlyoutCombo" />
+                            </Grid>
+
+                            <Grid ColumnDefinitions="Auto,*">
+                                <TextBlock
+                                    Grid.Column="0"
+                                    Margin="0,0,10,0"
+                                    Classes="FlyoutLabel"
+                                    Text="{x:Static resx:ResUI.TbSettingsLanguage}" />
+                                <ComboBox
+                                    x:Name="cmbCurrentLanguage"
+                                    Grid.Column="1"
+                                    Classes="FlyoutCombo"
+                                    DisplayMemberBinding="{CompiledBinding Display, x:DataType=dto:LanguageOption}"
+                                    SelectedValueBinding="{CompiledBinding Value, x:DataType=dto:LanguageOption}" />
+                            </Grid>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </Flyout>
+        </Button.Flyout>
+    </Button>
+</UserControl>

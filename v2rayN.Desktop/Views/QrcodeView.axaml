@@ -1,0 +1,58 @@
+<UserControl
+    x:Class="ArasClient.Desktop.Views.QrcodeView"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:sys="clr-namespace:System;assembly=netstandard"
+    mc:Ignorable="d">
+
+    <UserControl.Resources>
+        <sys:Double x:Key="QrcodeWidth">260</sys:Double>
+    </UserControl.Resources>
+
+    <Border
+        Width="332"
+        Padding="16"
+        Background="#EE141E32"
+        BorderBrush="#5AFFFFFF"
+        BorderThickness="1"
+        CornerRadius="20"
+        BoxShadow="0 20 50 0 #B8000000, inset 0 1 0 0 #55FFFFFF">
+        <StackPanel Spacing="12">
+            <StackPanel Orientation="Horizontal" Spacing="8">
+                <Image Width="18" Height="18" Source="/Assets/ArasClientLogo.png" />
+                <TextBlock
+                    VerticalAlignment="Center"
+                    FontSize="14"
+                    FontWeight="Bold"
+                    Foreground="{DynamicResource ArasTextPrimaryBrush}"
+                    Text="Share Config" />
+            </StackPanel>
+
+            <Border
+                Padding="12"
+                HorizontalAlignment="Center"
+                Background="#FFFFFF"
+                CornerRadius="14">
+                <Image
+                    Name="imgQrcode"
+                    Width="{StaticResource QrcodeWidth}"
+                    Height="{StaticResource QrcodeWidth}" />
+            </Border>
+
+            <TextBox
+                x:Name="txtContent"
+                MaxHeight="88"
+                Padding="10,8"
+                Background="#D90B1222"
+                BorderBrush="#40FFFFFF"
+                CornerRadius="12"
+                FontFamily="Consolas, monospace"
+                FontSize="11"
+                Foreground="{DynamicResource ArasTextPrimaryBrush}"
+                IsReadOnly="True"
+                TextWrapping="WrapWithOverflow" />
+        </StackPanel>
+    </Border>
+</UserControl>

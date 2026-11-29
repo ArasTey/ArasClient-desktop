@@ -1,0 +1,261 @@
+<UserControl
+    x:Class="ArasClient.Desktop.Views.BackupAndRestoreView"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:dd="clr-namespace:ArasClient.Desktop.DesignData"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:resx="clr-namespace:ServiceLib.Resx;assembly=ServiceLib"
+    d:DesignHeight="450"
+    d:DesignWidth="800"
+    Design.DataContext="{x:Static dd:DesignData.BackupAndRestore}"
+    Background="#EE141E32"
+    mc:Ignorable="d">
+    <UserControl.Styles>
+        <Style Selector="Button">
+            <Setter Property="MinWidth" Value="180" />
+        </Style>
+    </UserControl.Styles>
+
+    <DockPanel Margin="10">
+        <Border
+            Margin="0,10,0,0"
+            Padding="12,8"
+            Classes="ArasGlassBar"
+            DockPanel.Dock="Bottom">
+            <TextBlock
+                Name="txtMsg"
+                HorizontalAlignment="Left"
+                VerticalAlignment="Center"
+                Foreground="{DynamicResource ArasTextSecondaryBrush}"
+                TextWrapping="Wrap" />
+        </Border>
+
+        <ScrollViewer VerticalScrollBarVisibility="Auto">
+            <StackPanel Grid.IsSharedSizeScope="True" Spacing="10">
+                <Border Padding="14,12" Classes="ArasSubCard">
+                    <Grid RowDefinitions="Auto,Auto,Auto,Auto">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition
+                                Width="Auto"
+                                MinWidth="300"
+                                SharedSizeGroup="BackupLabel" />
+                            <ColumnDefinition
+                                Width="Auto"
+                                MinWidth="200"
+                                SharedSizeGroup="BackupButton" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock
+                            Grid.Row="0"
+                            Grid.Column="0"
+                            Margin="4,0,4,10"
+                            FontSize="14"
+                            FontWeight="SemiBold"
+                            Foreground="{DynamicResource ArasTextPrimaryBrush}"
+                            Text="{x:Static resx:ResUI.menuLocalBackupAndRestore}" />
+
+                        <TextBlock
+                            Grid.Row="1"
+                            Grid.Column="0"
+                            Margin="{StaticResource Margin4}"
+                            VerticalAlignment="Center"
+                            Foreground="{DynamicResource ArasTextSecondaryBrush}"
+                            Text="{x:Static resx:ResUI.menuLocalBackup}" />
+                        <Button
+                            Name="menuLocalBackup"
+                            Grid.Row="1"
+                            Grid.Column="1"
+                            Margin="{StaticResource Margin4}"
+                            VerticalAlignment="Center"
+                            Content="{x:Static resx:ResUI.menuLocalBackup}" />
+
+                        <Border
+                            Grid.Row="2"
+                            Grid.Column="0"
+                            Grid.ColumnSpan="2"
+                            Height="1"
+                            Margin="0,8"
+                            Background="{DynamicResource ArasGlassBorderBrush}" />
+
+                        <TextBlock
+                            Grid.Row="3"
+                            Grid.Column="0"
+                            Margin="{StaticResource Margin4}"
+                            VerticalAlignment="Center"
+                            Foreground="{DynamicResource ArasTextSecondaryBrush}"
+                            Text="{x:Static resx:ResUI.menuLocalRestore}" />
+                        <Button
+                            Name="menuLocalRestore"
+                            Grid.Row="3"
+                            Grid.Column="1"
+                            Margin="{StaticResource Margin4}"
+                            VerticalAlignment="Center"
+                            Content="{x:Static resx:ResUI.menuLocalRestore}" />
+                    </Grid>
+                </Border>
+
+                <Border Padding="14,12" Classes="ArasSubCard">
+                    <Grid RowDefinitions="Auto,Auto,Auto,Auto,Auto">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition
+                                Width="Auto"
+                                MinWidth="300"
+                                SharedSizeGroup="BackupLabel" />
+                            <ColumnDefinition
+                                Width="Auto"
+                                MinWidth="200"
+                                SharedSizeGroup="BackupButton" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel
+                            Grid.Row="0"
+                            Grid.Column="0"
+                            Margin="0,0,0,10"
+                            Orientation="Horizontal"
+                            Spacing="8">
+                            <TextBlock
+                                Margin="4,0"
+                                VerticalAlignment="Center"
+                                FontSize="14"
+                                FontWeight="SemiBold"
+                                Foreground="{DynamicResource ArasTextPrimaryBrush}"
+                                Text="{x:Static resx:ResUI.menuRemoteBackupAndRestore}" />
+
+                            <Button Classes="IconButton">
+                                <Button.Content>
+                                    <PathIcon Data="{StaticResource SemiIconMore}">
+                                        <PathIcon.RenderTransform>
+                                            <RotateTransform Angle="90" />
+                                        </PathIcon.RenderTransform>
+                                    </PathIcon>
+                                </Button.Content>
+                                <Button.Flyout>
+                                    <Flyout>
+                                        <StackPanel Margin="6" Spacing="8">
+                                            <TextBlock
+                                                FontSize="13"
+                                                FontWeight="SemiBold"
+                                                Foreground="{DynamicResource ArasTextPrimaryBrush}"
+                                                Text="WebDAV Configuration" />
+                                            <Border Height="1" Background="{DynamicResource ArasGlassBorderBrush}" />
+                                            <Grid ColumnDefinitions="Auto,300" RowDefinitions="Auto,Auto,Auto,Auto,Auto">
+                                                <TextBlock
+                                                    Grid.Row="0"
+                                                    Grid.Column="0"
+                                                    Margin="{StaticResource Margin4}"
+                                                    VerticalAlignment="Center"
+                                                    Foreground="{DynamicResource ArasTextSecondaryBrush}"
+                                                    Text="{x:Static resx:ResUI.LvWebDavUrl}" />
+
+                                                <TextBox
+                                                    x:Name="txtWebDavUrl"
+                                                    Grid.Row="0"
+                                                    Grid.Column="1"
+                                                    Margin="{StaticResource Margin4}"
+                                                    VerticalAlignment="Center"
+                                                    TextWrapping="Wrap" />
+
+                                                <TextBlock
+                                                    Grid.Row="1"
+                                                    Grid.Column="0"
+                                                    Margin="{StaticResource Margin4}"
+                                                    VerticalAlignment="Center"
+                                                    Foreground="{DynamicResource ArasTextSecondaryBrush}"
+                                                    Text="{x:Static resx:ResUI.LvWebDavUserName}" />
+
+                                                <TextBox
+                                                    x:Name="txtWebDavUserName"
+                                                    Grid.Row="1"
+                                                    Grid.Column="1"
+                                                    Margin="{StaticResource Margin4}"
+                                                    VerticalAlignment="Center" />
+
+                                                <TextBlock
+                                                    Grid.Row="2"
+                                                    Grid.Column="0"
+                                                    Margin="{StaticResource Margin4}"
+                                                    VerticalAlignment="Center"
+                                                    Foreground="{DynamicResource ArasTextSecondaryBrush}"
+                                                    Text="{x:Static resx:ResUI.LvWebDavPassword}" />
+
+                                                <TextBox
+                                                    x:Name="txtWebDavPassword"
+                                                    Grid.Row="2"
+                                                    Grid.Column="1"
+                                                    Margin="{StaticResource Margin4}"
+                                                    VerticalAlignment="Center" />
+
+                                                <TextBlock
+                                                    Grid.Row="3"
+                                                    Grid.Column="0"
+                                                    Margin="{StaticResource Margin4}"
+                                                    VerticalAlignment="Center"
+                                                    Foreground="{DynamicResource ArasTextSecondaryBrush}"
+                                                    Text="{x:Static resx:ResUI.LvWebDavDirName}" />
+
+                                                <TextBox
+                                                    x:Name="txtWebDavDirName"
+                                                    Grid.Row="3"
+                                                    Grid.Column="1"
+                                                    Margin="{StaticResource Margin4}"
+                                                    VerticalAlignment="Center" />
+
+                                                <Button
+                                                    x:Name="menuWebDavCheck"
+                                                    Grid.Row="4"
+                                                    Grid.Column="1"
+                                                    Margin="4,8,4,4"
+                                                    HorizontalAlignment="Right"
+                                                    VerticalAlignment="Center"
+                                                    Background="{DynamicResource ArasAccentBrush}"
+                                                    Content="{x:Static resx:ResUI.LvWebDavCheck}"
+                                                    FontWeight="SemiBold"
+                                                    Foreground="{DynamicResource ArasAccentFgBrush}" />
+                                            </Grid>
+                                        </StackPanel>
+                                    </Flyout>
+                                </Button.Flyout>
+                            </Button>
+                        </StackPanel>
+
+                        <TextBlock
+                            Grid.Row="1"
+                            Grid.Column="0"
+                            Margin="{StaticResource Margin4}"
+                            VerticalAlignment="Center"
+                            Foreground="{DynamicResource ArasTextSecondaryBrush}"
+                            Text="{x:Static resx:ResUI.menuRemoteBackup}" />
+                        <Button
+                            Name="menuRemoteBackup"
+                            Grid.Row="1"
+                            Grid.Column="1"
+                            Margin="{StaticResource Margin4}"
+                            VerticalAlignment="Center"
+                            Content="{x:Static resx:ResUI.menuRemoteBackup}" />
+
+                        <Border
+                            Grid.Row="2"
+                            Grid.Column="0"
+                            Grid.ColumnSpan="2"
+                            Height="1"
+                            Margin="0,8"
+                            Background="{DynamicResource ArasGlassBorderBrush}" />
+                        <TextBlock
+                            Grid.Row="3"
+                            Grid.Column="0"
+                            Margin="{StaticResource Margin4}"
+                            VerticalAlignment="Center"
+                            Foreground="{DynamicResource ArasTextSecondaryBrush}"
+                            Text="{x:Static resx:ResUI.menuRemoteRestore}" />
+                        <Button
+                            Name="menuRemoteRestore"
+                            Grid.Row="3"
+                            Grid.Column="1"
+                            Margin="{StaticResource Margin4}"
+                            VerticalAlignment="Center"
+                            Content="{x:Static resx:ResUI.menuRemoteRestore}" />
+                    </Grid>
+                </Border>
+            </StackPanel>
+        </ScrollViewer>
+    </DockPanel>
+</UserControl>

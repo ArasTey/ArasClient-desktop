@@ -1,0 +1,517 @@
+<Window
+    x:Class="ArasClient.Desktop.Views.MainWindow"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:dd="clr-namespace:ArasClient.Desktop.DesignData"
+    xmlns:dialogHost="clr-namespace:DialogHostAvalonia;assembly=DialogHost.Avalonia"
+    xmlns:lg="using:LiquidGlassAvaloniaUI"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:resx="clr-namespace:ServiceLib.Resx;assembly=ServiceLib"
+    xmlns:vms="clr-namespace:ServiceLib.ViewModels;assembly=ServiceLib"
+    Title="ArasClient"
+    Width="430"
+    Height="780"
+    MinWidth="380"
+    MinHeight="620"
+    x:DataType="vms:MainWindowViewModel"
+    Design.DataContext="{x:Static dd:DesignData.MainWindow}"
+    Icon="/Assets/NotifyIcon1.ico"
+    ShowInTaskbar="True"
+    Background="Transparent"
+    TransparencyLevelHint="Transparent"
+    TransparencyBackgroundFallback="Transparent"
+    WindowDecorations="None"
+    ExtendClientAreaToDecorationsHint="True"
+    ExtendClientAreaTitleBarHeightHint="-1"
+    WindowStartupLocation="CenterScreen"
+    mc:Ignorable="d">
+    <dialogHost:DialogHost Background="Transparent" CloseOnClickAway="True" DisableOpeningAnimation="True">
+        <Border CornerRadius="8" ClipToBounds="True" Background="Transparent">
+        <Grid>
+
+            <!-- Opaque Rounded Backdrop for Non-CrystalGlass Themes -->
+            <Border
+                x:Name="opaqueBackdrop"
+                Background="{DynamicResource ArasWindowBgBrush}"
+                CornerRadius="8"
+                IsHitTestVisible="False"
+                IsVisible="False" />
+
+            <!-- Invisible Top Drag Handle Bar (Allows dragging frameless window smoothly) -->
+            <Border
+                x:Name="brdWindowDragArea"
+                Height="58"
+                VerticalAlignment="Top"
+                CornerRadius="8,8,0,0"
+                Background="#01000000" />
+<!-- LAYER 0: Subtle Ambient Glass Depth Aura (Gives CrystalGlass Real Frosted Depth to Refract) -->
+            <Grid x:Name="grdCrystalAmbient" IsHitTestVisible="False" IsVisible="False">
+                <Ellipse
+                    Width="280"
+                    Height="280"
+                    Margin="-70,-60,0,0"
+                    HorizontalAlignment="Left"
+                    VerticalAlignment="Top"
+                    Opacity="0.22">
+                    <Ellipse.Fill>
+                        <RadialGradientBrush Center="50%,50%" GradientOrigin="50%,50%" RadiusX="50%" RadiusY="50%">
+                            <GradientStop Offset="0" Color="#38BDF8" />
+                            <GradientStop Offset="1" Color="#0038BDF8" />
+                        </RadialGradientBrush>
+                    </Ellipse.Fill>
+                </Ellipse>
+                <Ellipse
+                    Width="260"
+                    Height="260"
+                    Margin="0,0,-80,60"
+                    HorizontalAlignment="Right"
+                    VerticalAlignment="Bottom"
+                    Opacity="0.16">
+                    <Ellipse.Fill>
+                        <RadialGradientBrush Center="50%,50%" GradientOrigin="50%,50%" RadiusX="50%" RadiusY="50%">
+                            <GradientStop Offset="0" Color="#6366F1" />
+                            <GradientStop Offset="1" Color="#006366F1" />
+                        </RadialGradientBrush>
+                    </Ellipse.Fill>
+                </Ellipse>
+            </Grid>
+
+            <!-- LAYER 1: Main Content Stage (Glides Underneath Floating iOS 26 Glass Chrome in Compact Mode) -->
+            <DockPanel x:Name="rootDock" Margin="10" LastChildFill="True">
+                <!-- LEFT VERTICAL LIQUID GLASS COMMAND RAIL (Full-Width Home Tab in Compact Mode; Left 272px Rail in Wide Mode) -->
+                <ContentControl
+                    x:Name="contentStatusBarView"
+                    Classes="ArasTabStage"
+                    Width="272"
+                    Margin="0,0,10,0"
+                    DockPanel.Dock="Left" />
+
+                <!-- RIGHT MAIN WORKSPACE -->
+                <DockPanel x:Name="workspaceDock" LastChildFill="True">
+                    <!-- WIDE DESKTOP MODE: Floating Real LiquidGlass Top Menu Bar -->
+                    <lg:LiquidGlassSurface
+                        x:Name="brdDesktopTopBar"
+                        Margin="0,0,0,10"
+                        Classes="IosGlassChrome"
+                        DockPanel.Dock="Top"
+                        IsVisible="False">
+                        <DockPanel Margin="12,5">
+                            <ContentControl x:Name="conTheme" DockPanel.Dock="Right" />
+
+                            <Button
+                                x:Name="btnNewUpdate"
+                                Margin="6,0"
+                                DockPanel.Dock="Right"
+                                Content="{x:Static resx:ResUI.menuNewUpdate}"
+                                IsVisible="False" />
+
+                            <Menu Margin="2,0">
+                                <MenuItem Header="{x:Static resx:ResUI.menuServers}">
+                                    <MenuItem
+                                        x:Name="menuAddServerViaClipboard"
+                                        Header="{x:Static resx:ResUI.menuAddServerViaClipboard}"
+                                        InputGesture="Ctrl+V" />
+                                    <MenuItem
+                                        x:Name="menuAddServerViaScan"
+                                        Header="{x:Static resx:ResUI.menuAddServerViaScan}"
+                                        InputGesture="Ctrl+S" />
+                                    <MenuItem x:Name="menuAddServerViaImage" Header="{x:Static resx:ResUI.menuAddServerViaImage}" />
+                                    <Separator />
+                                    <MenuItem x:Name="menuAddCustomServer" Header="{x:Static resx:ResUI.menuAddCustomServer}" />
+                                    <MenuItem x:Name="menuAddPolicyGroupServer" Header="{x:Static resx:ResUI.menuAddPolicyGroupServer}" />
+                                    <MenuItem x:Name="menuAddProxyChainServer" Header="{x:Static resx:ResUI.menuAddProxyChainServer}" />
+                                    <MenuItem x:Name="menuAddCustomOutboundServer" Header="{x:Static resx:ResUI.menuAddCustomOutboundServer}" />
+                                    <Separator />
+                                    <MenuItem x:Name="menuAddVmessServer" Header="{x:Static resx:ResUI.menuAddVmessServer}" />
+                                    <MenuItem x:Name="menuAddVlessServer" Header="{x:Static resx:ResUI.menuAddVlessServer}" />
+                                    <MenuItem x:Name="menuAddShadowsocksServer" Header="{x:Static resx:ResUI.menuAddShadowsocksServer}" />
+                                    <MenuItem x:Name="menuAddTrojanServer" Header="{x:Static resx:ResUI.menuAddTrojanServer}" />
+                                    <MenuItem x:Name="menuAddHysteria2Server" Header="{x:Static resx:ResUI.menuAddHysteria2Server}" />
+                                    <MenuItem x:Name="menuAddWireguardServer" Header="{x:Static resx:ResUI.menuAddWireguardServer}" />
+                                    <MenuItem x:Name="menuAddMasqueServer" Header="{x:Static resx:ResUI.menuAddMasqueServer}" />
+                                    <MenuItem x:Name="menuAddSocksServer" Header="{x:Static resx:ResUI.menuAddSocksServer}" />
+                                    <MenuItem x:Name="menuAddHttpServer" Header="{x:Static resx:ResUI.menuAddHttpServer}" />
+                                    <Separator />
+                                    <MenuItem x:Name="menuAddTuicServer" Header="{x:Static resx:ResUI.menuAddTuicServer}" />
+                                    <MenuItem x:Name="menuAddAnytlsServer" Header="{x:Static resx:ResUI.menuAddAnytlsServer}" />
+                                    <MenuItem x:Name="menuAddNaiveServer" Header="{x:Static resx:ResUI.menuAddNaiveServer}" />
+                                </MenuItem>
+
+                                <MenuItem Header="{x:Static resx:ResUI.menuSubscription}">
+                                    <MenuItem x:Name="menuSubSetting" Header="{x:Static resx:ResUI.menuSubSetting}" />
+                                    <Separator />
+                                    <MenuItem x:Name="menuSubUpdate" Header="{x:Static resx:ResUI.menuSubUpdate}" />
+                                    <MenuItem x:Name="menuSubUpdateViaProxy" Header="{x:Static resx:ResUI.menuSubUpdateViaProxy}" />
+                                    <MenuItem x:Name="menuSubGroupUpdate" Header="{x:Static resx:ResUI.menuSubGroupUpdate}" />
+                                    <MenuItem x:Name="menuSubGroupUpdateViaProxy" Header="{x:Static resx:ResUI.menuSubGroupUpdateViaProxy}" />
+                                </MenuItem>
+
+                                <MenuItem Header="{x:Static resx:ResUI.menuSetting}">
+                                    <MenuItem x:Name="menuOptionSetting" Header="{x:Static resx:ResUI.menuOptionSetting}" />
+                                    <MenuItem x:Name="menuRoutingSetting" Header="{x:Static resx:ResUI.menuRoutingSetting}" />
+                                    <MenuItem x:Name="menuDNSSetting" Header="{x:Static resx:ResUI.menuDNSSetting}" />
+                                    <MenuItem x:Name="menuFullConfigTemplate" Header="{x:Static resx:ResUI.menuFullConfigTemplate}" />
+                                    <MenuItem
+                                        x:Name="menuGlobalHotkeySetting"
+                                        Header="{x:Static resx:ResUI.menuGlobalHotkeySetting}"
+                                        IsVisible="{Binding BlIsWindows}" />
+                                    <Separator />
+                                    <MenuItem
+                                        x:Name="menuRebootAsAdmin"
+                                        Header="{x:Static resx:ResUI.menuRebootAsAdmin}"
+                                        IsVisible="{Binding BlIsWindows}" />
+                                    <MenuItem
+                                        x:Name="menuSettingsSetUWP"
+                                        Header="{x:Static resx:ResUI.TbSettingsSetUWP}"
+                                        IsVisible="{Binding BlIsWindows}" />
+                                    <MenuItem x:Name="menuClearServerStatistics" Header="{x:Static resx:ResUI.menuClearServerStatistics}" />
+                                    <Separator />
+                                    <MenuItem Header="{x:Static resx:ResUI.menuRegionalPresets}">
+                                        <MenuItem x:Name="menuRegionalPresetsDefault" Header="{x:Static resx:ResUI.menuRegionalPresetsDefault}" />
+                                        <MenuItem x:Name="menuRegionalPresetsRussia" Header="{x:Static resx:ResUI.menuRegionalPresetsRussia}" />
+                                        <MenuItem x:Name="menuRegionalPresetsIran" Header="{x:Static resx:ResUI.menuRegionalPresetsIran}" />
+                                    </MenuItem>
+                                    <MenuItem x:Name="menuBackupAndRestore" Header="{x:Static resx:ResUI.menuBackupAndRestore}" />
+                                    <MenuItem x:Name="menuOpenTheFileLocation" Header="{x:Static resx:ResUI.menuOpenTheFileLocation}" />
+                                </MenuItem>
+
+                                <MenuItem x:Name="menuHelp" Header="{x:Static resx:ResUI.menuHelp}">
+                                    <MenuItem x:Name="menuCheckUpdate" Header="{x:Static resx:ResUI.menuCheckUpdate}" />
+                                    <Separator />
+                                </MenuItem>
+
+                                <MenuItem x:Name="menuReload" Header="{x:Static resx:ResUI.menuReload}" />
+
+                                <MenuItem
+                                    x:Name="menuPromotion"
+                                    Header="{x:Static resx:ResUI.menuPromotion}"
+                                    IsVisible="False" />
+
+                                <MenuItem x:Name="menuClose" Header="{x:Static resx:ResUI.menuExit}" />
+                            </Menu>
+                        </DockPanel>
+                    </lg:LiquidGlassSurface>
+
+                    <!-- Center Workspace: Server List + Activity Console -->
+                    <Grid
+                        x:Name="gridMain"
+                        ColumnDefinitions="68*,10,32*"
+                        IsVisible="False">
+                        <ContentControl x:Name="tabProfiles" Grid.Column="0" />
+                        <GridSplitter
+                            x:Name="gridSplitter"
+                            Grid.Column="1"
+                            HorizontalAlignment="Stretch" />
+                        <DockPanel x:Name="tabDockPanel" Grid.Column="2">
+                            <TabStrip
+                                x:Name="tabStripH"
+                                Margin="4,0,4,4"
+                                DockPanel.Dock="Top">
+                                <TabStrip.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <WrapPanel Orientation="Horizontal" />
+                                    </ItemsPanelTemplate>
+                                </TabStrip.ItemsPanel>
+                            </TabStrip>
+                            <TabStrip
+                                x:Name="tabStripV"
+                                Margin="0,4,4,4"
+                                DockPanel.Dock="Left"
+                                IsVisible="False">
+                                <TabStrip.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <WrapPanel Orientation="Vertical" />
+                                    </ItemsPanelTemplate>
+                                </TabStrip.ItemsPanel>
+                            </TabStrip>
+                            <ContentControl x:Name="tabContent" />
+                        </DockPanel>
+                    </Grid>
+                </DockPanel>
+            </DockPanel>
+
+            <!-- LAYER 2A: COMPACT iOS 26 FLOATING TOP NAVIGATION PILLS (Detached Brand Pill + Grouped Glass Action Pill) -->
+            <DockPanel
+                x:Name="brdCompactTopBar"
+                Margin="12,10,12,0"
+                VerticalAlignment="Top"
+                IsVisible="True"
+                LastChildFill="False">
+                <!-- Left Clean iOS Brand Lockup (Matches Sample: Glass Icon Tile + ArasClient + Version Subtitle) -->
+                <StackPanel
+                    Margin="2,0,0,0"
+                    VerticalAlignment="Center"
+                    DockPanel.Dock="Left"
+                    Orientation="Horizontal"
+                    Spacing="10">
+                    <Border
+                        Width="32"
+                        Height="32"
+                        Background="#220A1428"
+                        BorderBrush="#2EFFFFFF"
+                        BorderThickness="1"
+                        ClipToBounds="True"
+                        CornerRadius="9">
+                        <Image Margin="4" Source="/Assets/ArasClientLogo.png" Stretch="Uniform" />
+                    </Border>
+                    <StackPanel VerticalAlignment="Center" Spacing="0">
+                        <TextBlock
+                            FontSize="14.5"
+                            FontWeight="SemiBold"
+                            Foreground="{DynamicResource ArasTextPrimaryBrush}"
+                            LetterSpacing="0.2"
+                            Text="ArasClient" />
+                        <TextBlock
+                            x:Name="txtBrandVersion"
+                            FontSize="10.5"
+                            Foreground="{DynamicResource ArasTextSecondaryBrush}"
+                            Opacity="0.65"
+                            Text="v0.2 beta" />
+                    </StackPanel>
+                </StackPanel>
+
+                <!-- Right Floating Grouped Glass Action Capsule (+, Refresh, More) -->
+                <lg:LiquidGlassSurface
+                    Height="36"
+                    Classes="IosGlassChrome"
+                    CornerRadius="18"
+                    DockPanel.Dock="Right">
+                    <StackPanel
+                        Margin="6,0"
+                        VerticalAlignment="Center"
+                        Orientation="Horizontal"
+                        Spacing="2">
+                        <Button
+                            x:Name="btnCompactPaste"
+                            Classes="IconButton"
+                            ToolTip.Tip="Add Server or Subscription">
+                            <PathIcon Data="{StaticResource aras_plus}" />
+                            <Button.Flyout>
+                                <MenuFlyout Placement="BottomEdgeAlignedRight">
+                                    <MenuItem x:Name="cMenuPlusPaste" Header="Paste Config / Sub (Ctrl+V)" />
+                                    <MenuItem x:Name="cMenuPlusAddSub" Header="Add Subscription URL..." />
+                                    <MenuItem x:Name="cMenuPlusAddServer" Header="Add Server Manually..." />
+                                    <MenuItem x:Name="cMenuPlusImportQr" Header="Import from QR Image..." />
+                                </MenuFlyout>
+                            </Button.Flyout>
+                        </Button>
+                        <Button
+                            x:Name="btnCompactUpdateSubs"
+                            Classes="IconButton"
+                            ToolTip.Tip="Update Subscriptions">
+                            <PathIcon Data="{StaticResource building_refresh}" />
+                        </Button>
+                        <Button
+                            x:Name="btnCompactMenu"
+                            Classes="IconButton"
+                            ToolTip.Tip="More Options">
+                            <PathIcon Data="{StaticResource building_more}" />
+                            <Button.Flyout>
+                                <MenuFlyout Placement="BottomEdgeAlignedRight">
+                                    <MenuItem x:Name="cMenuAddClipboard" Header="{x:Static resx:ResUI.menuAddServerViaClipboard}" />
+                                    <MenuItem x:Name="cMenuSubSetting" Header="{x:Static resx:ResUI.menuSubSetting}" />
+                                    <MenuItem x:Name="cMenuSubUpdate" Header="{x:Static resx:ResUI.menuSubUpdate}" />
+                                    <MenuItem x:Name="cMenuSubUpdateProxy" Header="{x:Static resx:ResUI.menuSubUpdateViaProxy}" />
+                                    <Separator />
+                                    <MenuItem x:Name="cMenuThemes" Header="Theme" />
+                                    <MenuItem x:Name="cMenuOptionSetting" Header="{x:Static resx:ResUI.menuOptionSetting}" />
+                                    <MenuItem x:Name="cMenuRoutingSetting" Header="{x:Static resx:ResUI.menuRoutingSetting}" />
+                                    <MenuItem x:Name="cMenuDnsSetting" Header="{x:Static resx:ResUI.menuDNSSetting}" />
+                                    <MenuItem x:Name="cMenuBackup" Header="{x:Static resx:ResUI.menuBackupAndRestore}" />
+                                    <MenuItem x:Name="cMenuCheckUpdate" Header="{x:Static resx:ResUI.menuCheckUpdate}" />
+                                    <Separator />
+                                    <MenuItem x:Name="cMenuReload" Header="{x:Static resx:ResUI.menuReload}" />
+                                    <MenuItem x:Name="cMenuExit" Header="{x:Static resx:ResUI.menuExit}" />
+                                </MenuFlyout>
+                            </Button.Flyout>
+                        </Button>
+                        <Border Width="1" Height="16" Margin="2,0" Background="{DynamicResource ArasGlassBorderBrush}" Opacity="0.5" />
+                        <Button
+                            x:Name="btnWinMinimize"
+                            Classes="IconButton"
+                            Width="28"
+                            Height="28"
+                            MinWidth="28"
+                            ToolTip.Tip="Minimize">
+                            <PathIcon Width="12" Height="12" Data="{StaticResource aras_min}" />
+                        </Button>
+                        <Button
+                            x:Name="btnWinClose"
+                            Classes="IconButton IconButtonDanger"
+                            Width="28"
+                            Height="28"
+                            MinWidth="28"
+                            ToolTip.Tip="Hide to Tray / Close">
+                            <PathIcon Width="12" Height="12" Data="{StaticResource aras_close}" />
+                        </Button>
+                    </StackPanel>
+                </lg:LiquidGlassSurface>
+            </DockPanel>
+
+            <!-- LAYER 2B: COMPACT iOS 26 FLOATING BOTTOM STACK (Connect Glass Capsule + Floating Pill Tab Bar) -->
+            <StackPanel
+                x:Name="pnlCompactBottomStack"
+                Margin="12,0,12,12"
+                VerticalAlignment="Bottom"
+                Spacing="8">
+                <!-- UNIFIED FLOATING LIQUID GLASS CONNECT & STATUS CAPSULE (100% Synced with Home Orb) -->
+                <Grid
+                    x:Name="brdCompactConnectBar"
+                    IsVisible="True">
+                    <lg:LiquidGlassInteractiveSurface
+                        x:Name="lgCompactConnectPill"
+                        Height="44"
+                        Classes="IosGlassConnectBar"
+                        CornerRadius="22">
+                        <Button
+                            x:Name="btnCompactConnect"
+                            Padding="18,0"
+                            HorizontalAlignment="Stretch"
+                            VerticalAlignment="Stretch"
+                            HorizontalContentAlignment="Stretch"
+                            VerticalContentAlignment="Center"
+                            Background="Transparent"
+                            BorderThickness="0"
+                            CornerRadius="22"
+                            Cursor="Hand"
+                            ToolTip.Tip="Click to Connect / Disconnect">
+                            <Grid ColumnDefinitions="Auto,*,Auto">
+                                <StackPanel
+                                    Grid.Column="0"
+                                    VerticalAlignment="Center"
+                                    Orientation="Horizontal"
+                                    Spacing="7">
+                                    <Ellipse
+                                        x:Name="dotCompactStatus"
+                                        Width="7"
+                                        Height="7"
+                                        VerticalAlignment="Center"
+                                        Fill="{DynamicResource ArasStatusDisconnectedBrush}" />
+                                    <TextBlock
+                                        x:Name="txtCompactStatusLabel"
+                                        VerticalAlignment="Center"
+                                        FontSize="12.5"
+                                        FontWeight="Medium"
+                                        Foreground="{DynamicResource ArasTextSecondaryBrush}"
+                                        Text="Disconnected" />
+                                </StackPanel>
+
+                                <StackPanel
+                                    Grid.Column="2"
+                                    VerticalAlignment="Center"
+                                    Orientation="Horizontal"
+                                    Spacing="7">
+                                    <PathIcon
+                                        x:Name="icoCompactConnect"
+                                        Width="16"
+                                        Height="16"
+                                        Data="{StaticResource aras_power}"
+                                        Foreground="{DynamicResource ArasTextPrimaryBrush}" />
+                                    <TextBlock
+                                        x:Name="txtCompactConnectBtn"
+                                        VerticalAlignment="Center"
+                                        FontSize="13"
+                                        FontWeight="SemiBold"
+                                        Foreground="{DynamicResource ArasTextPrimaryBrush}"
+                                        Text="Connect" />
+                                </StackPanel>
+                            </Grid>
+                        </Button>
+                    </lg:LiquidGlassInteractiveSurface>
+                </Grid>
+
+                <!-- FLOATING iOS 26 DETACHED PILL BOTTOM TAB BAR -->
+                <lg:LiquidGlassSurface
+                    x:Name="brdCompactBottomNav"
+                    Classes="IosGlassTabBar"
+                    IsVisible="True">
+                    <Grid Margin="5,4" ColumnDefinitions="*,*,*,*">
+                        <Button
+                            x:Name="btnNavHome"
+                            Grid.Column="0"
+                            Classes="ArasBottomNavItem"
+                            CornerRadius="22">
+                            <StackPanel HorizontalAlignment="Center" Spacing="2">
+                                <PathIcon
+                                    Width="17"
+                                    Height="17"
+                                    HorizontalAlignment="Center"
+                                    Data="{StaticResource aras_home}" />
+                                <TextBlock
+                                    HorizontalAlignment="Center"
+                                    FontSize="10.5"
+                                    FontWeight="Medium"
+                                    Text="Home" />
+                            </StackPanel>
+                        </Button>
+
+                        <Button
+                            x:Name="btnNavConfigs"
+                            Grid.Column="1"
+                            Classes="ArasBottomNavItem active"
+                            CornerRadius="22">
+                            <StackPanel HorizontalAlignment="Center" Spacing="2">
+                                <PathIcon
+                                    Width="17"
+                                    Height="17"
+                                    HorizontalAlignment="Center"
+                                    Data="{StaticResource aras_configs}" />
+                                <TextBlock
+                                    HorizontalAlignment="Center"
+                                    FontSize="10.5"
+                                    FontWeight="Medium"
+                                    Text="Configs" />
+                            </StackPanel>
+                        </Button>
+
+                        <Button
+                            x:Name="btnNavLogs"
+                            Grid.Column="2"
+                            Classes="ArasBottomNavItem"
+                            CornerRadius="22">
+                            <StackPanel HorizontalAlignment="Center" Spacing="2">
+                                <PathIcon
+                                    Width="17"
+                                    Height="17"
+                                    HorizontalAlignment="Center"
+                                    Data="{StaticResource aras_logs}" />
+                                <TextBlock
+                                    HorizontalAlignment="Center"
+                                    FontSize="10.5"
+                                    FontWeight="Medium"
+                                    Text="Logs" />
+                            </StackPanel>
+                        </Button>
+
+                        <Button
+                            x:Name="btnNavSettings"
+                            Grid.Column="3"
+                            Classes="ArasBottomNavItem"
+                            CornerRadius="22">
+                            <StackPanel HorizontalAlignment="Center" Spacing="2">
+                                <PathIcon
+                                    Width="17"
+                                    Height="17"
+                                    HorizontalAlignment="Center"
+                                    Data="{StaticResource aras_settings}" />
+                                <TextBlock
+                                    HorizontalAlignment="Center"
+                                    FontSize="10.5"
+                                    FontWeight="Medium"
+                                    Text="Settings" />
+                            </StackPanel>
+                        </Button>
+                    </Grid>
+                </lg:LiquidGlassSurface>
+            </StackPanel>
+            <!-- Crisp 1px Rounded Glass Window Rim -->
+            <Border
+                BorderBrush="{DynamicResource ArasGlassBorderBrush}"
+                BorderThickness="1"
+                CornerRadius="8"
+                IsHitTestVisible="False" />
+        </Grid>
+        </Border>
+    </dialogHost:DialogHost>
+</Window>

@@ -1,0 +1,217 @@
+<UserControl
+    x:Class="ArasClient.Desktop.Views.MsgView"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:lg="using:LiquidGlassAvaloniaUI"
+    xmlns:avaloniaEdit="clr-namespace:AvaloniaEdit;assembly=AvaloniaEdit"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:dd="clr-namespace:ArasClient.Desktop.DesignData"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:resx="clr-namespace:ServiceLib.Resx;assembly=ServiceLib"
+    d:DesignHeight="450"
+    d:DesignWidth="800"
+    Design.DataContext="{x:Static dd:DesignData.Msg}"
+    mc:Ignorable="d">
+    <lg:LiquidGlassSurface Classes="IosGlassCard" CornerRadius="16">
+        <Border Padding="10">
+        <DockPanel>
+            <!-- Clean Compact 2-Row iOS Activity Header -->
+            <StackPanel Margin="2,2,2,8" DockPanel.Dock="Top" Spacing="6">
+                <DockPanel>
+                    <StackPanel
+                        DockPanel.Dock="Right"
+                        Orientation="Horizontal"
+                        Spacing="10">
+                        <StackPanel VerticalAlignment="Center" Orientation="Horizontal" Spacing="4" ToolTip.Tip="Auto-refresh incoming log stream">
+                            <TextBlock
+                                VerticalAlignment="Center"
+                                FontSize="11"
+                                Foreground="{DynamicResource ArasTextSecondaryBrush}"
+                                Text="Live" />
+                            <ToggleSwitch
+                                x:Name="togAutoRefresh"
+                                IsChecked="True"
+                                Theme="{DynamicResource SimpleToggleSwitch}" />
+                        </StackPanel>
+                        <StackPanel VerticalAlignment="Center" Orientation="Horizontal" Spacing="4" ToolTip.Tip="Auto-scroll to newest log entries">
+                            <TextBlock
+                                VerticalAlignment="Center"
+                                FontSize="11"
+                                Foreground="{DynamicResource ArasTextSecondaryBrush}"
+                                Text="Follow" />
+                            <ToggleSwitch
+                                x:Name="togScrollToEnd"
+                                IsChecked="True"
+                                Theme="{DynamicResource SimpleToggleSwitch}" />
+                        </StackPanel>
+                    </StackPanel>
+
+                    <StackPanel
+                        VerticalAlignment="Center"
+                        Orientation="Horizontal"
+                        Spacing="7">
+                        <TextBlock
+                            VerticalAlignment="Center"
+                            FontSize="13.5"
+                            FontWeight="SemiBold"
+                            Foreground="{DynamicResource ArasTextPrimaryBrush}"
+                            Text="Logs" />
+                    </StackPanel>
+                </DockPanel>
+
+                <DockPanel LastChildFill="True">
+                    <StackPanel
+                        Margin="6,0,0,0"
+                        DockPanel.Dock="Right"
+                        Orientation="Horizontal"
+                        Spacing="2">
+                        <Button
+                            x:Name="btnCopy"
+                            Classes="IconButton"
+                            Click="menuMsgViewCopyAll_Click"
+                            ToolTip.Tip="Copy all logs">
+                            <PathIcon Data="{StaticResource aras_copy}" />
+                        </Button>
+                        <Button
+                            x:Name="btnClear"
+                            Classes="IconButton IconButtonDanger"
+                            Click="menuMsgViewClear_Click"
+                            ToolTip.Tip="Clear logs">
+                            <PathIcon Data="{StaticResource aras_trash}" />
+                        </Button>
+                    </StackPanel>
+
+                    <TextBox
+                        x:Name="cmbMsgFilter"
+                        Height="30"
+                        CornerRadius="10"
+                        VerticalContentAlignment="Center"
+                        PlaceholderText="Filter..."
+                        ToolTip.Tip="{x:Static resx:ResUI.MsgFilterTitle}" />
+                </DockPanel>
+            </StackPanel>
+
+            <!-- Collapsible Missing-Core Diagnostic Alert Banner -->
+            <Border
+                x:Name="brdCoreAlert"
+                Margin="0,0,0,8"
+                Padding="12,9"
+                Background="{DynamicResource ArasAccentSoftBrush}"
+                BorderBrush="{DynamicResource ArasAccentBrush}"
+                BorderThickness="1"
+                CornerRadius="12"
+                DockPanel.Dock="Top"
+                IsVisible="False">
+                <StackPanel Spacing="8">
+                    <Grid ColumnDefinitions="Auto,10,*">
+                        <Border
+                            Grid.Column="0"
+                            Width="26"
+                            Height="26"
+                            VerticalAlignment="Top"
+                            Background="{DynamicResource ArasInputBgBrush}"
+                            BorderBrush="{DynamicResource ArasAccentBrush}"
+                            BorderThickness="1"
+                            CornerRadius="13">
+                            <TextBlock
+                                HorizontalAlignment="Center"
+                                VerticalAlignment="Center"
+                                FontSize="13"
+                                FontWeight="Bold"
+                                Foreground="{DynamicResource ArasAccentBrush}"
+                                Text="!" />
+                        </Border>
+                        <StackPanel Grid.Column="2" VerticalAlignment="Center" Spacing="2">
+                            <TextBlock
+                                x:Name="txtCoreAlertTitle"
+                                FontSize="12.5"
+                                FontWeight="SemiBold"
+                                Foreground="{DynamicResource ArasTextPrimaryBrush}"
+                                Text="Core binary missing — Xray/sing-box executable was not found in bin/"
+                                TextWrapping="Wrap" />
+                            <TextBlock
+                                x:Name="txtCoreAlertDetail"
+                                FontSize="11.5"
+                                Foreground="{DynamicResource ArasTextSecondaryBrush}"
+                                Text="Open Core Updater to download the required core or place the executable in the bin/ folder."
+                                TextWrapping="Wrap" />
+                        </StackPanel>
+                    </Grid>
+
+                    <WrapPanel
+                        HorizontalAlignment="Right"
+                        Orientation="Horizontal">
+                        <Button
+                            x:Name="btnOpenCoreUpdater"
+                            Margin="0,0,8,0"
+                            Padding="12,5"
+                            Background="{DynamicResource ArasAccentBrush}"
+                            Click="btnOpenCoreUpdater_Click"
+                            Content="Open Core Updater"
+                            CornerRadius="8"
+                            Cursor="Hand"
+                            FontSize="12"
+                            FontWeight="SemiBold"
+                            Foreground="{DynamicResource ArasAccentFgBrush}" />
+                        <Button
+                            x:Name="btnDismissCoreAlert"
+                            Padding="10,5"
+                            Background="{DynamicResource ArasInputBgBrush}"
+                            BorderBrush="{DynamicResource ArasGlassBorderBrush}"
+                            BorderThickness="1"
+                            Click="btnDismissCoreAlert_Click"
+                            Content="Dismiss"
+                            CornerRadius="8"
+                            Cursor="Hand"
+                            FontSize="12"
+                            Foreground="{DynamicResource ArasTextSecondaryBrush}" />
+                    </WrapPanel>
+                </StackPanel>
+            </Border>
+
+            <!-- Clean Activity Stream Container -->
+            <Border
+                Background="{DynamicResource ArasInputBgBrush}"
+                BorderBrush="{DynamicResource ArasGlassBorderBrush}"
+                BorderThickness="1"
+                CornerRadius="10"
+                Padding="8,6">
+                <avaloniaEdit:TextEditor
+                    Name="txtMsg"
+                    FontFamily="Consolas, JetBrains Mono, monospace"
+                    FontSize="12"
+                    IsReadOnly="True"
+                    HorizontalScrollBarVisibility="Auto"
+                    VerticalScrollBarVisibility="Auto"
+                    WordWrap="False">
+                    <avaloniaEdit:TextEditor.Options>
+                        <avaloniaEdit:TextEditorOptions AllowScrollBelowDocument="False" />
+                    </avaloniaEdit:TextEditor.Options>
+                    <avaloniaEdit:TextEditor.ContextFlyout>
+                        <MenuFlyout>
+                            <MenuItem
+                                x:Name="menuMsgViewSelectAll"
+                                Click="menuMsgViewSelectAll_Click"
+                                Header="{x:Static resx:ResUI.menuMsgViewSelectAll}"
+                                InputGesture="Ctrl+A" />
+                            <MenuItem
+                                x:Name="menuMsgViewCopy"
+                                Click="menuMsgViewCopy_Click"
+                                Header="{x:Static resx:ResUI.menuMsgViewCopy}"
+                                InputGesture="Ctrl+C" />
+                            <MenuItem
+                                x:Name="menuMsgViewCopyAll"
+                                Click="menuMsgViewCopyAll_Click"
+                                Header="{x:Static resx:ResUI.menuMsgViewCopyAll}" />
+                            <MenuItem
+                                x:Name="menuMsgViewClear"
+                                Click="menuMsgViewClear_Click"
+                                Header="{x:Static resx:ResUI.menuMsgViewClear}" />
+                        </MenuFlyout>
+                    </avaloniaEdit:TextEditor.ContextFlyout>
+                </avaloniaEdit:TextEditor>
+            </Border>
+        </DockPanel>
+    </Border>
+    </lg:LiquidGlassSurface>
+</UserControl>
