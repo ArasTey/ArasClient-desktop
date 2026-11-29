@@ -1,0 +1,166 @@
+name: Release macOS
+
+on:
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: 'Release tag to upload assets to'
+        required: true
+        default: 'v0.2-beta'
+
+permissions:
+  contents: write
+
+jobs:
+  build-macos:
+    runs-on: macos-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - rid: osx-arm64
+            arch_label: arm64
+            xray_asset: Xray-macos-arm64-v8a.zip
+            singbox_asset: sing-box-1.14.6-darwin-arm64.tar.gz
+            mihomo_asset: mihomo-darwin-arm64-v1.19.34.gz
+            mihomo_bin: mihomo-darwin-arm64
+          - rid: osx-x64
+            arch_label: "64"
+            xray_asset: Xray-macos-64.zip
+            singbox_asset: sing-box-1.14.6-darwin-amd64.tar.gz
+            mihomo_asset: mihomo-darwin-amd64-v1-v1.19.34.gz
+            mihomo_bin: mihomo-darwin-amd64-v1
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 10
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Publish ArasClient (${{ matrix.rid }})
+        run: |
+          dotnet publish v2rayN.Desktop/v2rayN.Desktop.csproj \
+            -c Release \
+            -r ${{ matrix.rid }} \
+            --self-contained true \
+            -p:PublishSingleFile=false \
+            -o publish_out
+
+      - name: Assemble ArasClient.app with latest cores & native icon
+        run: |
+          APP_DIR="pkg/ArasClient.app"
+          MACOS_DIR="$APP_DIR/Contents/MacOS"
+          RES_DIR="$APP_DIR/Contents/Resources"
+          BIN_DIR="$MACOS_DIR/bin"
+
+          mkdir -p "$MACOS_DIR" "$RES_DIR" "$BIN_DIR/xray" "$BIN_DIR/sing_box" "$BIN_DIR/mihomo"
+          cp -R publish_out/* "$MACOS_DIR/"
+          rm -f "$MACOS_DIR"/*.pdb
+
+          cp -f v2rayN.Desktop/ArasClient.icns "$RES_DIR/AppIcon.icns"
+          echo "When this file exists, app will not store configs under this folder" > "$MACOS_DIR/NotStoreConfigHere.txt"
+
+          # Download latest official cores
+          curl -fsSL -o xray.zip "https://github.com/XTLS/Xray-core/releases/download/v26.11.9/${{ matrix.xray_asset }}"
+          unzip -o -j xray.zip xray -d "$BIN_DIR/xray/"
+          rm -f xray.zip
+
+          curl -fsSL -o singbox.tar.gz "https://github.com/SagerNet/sing-box/releases/download/v1.14.6/${{ matrix.singbox_asset }}"
+          tar -xzf singbox.tar.gz
+          cp -f sing-box-*/sing-box "$BIN_DIR/sing_box/sing-box"
+          rm -rf singbox.tar.gz sing-box-*
+
+          curl -fsSL -o mihomo.gz "https://github.com/MetaCubeX/mihomo/releases/download/v1.19.34/${{ matrix.mihomo_asset }}"
+          gunzip -c mihomo.gz > "$BIN_DIR/mihomo/${{ matrix.mihomo_bin }}"
+          rm -f mihomo.gz
+
+          # Download latest GeoIP & GeoSite databases
+          curl -fsSL -o "$BIN_DIR/geoip.dat" "https://github.com/Loyalsoldier/v2ray-rules-dat/releases/latest/download/geoip.dat"
+          curl -fsSL -o "$BIN_DIR/geosite.dat" "https://github.com/Loyalsoldier/v2ray-rules-dat/releases/latest/download/geosite.dat"
+          curl -fsSL -o "$BIN_DIR/geoip-only-cn-private.dat" "https://github.com/Loyalsoldier/geoip/releases/latest/download/geoip-only-cn-private.dat"
+          cp -f "$BIN_DIR/geoip.dat" "$BIN_DIR/xray/geoip.dat"
+          cp -f "$BIN_DIR/geosite.dat" "$BIN_DIR/xray/geosite.dat"
+
+          chmod +x "$MACOS_DIR/ArasClient" \
+                   "$BIN_DIR/xray/xray" \
+                   "$BIN_DIR/sing_box/sing-box" \
+                   "$BIN_DIR/mihomo/${{ matrix.mihomo_bin }}"
+
+          cat > "$APP_DIR/Contents/Info.plist" << 'PLIST'
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0">
+          <dict>
+            <key>CFBundleDevelopmentRegion</key>
+            <string>en</string>
+            <key>CFBundleLocalizations</key>
+            <array>
+              <string>en</string>
+              <string>fa</string>
+              <string>zh-Hans</string>
+              <string>zh-Hant</string>
+              <string>fr</string>
+              <string>ru</string>
+              <string>hu</string>
+            </array>
+            <key>CFBundleDisplayName</key>
+            <string>ArasClient</string>
+            <key>CFBundleExecutable</key>
+            <string>ArasClient</string>
+            <key>CFBundleIconFile</key>
+            <string>AppIcon</string>
+            <key>CFBundleIconName</key>
+            <string>AppIcon</string>
+            <key>CFBundleIdentifier</key>
+            <string>com.arastey.arasclient</string>
+            <key>CFBundleName</key>
+            <string>ArasClient</string>
+            <key>CFBundlePackageType</key>
+            <string>APPL</string>
+            <key>CFBundleShortVersionString</key>
+            <string>0.2 beta</string>
+            <key>CFBundleVersion</key>
+            <string>0.2.0</string>
+            <key>CSResourcesFileMapped</key>
+            <true/>
+            <key>NSHighResolutionCapable</key>
+            <true/>
+            <key>LSMinimumSystemVersion</key>
+            <string>12.0</string>
+          </dict>
+          </plist>
+          PLIST
+
+          # Native Apple ad-hoc code signing (required on Apple Silicon macOS!)
+          codesign --force --deep --sign - "$APP_DIR"
+          codesign --verify --deep --strict --verbose=2 "$APP_DIR"
+
+      - name: Package .zip and .dmg
+        run: |
+          # Native macOS zip preserving code signatures & bundle attributes
+          ditto -c -k --sequesterRsrc --keepParent "pkg/ArasClient.app" "ArasClient-macos-${{ matrix.arch_label }}.zip"
+
+          # Native macOS DMG installer
+          brew install create-dmg
+          create-dmg \
+            --volname "ArasClient Installer" \
+            --volicon "v2rayN.Desktop/ArasClient.icns" \
+            --window-size 660 400 \
+            --icon-size 100 \
+            --icon "ArasClient.app" 165 180 \
+            --hide-extension "ArasClient.app" \
+            --app-drop-link 495 180 \
+            "ArasClient-macos-${{ matrix.arch_label }}.dmg" \
+            "pkg/ArasClient.app"
+
+      - name: Upload to GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release upload "${{ inputs.release_tag }}" \
+            "ArasClient-macos-${{ matrix.arch_label }}.zip" \
+            "ArasClient-macos-${{ matrix.arch_label }}.dmg" \
+            --clobber
