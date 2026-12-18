@@ -245,10 +245,8 @@ public partial class OptionSettingWindow : WindowBase<OptionSettingViewModel>
 
     private void UpdateOptBackdrop()
     {
-        var key = ArasThemeManager.NormalizeThemeKey(_config?.UiItem?.CurrentTheme);
-        var isCrystal = string.Equals(key, nameof(ETheme.CrystalGlass), StringComparison.OrdinalIgnoreCase);
-        optAcrylicBackdrop.IsVisible = isCrystal;
-        optOpaqueBackdrop.IsVisible = !isCrystal;
+        optAcrylicBackdrop.IsVisible = false;
+        optOpaqueBackdrop.IsVisible = true;
     }
 
     private void Window_Loaded(object? sender, RoutedEventArgs e)
@@ -347,7 +345,7 @@ public partial class OptionSettingWindow : WindowBase<OptionSettingViewModel>
                                 new Border
                                 {
                                     Height = 10,
-                                    Width = 112,
+                                    Width = 94,
                                     HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Left,
                                     CornerRadius = new Avalonia.CornerRadius(5),
                                     Background = glassBrush,
@@ -357,7 +355,7 @@ public partial class OptionSettingWindow : WindowBase<OptionSettingViewModel>
                                 new Border
                                 {
                                     Height = 7,
-                                    Width = 76,
+                                    Width = 62,
                                     HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Left,
                                     CornerRadius = new Avalonia.CornerRadius(4),
                                     Background = glassBrush,
@@ -417,7 +415,7 @@ public partial class OptionSettingWindow : WindowBase<OptionSettingViewModel>
 
             var card = new Button
             {
-                Width = 285,
+                Width = 170,
                 Margin = new Avalonia.Thickness(0, 0, 12, 12),
                 Content = cardBody,
                 Background = bgBrush,

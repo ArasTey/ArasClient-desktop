@@ -1,3 +1,4 @@
+using Avalonia.Controls;
 using Avalonia.Media;
 using Avalonia.Styling;
 
@@ -39,28 +40,28 @@ public static class ArasThemeManager
         // 0. Crystal Glass (Default): True crystal-clear Windows 11 Acrylic transparency across the entire window & all cards
         new ArasThemeInfo(
             Key: nameof(ETheme.CrystalGlass),
-            DisplayName: "Crystal Glass",
-            Tagline: "True crystal-clear frosted transparency showing your desktop through every card",
+            DisplayName: "iOS Glass",
+            Tagline: "Calm iOS dark surfaces, hairline separators and system blue accents",
             IsLight: false,
-            WindowBgHex: "#00000000",
-            WindowBgGlowHex: "#18102848",
-            GlassTopHex: "#20000000",
-            GlassBotHex: "#28000000",
-            GlassRimHex: "#48FFFFFF",
-            GlassHiHex: "#82FFFFFF",
-            OrbBezelHex: "#667DD3FC",
-            InputBgHex: "#24000000",
-            HoverBgHex: "#30FFFFFF",
-            AccentHex: "#38BDF8",
-            AccentHoverHex: "#7DD3FC",
-            AccentFgHex: "#030B17",
-            AccentSoftHex: "#3438BDF8",
-            RxHex: "#F1F5F9",
-            TxHex: "#38BDF8",
-            ConnectedStartHex: "#38BDF8",
-            ConnectedEndHex: "#0284C7",
+            WindowBgHex: "#0B0C0F",
+            WindowBgGlowHex: "#111218",
+            GlassTopHex: "#1B1C22",
+            GlassBotHex: "#15161B",
+            GlassRimHex: "#12FFFFFF",
+            GlassHiHex: "#24FFFFFF",
+            OrbBezelHex: "#3D0A84FF",
+            InputBgHex: "#1F2026",
+            HoverBgHex: "#16FFFFFF",
+            AccentHex: "#0A84FF",
+            AccentHoverHex: "#3B9BFF",
+            AccentFgHex: "#FFFFFF",
+            AccentSoftHex: "#260A84FF",
+            RxHex: "#30D158",
+            TxHex: "#0A84FF",
+            ConnectedStartHex: "#30D158",
+            ConnectedEndHex: "#248A3D",
             TextPrimaryHex: "#FFFFFF",
-            TextSecondaryHex: "#E2E8F0"),
+            TextSecondaryHex: "#A0A0A8"),
 
         // 1. OLED Black: Pitch-black OLED monochrome with crystalline silver-ice Liquid Glass
         new ArasThemeInfo(
@@ -331,9 +332,11 @@ public static class ArasThemeManager
         var textPrimary = Color.Parse(theme.TextPrimaryHex);
         var textSecondary = Color.Parse(theme.TextSecondaryHex);
 
-        var isCrystal = theme.Key == nameof(ETheme.CrystalGlass);
+        var isIos = theme.Key == nameof(ETheme.CrystalGlass);
+        // The default theme is now the opaque, calm iOS dark surface (no legacy acrylic transparency).
+        var isCrystal = false;
 
-        // Truly transparent window canvas for CrystalGlass (Windows 11 AcrylicBlur shows desktop vividly); solid for opaque themes
+        // Solid window canvas for the redesigned iOS theme; solid for all other themes too
         res["ArasWindowBgBrush"] = isCrystal ? Brushes.Transparent : new SolidColorBrush(bgBase);
         res["ArasIsCrystalTheme"] = isCrystal;
 
@@ -880,9 +883,238 @@ public static class ArasThemeManager
         res["ToggleSwitchKnobFill"] = switchKnobUnchecked;
         res["ToggleSwitchCheckedKnobFill"] = accentFgBrush;
 
+        if (isIos)
+        {
+            ApplyIosThemeOverrides(res);
+        }
+
         if (notify)
         {
             ThemeChanged?.Invoke(theme.Key);
         }
+    }
+
+    /// <summary>
+    /// Calm iOS 26 design tokens layered over the default theme: flat grouped surfaces, hairline
+    /// separators, restrained shadows, system blue accent and iOS semantic colors.
+    /// </summary>
+    private static void ApplyIosThemeOverrides(IResourceDictionary res)
+    {
+        var accent = Color.Parse("#0A84FF");
+        var accentHover = Color.Parse("#3B9BFF");
+        var accentSoft = Color.Parse("#260A84FF");
+        var green = Color.Parse("#30D158");
+        var red = Color.Parse("#FF453A");
+        var orange = Color.Parse("#FF9F0A");
+        var textPrimary = Color.Parse("#FFFFFF");
+        var textSecondary = Color.Parse("#A0A0A8");
+        var textTertiary = Color.Parse("#6E6E76");
+
+        var cardBrush = new LinearGradientBrush
+        {
+            StartPoint = new RelativePoint(0, 0, RelativeUnit.Relative),
+            EndPoint = new RelativePoint(0, 1, RelativeUnit.Relative),
+            GradientStops = new GradientStops
+            {
+                new GradientStop(Color.Parse("#FF1B1C22"), 0.0),
+                new GradientStop(Color.Parse("#FF15161B"), 1.0)
+            }
+        };
+        var popupBrush = new LinearGradientBrush
+        {
+            StartPoint = new RelativePoint(0, 0, RelativeUnit.Relative),
+            EndPoint = new RelativePoint(0, 1, RelativeUnit.Relative),
+            GradientStops = new GradientStops
+            {
+                new GradientStop(Color.Parse("#FF24252B"), 0.0),
+                new GradientStop(Color.Parse("#FF1B1C21"), 1.0)
+            }
+        };
+        var hairline = new SolidColorBrush(Color.Parse("#12FFFFFF"));
+        var separator = new SolidColorBrush(Color.Parse("#16FFFFFF"));
+        var accentBrush = new SolidColorBrush(accent);
+        var accentHoverBrush = new SolidColorBrush(accentHover);
+        var accentSoftBrush = new SolidColorBrush(accentSoft);
+        var inputBrush = new SolidColorBrush(Color.Parse("#FF1F2026"));
+        var elevatedBrush = new SolidColorBrush(Color.Parse("#FF26272E"));
+        var hoverBrush = new SolidColorBrush(Color.Parse("#16FFFFFF"));
+        var primaryBrush = new SolidColorBrush(textPrimary);
+        var secondaryBrush = new SolidColorBrush(textSecondary);
+        var greenBrush = new SolidColorBrush(green);
+
+        res["ArasWindowBgBrush"] = new SolidColorBrush(Color.Parse("#0B0C0F"));
+        res["ArasGlassCardBrush"] = cardBrush;
+        res["ArasGlassPopupBrush"] = popupBrush;
+        res["ArasGlassElevatedBrush"] = elevatedBrush;
+        res["ArasGlassBorderBrush"] = hairline;
+        res["ArasGlassHighlightBrush"] = new SolidColorBrush(Color.Parse("#24FFFFFF"));
+        res["ArasInputBgBrush"] = inputBrush;
+        res["ArasHoverBgBrush"] = hoverBrush;
+        res["ArasAccentBrush"] = accentBrush;
+        res["ArasAccentHoverBrush"] = accentHoverBrush;
+        res["ArasAccentFgBrush"] = Brushes.White;
+        res["ArasAccentSoftBrush"] = accentSoftBrush;
+        res["ArasTextPrimaryBrush"] = primaryBrush;
+        res["ArasTextSecondaryBrush"] = secondaryBrush;
+        res["ArasRxBrush"] = greenBrush;
+        res["ArasTxBrush"] = accentBrush;
+        res["ArasTimerFgBrush"] = greenBrush;
+
+        // Extra iOS tokens consumed by IosStyles.axaml and the redesigned views
+        res["ArasCardBgBrush"] = new SolidColorBrush(Color.Parse("#FF17181D"));
+        res["ArasCardHoverBrush"] = new SolidColorBrush(Color.Parse("#FF202127"));
+        res["ArasSecondarySurfaceBrush"] = new SolidColorBrush(Color.Parse("#FF1F2026"));
+        res["ArasTertiarySurfaceBrush"] = new SolidColorBrush(Color.Parse("#FF26272E"));
+        res["ArasSeparatorBrush"] = separator;
+        res["ArasHairlineBrush"] = hairline;
+        res["ArasTextTertiaryBrush"] = new SolidColorBrush(textTertiary);
+        res["ArasGreenBrush"] = greenBrush;
+        res["ArasRedBrush"] = new SolidColorBrush(red);
+        res["ArasOrangeBrush"] = new SolidColorBrush(orange);
+
+        // Liquid glass surfaces -> calm dark glass rather than bright rimmed chrome
+        res["ArasLgTintColor"] = Colors.Transparent;
+        res["ArasLgSurfaceColor"] = Color.FromArgb(232, 28, 29, 35);
+        res["ArasLgBarSurfaceColor"] = Color.FromArgb(236, 28, 29, 35);
+        res["ArasLgAccentTintColor"] = Color.FromArgb(96, accent.R, accent.G, accent.B);
+        res["ArasLgShadowColor"] = Color.FromArgb(38, 0, 0, 0);
+        res["ArasLgHighlightOpacity"] = 0.34;
+        res["ArasLgConnectedTintColor"] = Color.FromArgb(84, green.R, green.G, green.B);
+        res["ArasLgConnectedSurfaceColor"] = Color.FromArgb(70, 48, 209, 88);
+
+        // Restrained, modern shadows (no neon halo, no inset mirror rims)
+        res["ArasSubCardShadow"] = BoxShadows.Parse("0 0 0 0 #00000000");
+        res["ArasGlassBarShadow"] = BoxShadows.Parse("0 8 24 0 #38000000");
+        res["ArasSidebarShadow"] = BoxShadows.Parse("0 8 24 0 #38000000");
+        res["ArasActivityPanelShadow"] = BoxShadows.Parse("0 0 0 0 #00000000");
+        res["ArasEmptyStateShadow"] = BoxShadows.Parse("0 0 0 0 #00000000");
+        res["ArasBottomNavShadow"] = BoxShadows.Parse("0 10 28 0 #59000000");
+        res["ArasServerBubbleShadow"] = BoxShadows.Parse("0 1 2 0 #1F000000");
+        res["ArasServerBubbleHoverShadow"] = BoxShadows.Parse("0 4 14 0 #33000000");
+        res["ArasServerBubbleSelectedShadow"] = BoxShadows.Parse("0 4 14 0 #33000000");
+        res["ArasV2BoxRowShadow"] = BoxShadows.Parse("0 1 2 0 #1F000000");
+        res["ArasV2BoxRowHoverShadow"] = BoxShadows.Parse("0 2 8 0 #26000000");
+        res["ArasV2BoxRowSelectedShadow"] = BoxShadows.Parse("0 2 8 0 #26000000");
+
+        // Server card / navigation tokens
+        res["ArasServerCardBgBrush"] = new SolidColorBrush(Color.Parse("#FF17181D"));
+        res["ArasServerCardBorderBrush"] = hairline;
+        res["ArasServerCardHoverBgBrush"] = new SolidColorBrush(Color.Parse("#FF202127"));
+        res["ArasServerCardHoverBorderBrush"] = new SolidColorBrush(Color.Parse("#1EFFFFFF"));
+        res["ArasServerCardPressedBgBrush"] = new SolidColorBrush(Color.Parse("#FF26272E"));
+        res["ArasServerCardSelectedTitleBrush"] = Brushes.White;
+        res["ArasServerCardSelectedBgBrush"] = new LinearGradientBrush
+        {
+            StartPoint = new RelativePoint(0, 0, RelativeUnit.Relative),
+            EndPoint = new RelativePoint(0, 1, RelativeUnit.Relative),
+            GradientStops = new GradientStops
+            {
+                new GradientStop(Color.Parse("#FF182840"), 0.0),
+                new GradientStop(Color.Parse("#FF132033"), 1.0)
+            }
+        };
+        res["ArasServerCardSelectedBorderBrush"] = new SolidColorBrush(Color.Parse("#800A84FF"));
+        res["ArasServerCardSelectedHoverBgBrush"] = new SolidColorBrush(Color.Parse("#FF1B2D49"));
+        res["ArasServerCardSelectedHoverBorderBrush"] = new SolidColorBrush(Color.Parse("#B30A84FF"));
+        res["ArasServerCardSelectSheenBrush"] = new SolidColorBrush(Colors.Transparent);
+
+        res["ArasNavFgBrush"] = new SolidColorBrush(Color.Parse("#8E8E93"));
+        res["ArasNavHoverFgBrush"] = primaryBrush;
+        res["ArasNavHoverBgBrush"] = new SolidColorBrush(Color.Parse("#12FFFFFF"));
+        res["ArasNavHoverBorderBrush"] = Brushes.Transparent;
+        res["ArasNavActiveFgBrush"] = accentBrush;
+        res["ArasNavActiveIconBrush"] = accentBrush;
+        res["ArasNavActiveBorderBrush"] = Brushes.Transparent;
+        res["ArasNavActiveBgBrush"] = new SolidColorBrush(Color.Parse("#260A84FF"));
+
+        // Calm blue/green orb gradients (no washed-out glass rims)
+        res["ArasOrbBezelBrush"] = new SolidColorBrush(Color.Parse("#260A84FF"));
+        res["ArasOrbDisconnectedBrush"] = new LinearGradientBrush
+        {
+            StartPoint = new RelativePoint(0.1, 0, RelativeUnit.Relative),
+            EndPoint = new RelativePoint(0.9, 1, RelativeUnit.Relative),
+            GradientStops = new GradientStops
+            {
+                new GradientStop(Color.Parse("#FF2C2D36"), 0.0),
+                new GradientStop(Color.Parse("#FF1E1F26"), 0.55),
+                new GradientStop(Color.Parse("#FF16171C"), 1.0)
+            }
+        };
+        res["ArasOrbConnectedBrush"] = new LinearGradientBrush
+        {
+            StartPoint = new RelativePoint(0.12, 0, RelativeUnit.Relative),
+            EndPoint = new RelativePoint(0.88, 1, RelativeUnit.Relative),
+            GradientStops = new GradientStops
+            {
+                new GradientStop(Color.Parse("#FF5BE37A"), 0.0),
+                new GradientStop(Color.Parse("#FF30D158"), 0.5),
+                new GradientStop(Color.Parse("#FF248A3D"), 1.0)
+            }
+        };
+        res["ArasOrbConnectedShadow"] = BoxShadows.Parse("0 10 28 0 #3D30D158");
+        res["ArasOrbDisconnectedShadow"] = BoxShadows.Parse("0 8 22 0 #47000000");
+
+        // Semi.Avalonia control tokens used by popups, lists and textboxes
+        res["SemiColorPrimary"] = accent;
+        res["SemiColorPrimaryPointerover"] = accentHover;
+        res["SemiColorPrimaryActive"] = Color.Parse("#0071E3");
+        res["SemiColorFocusBorder"] = accent;
+        res["SemiColorBorder"] = Color.Parse("#1FFFFFFF");
+        res["SemiColorFill0"] = Color.Parse("#FF1F2026");
+        res["SemiColorFill1"] = Color.Parse("#FF26272E");
+        res["SemiColorFill2"] = accentSoft;
+        res["SemiColorText0"] = textPrimary;
+        res["SemiColorText1"] = textPrimary;
+        res["SemiColorText2"] = textSecondary;
+        res["SemiColorText3"] = textSecondary;
+        res["SemiColorBackground0"] = Color.Parse("#0B0C0F");
+        res["SemiColorBackground1"] = Color.Parse("#111218");
+        res["SemiColorBackground2"] = Color.Parse("#1B1C21");
+        res["SemiColorBackground3"] = Color.Parse("#24252B");
+        res["SemiColorBackground0Brush"] = new SolidColorBrush(Color.Parse("#0B0C0F"));
+        res["SemiColorBackground1Brush"] = new SolidColorBrush(Color.Parse("#111218"));
+        res["SemiColorBackground2Brush"] = new SolidColorBrush(Color.Parse("#1B1C21"));
+        res["SemiColorBackground3Brush"] = new SolidColorBrush(Color.Parse("#24252B"));
+        res["SemiColorBorderBrush"] = new SolidColorBrush(Color.Parse("#1FFFFFFF"));
+        res["SemiColorPrimaryBrush"] = accentBrush;
+        res["SemiColorPrimaryPointeroverBrush"] = accentHoverBrush;
+        res["SemiColorPrimaryActiveBrush"] = new SolidColorBrush(Color.Parse("#0071E3"));
+        res["SemiColorSuccess"] = accent;
+        res["SemiColorSuccessBrush"] = accentBrush;
+        res["SemiColorSuccessPointeroverBrush"] = accentHoverBrush;
+        res["SemiColorSuccessActiveBrush"] = new SolidColorBrush(Color.Parse("#0071E3"));
+        res["SemiColorSuccessLight"] = accentSoft;
+        res["SemiColorSuccessLightBrush"] = accentSoftBrush;
+        res["SemiColorText0Brush"] = primaryBrush;
+        res["SemiColorText1Brush"] = primaryBrush;
+        res["SemiColorText2Brush"] = secondaryBrush;
+
+        res["ToggleSwitchCheckedBackground"] = accentBrush;
+        res["ToggleSwitchCheckedPointeroverBackground"] = accentHoverBrush;
+        res["ToggleSwitchCheckedPressedBackground"] = new SolidColorBrush(Color.Parse("#0071E3"));
+        res["ToggleSwitchCheckedKnobFill"] = Brushes.White;
+        res["ToggleSwitchUncheckedBackground"] = new SolidColorBrush(Color.Parse("#3A3A3F"));
+        res["ToggleSwitchUncheckedPointeroverBackground"] = new SolidColorBrush(Color.Parse("#48484F"));
+
+        res["ButtonDefaultBackground"] = elevatedBrush;
+        res["ButtonDefaultPointeroverBackground"] = hoverBrush;
+        res["ButtonDefaultPressedBackground"] = accentSoftBrush;
+        res["ButtonDefaultForeground"] = primaryBrush;
+        res["TextBoxDefaultBackground"] = inputBrush;
+        res["TextBoxPointeroverBackground"] = inputBrush;
+        res["TextBoxFocusBackground"] = inputBrush;
+        res["ComboBoxSelectorBackground"] = inputBrush;
+        res["ComboBoxSelectorPointeroverBackground"] = elevatedBrush;
+        res["ListBoxItemSelectedBackground"] = accentSoftBrush;
+        res["ListBoxItemPointeroverBackground"] = hoverBrush;
+        res["DataGridBackground"] = Brushes.Transparent;
+        res["DataGridColumnHeaderBackground"] = new SolidColorBrush(Color.Parse("#FF1B1C21"));
+        res["DataGridColumnHeaderHoveredBackground"] = new SolidColorBrush(Color.Parse("#FF26272E"));
+        res["DataGridRowSelectedBackground"] = accentSoftBrush;
+        res["DataGridRowHoveredBackground"] = hoverBrush;
+        res["DataGridGridLinesBrush"] = separator;
+        res["MenuFlyoutBackground"] = popupBrush;
+        res["FlyoutBackground"] = popupBrush;
+        res["ComboBoxPopupBackground"] = popupBrush;
     }
 }

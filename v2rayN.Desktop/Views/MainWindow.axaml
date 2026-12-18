@@ -27,23 +27,23 @@
     WindowStartupLocation="CenterScreen"
     mc:Ignorable="d">
     <dialogHost:DialogHost Background="Transparent" CloseOnClickAway="True" DisableOpeningAnimation="True">
-        <Border CornerRadius="8" ClipToBounds="True" Background="Transparent">
+        <Border CornerRadius="18" ClipToBounds="True" Background="Transparent">
         <Grid>
 
             <!-- Opaque Rounded Backdrop for Non-CrystalGlass Themes -->
             <Border
                 x:Name="opaqueBackdrop"
                 Background="{DynamicResource ArasWindowBgBrush}"
-                CornerRadius="8"
+                CornerRadius="18"
                 IsHitTestVisible="False"
-                IsVisible="False" />
+                IsVisible="True" />
 
             <!-- Invisible Top Drag Handle Bar (Allows dragging frameless window smoothly) -->
             <Border
                 x:Name="brdWindowDragArea"
                 Height="58"
                 VerticalAlignment="Top"
-                CornerRadius="8,8,0,0"
+                CornerRadius="18,18,0,0"
                 Background="#01000000" />
 <!-- LAYER 0: Subtle Ambient Glass Depth Aura (Gives CrystalGlass Real Frosted Depth to Refract) -->
             <Grid x:Name="grdCrystalAmbient" IsHitTestVisible="False" IsVisible="False">
@@ -246,42 +246,37 @@
                     Orientation="Horizontal"
                     Spacing="10">
                     <Border
-                        Width="32"
-                        Height="32"
-                        Background="#220A1428"
-                        BorderBrush="#2EFFFFFF"
+                        Width="34"
+                        Height="34"
+                        Background="{DynamicResource ArasCardBgBrush}"
+                        BorderBrush="#16FFFFFF"
                         BorderThickness="1"
                         ClipToBounds="True"
-                        CornerRadius="9">
-                        <Image Margin="4" Source="/Assets/ArasClientLogo.png" Stretch="Uniform" />
+                        CornerRadius="10">
+                        <Image Margin="5" Source="/Assets/ArasClientLogo.png" Stretch="Uniform" />
                     </Border>
                     <StackPanel VerticalAlignment="Center" Spacing="0">
                         <TextBlock
-                            FontSize="14.5"
+                            FontSize="15.5"
                             FontWeight="SemiBold"
                             Foreground="{DynamicResource ArasTextPrimaryBrush}"
-                            LetterSpacing="0.2"
+                            LetterSpacing="-0.2"
                             Text="ArasClient" />
                         <TextBlock
                             x:Name="txtBrandVersion"
-                            FontSize="10.5"
+                            FontSize="11"
                             Foreground="{DynamicResource ArasTextSecondaryBrush}"
-                            Opacity="0.65"
                             Text="v0.2 beta" />
                     </StackPanel>
                 </StackPanel>
 
-                <!-- Right Floating Grouped Glass Action Capsule (+, Refresh, More) -->
-                <lg:LiquidGlassSurface
-                    Height="36"
-                    Classes="IosGlassChrome"
-                    CornerRadius="18"
-                    DockPanel.Dock="Right">
+                <!-- Right Grouped Action Capsule (+, Refresh, More, Window controls) -->
+                <Border Classes="ArasActionCapsule" DockPanel.Dock="Right">
                     <StackPanel
-                        Margin="6,0"
+                        Margin="0"
                         VerticalAlignment="Center"
                         Orientation="Horizontal"
-                        Spacing="2">
+                        Spacing="0">
                         <Button
                             x:Name="btnCompactPaste"
                             Classes="IconButton"
@@ -326,7 +321,7 @@
                                 </MenuFlyout>
                             </Button.Flyout>
                         </Button>
-                        <Border Width="1" Height="16" Margin="2,0" Background="{DynamicResource ArasGlassBorderBrush}" Opacity="0.5" />
+                        <Border Width="1" Height="16" Margin="4,0" Background="{DynamicResource ArasSeparatorBrush}" />
                         <Button
                             x:Name="btnWinMinimize"
                             Classes="IconButton"
@@ -346,7 +341,7 @@
                             <PathIcon Width="12" Height="12" Data="{StaticResource aras_close}" />
                         </Button>
                     </StackPanel>
-                </lg:LiquidGlassSurface>
+                </Border>
             </DockPanel>
 
             <!-- LAYER 2B: COMPACT iOS 26 FLOATING BOTTOM STACK (Connect Glass Capsule + Floating Pill Tab Bar) -->
@@ -384,38 +379,42 @@
                                     Spacing="7">
                                     <Ellipse
                                         x:Name="dotCompactStatus"
-                                        Width="7"
-                                        Height="7"
+                                        Width="8"
+                                        Height="8"
                                         VerticalAlignment="Center"
                                         Fill="{DynamicResource ArasStatusDisconnectedBrush}" />
                                     <TextBlock
                                         x:Name="txtCompactStatusLabel"
                                         VerticalAlignment="Center"
-                                        FontSize="12.5"
+                                        FontSize="13.5"
                                         FontWeight="Medium"
                                         Foreground="{DynamicResource ArasTextSecondaryBrush}"
                                         Text="Disconnected" />
                                 </StackPanel>
 
-                                <StackPanel
+                                <Border
+                                    x:Name="brdCompactConnectAction"
                                     Grid.Column="2"
+                                    Padding="13,6"
                                     VerticalAlignment="Center"
-                                    Orientation="Horizontal"
-                                    Spacing="7">
-                                    <PathIcon
-                                        x:Name="icoCompactConnect"
-                                        Width="16"
-                                        Height="16"
-                                        Data="{StaticResource aras_power}"
-                                        Foreground="{DynamicResource ArasTextPrimaryBrush}" />
-                                    <TextBlock
-                                        x:Name="txtCompactConnectBtn"
-                                        VerticalAlignment="Center"
-                                        FontSize="13"
-                                        FontWeight="SemiBold"
-                                        Foreground="{DynamicResource ArasTextPrimaryBrush}"
-                                        Text="Connect" />
-                                </StackPanel>
+                                    Background="{DynamicResource ArasAccentBrush}"
+                                    CornerRadius="15">
+                                    <StackPanel Orientation="Horizontal" Spacing="6">
+                                        <PathIcon
+                                            x:Name="icoCompactConnect"
+                                            Width="15"
+                                            Height="15"
+                                            Data="{StaticResource aras_power}"
+                                            Foreground="White" />
+                                        <TextBlock
+                                            x:Name="txtCompactConnectBtn"
+                                            VerticalAlignment="Center"
+                                            FontSize="13.5"
+                                            FontWeight="SemiBold"
+                                            Foreground="White"
+                                            Text="Connect" />
+                                    </StackPanel>
+                                </Border>
                             </Grid>
                         </Button>
                     </lg:LiquidGlassInteractiveSurface>
@@ -439,9 +438,8 @@
                                     HorizontalAlignment="Center"
                                     Data="{StaticResource aras_home}" />
                                 <TextBlock
+                                    Classes="ArasNavText"
                                     HorizontalAlignment="Center"
-                                    FontSize="10.5"
-                                    FontWeight="Medium"
                                     Text="Home" />
                             </StackPanel>
                         </Button>
@@ -458,9 +456,8 @@
                                     HorizontalAlignment="Center"
                                     Data="{StaticResource aras_configs}" />
                                 <TextBlock
+                                    Classes="ArasNavText"
                                     HorizontalAlignment="Center"
-                                    FontSize="10.5"
-                                    FontWeight="Medium"
                                     Text="Configs" />
                             </StackPanel>
                         </Button>
@@ -477,9 +474,8 @@
                                     HorizontalAlignment="Center"
                                     Data="{StaticResource aras_logs}" />
                                 <TextBlock
+                                    Classes="ArasNavText"
                                     HorizontalAlignment="Center"
-                                    FontSize="10.5"
-                                    FontWeight="Medium"
                                     Text="Logs" />
                             </StackPanel>
                         </Button>
@@ -496,9 +492,8 @@
                                     HorizontalAlignment="Center"
                                     Data="{StaticResource aras_settings}" />
                                 <TextBlock
+                                    Classes="ArasNavText"
                                     HorizontalAlignment="Center"
-                                    FontSize="10.5"
-                                    FontWeight="Medium"
                                     Text="Settings" />
                             </StackPanel>
                         </Button>
@@ -509,7 +504,7 @@
             <Border
                 BorderBrush="{DynamicResource ArasGlassBorderBrush}"
                 BorderThickness="1"
-                CornerRadius="8"
+                CornerRadius="18"
                 IsHitTestVisible="False" />
         </Grid>
         </Border>

@@ -554,10 +554,9 @@ public partial class MainWindow : WindowBase<MainWindowViewModel>
 
     private void UpdateCrystalAmbient()
     {
-        var key = ArasThemeManager.NormalizeThemeKey(_config?.UiItem?.CurrentTheme);
-        var isCrystal = string.Equals(key, nameof(ETheme.CrystalGlass), StringComparison.OrdinalIgnoreCase);
+        // Every theme, including the default iOS Glass theme, uses the solid rounded window surface.
         grdCrystalAmbient.IsVisible = false;
-        opaqueBackdrop.IsVisible = !isCrystal;
+        opaqueBackdrop.IsVisible = true;
     }
 
     private void UpdateCompactConnectVisual(int proxyIndex)
@@ -655,12 +654,12 @@ public partial class MainWindow : WindowBase<MainWindowViewModel>
     {
         if (_config.UiItem.MainGirdHeight1 > 0 && _config.UiItem.MainGirdHeight2 > 0)
         {
-            if (_config.UiItem.MainGirdOrientation == EGirdOrientation.Horizontal)
+            if (_config.UiItem.MainGirdOrientation == EGirdOrientation.Horizontal && gridMain.ColumnDefinitions.Count > 2)
             {
                 gridMain.ColumnDefinitions[0].Width = new GridLength(_config.UiItem.MainGirdHeight1, GridUnitType.Star);
                 gridMain.ColumnDefinitions[2].Width = new GridLength(_config.UiItem.MainGirdHeight2, GridUnitType.Star);
             }
-            else if (_config.UiItem.MainGirdOrientation == EGirdOrientation.Vertical)
+            else if (_config.UiItem.MainGirdOrientation == EGirdOrientation.Vertical && gridMain.RowDefinitions.Count > 2)
             {
                 gridMain.RowDefinitions[0].Height = new GridLength(_config.UiItem.MainGirdHeight1, GridUnitType.Star);
                 gridMain.RowDefinitions[2].Height = new GridLength(_config.UiItem.MainGirdHeight2, GridUnitType.Star);
@@ -672,11 +671,11 @@ public partial class MainWindow : WindowBase<MainWindowViewModel>
     {
         ConfigTextHandler.SaveWindowSizeItem("MainWindowCompact", Width, Height);
 
-        if (_config.UiItem.MainGirdOrientation == EGirdOrientation.Horizontal)
+        if (_config.UiItem.MainGirdOrientation == EGirdOrientation.Horizontal && gridMain.ColumnDefinitions.Count > 2)
         {
             ConfigTextHandler.SaveMainGirdHeight(gridMain.ColumnDefinitions[0].ActualWidth, gridMain.ColumnDefinitions[2].ActualWidth);
         }
-        else if (_config.UiItem.MainGirdOrientation == EGirdOrientation.Vertical)
+        else if (_config.UiItem.MainGirdOrientation == EGirdOrientation.Vertical && gridMain.RowDefinitions.Count > 2)
         {
             ConfigTextHandler.SaveMainGirdHeight(gridMain.RowDefinitions[0].ActualHeight, gridMain.RowDefinitions[2].ActualHeight);
         }

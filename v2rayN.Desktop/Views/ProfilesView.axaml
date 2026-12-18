@@ -32,151 +32,112 @@
     </UserControl.Resources>
 
     <DockPanel LastChildFill="True">
-        <!-- Floating Real LiquidGlassAvaloniaUI Group & Action Toolbar (iOS 26 Capsule) -->
-        <lg:LiquidGlassSurface
-            Margin="0,0,0,6"
-            Classes="IosGlassChrome"
-            CornerRadius="16"
-            DockPanel.Dock="Top">
-            <StackPanel Margin="8,6" Spacing="5">
-                <!-- Row 1: Group Pills + Edit/Add Group -->
-                <DockPanel LastChildFill="True">
-                    <StackPanel
+        <!-- Clean iOS Large-Title Header, Search Field & Segmented Group Chips -->
+        <StackPanel Margin="4,0,4,6" DockPanel.Dock="Top" Spacing="10">
+            <Grid ColumnDefinitions="*,Auto">
+                <StackPanel VerticalAlignment="Center" Spacing="2">
+                    <TextBlock Classes="ArasLargeTitle" Text="Servers" />
+                    <TextBlock
+                        FontSize="12.5"
+                        Foreground="{DynamicResource ArasTextSecondaryBrush}"
+                        Text="Saved profiles &amp; subscriptions" />
+                </StackPanel>
+                <StackPanel
+                    Grid.Column="1"
+                    VerticalAlignment="Center"
+                    Orientation="Horizontal"
+                    Spacing="8">
+                    <Button
+                        x:Name="btnFastRealPing"
+                        Classes="ArasCircleTintButton"
+                        ToolTip.Tip="Ping all servers">
+                        <PathIcon Data="{StaticResource aras_bolt}" />
+                    </Button>
+                    <Button
+                        x:Name="btnAddSub"
+                        Classes="ArasCircleAccentButton"
+                        ToolTip.Tip="Add subscription or group">
+                        <PathIcon Data="{StaticResource aras_plus}" />
+                    </Button>
+                    <Button
+                        x:Name="btnMoreActions"
+                        Classes="ArasCircleButton"
+                        ToolTip.Tip="More actions">
+                        <PathIcon Data="{StaticResource aras_more_h}" />
+                        <Button.Flyout>
+                            <MenuFlyout Placement="BottomEdgeAlignedRight">
+                                <MenuItem x:Name="mnuSortByPing" Header="Sort by Latency" Command="{Binding SortServerResultCmd}" />
+                                <MenuItem x:Name="mnuMixedTest" Header="Mixed Latency &amp; Speed Test" Command="{Binding MixedTestServerCmd}" />
+                                <MenuItem Header="Switch Cards / Table" Click="BtnToggleViewMode_Click" />
+                                <Separator />
+                                <MenuItem Header="Edit Group / Subscription" Command="{Binding EditSubCmd}" />
+                            </MenuFlyout>
+                        </Button.Flyout>
+                    </Button>
+                </StackPanel>
+            </Grid>
+
+            <Border Classes="ArasSearchBox">
+                <Grid ColumnDefinitions="Auto,*">
+                    <PathIcon
+                        Grid.Column="0"
+                        Width="15"
+                        Height="15"
+                        Margin="0,0,8,0"
                         VerticalAlignment="Center"
-                        DockPanel.Dock="Right"
-                        Orientation="Horizontal"
-                        Spacing="2">
-                        <Button
-                            x:Name="btnEditSub"
-                            Classes="IconButton"
-                            ToolTip.Tip="Edit Group">
-                            <Button.Content>
-                                <PathIcon Data="{StaticResource aras_edit}" />
-                            </Button.Content>
-                        </Button>
-                        <Button
-                            x:Name="btnAddSub"
-                            Classes="IconButton"
-                            ToolTip.Tip="Add Group / Subscription">
-                            <Button.Content>
-                                <PathIcon Data="{StaticResource aras_plus}" />
-                            </Button.Content>
-                        </Button>
-                    </StackPanel>
-
-                    <ScrollViewer
-                        x:Name="svGroupTabs"
-                        AllowAutoHide="True"
-                        HorizontalScrollBarVisibility="Hidden"
-                        VerticalScrollBarVisibility="Disabled">
-                        <ListBox
-                            x:Name="lstGroup"
-                            Margin="0,0,4,0"
-                            ItemsSource="{Binding SubItems}"
-                            Classes="ArasGroupPills">
-                            <ListBox.ItemTemplate>
-                                <DataTemplate>
-                                    <TextBlock Text="{Binding Remarks, Converter={StaticResource CleanGroupNameConverter}}" />
-                                </DataTemplate>
-                            </ListBox.ItemTemplate>
-                            <ListBox.ItemsPanel>
-                                <ItemsPanelTemplate>
-                                    <StackPanel Orientation="Horizontal" Spacing="2" />
-                                </ItemsPanelTemplate>
-                            </ListBox.ItemsPanel>
-                            <ListBox.ContextMenu>
-                                <ContextMenu>
-                                    <MenuItem x:Name="menuSubEdit" Header="{x:Static resx:ResUI.menuSubEdit}" />
-                                    <MenuItem x:Name="menuSubAdd" Header="{x:Static resx:ResUI.menuSubAdd}" />
-                                    <MenuItem x:Name="menuSubDelete" Header="{x:Static resx:ResUI.menuSubDelete}" />
-                                </ContextMenu>
-                            </ListBox.ContextMenu>
-                        </ListBox>
-                    </ScrollViewer>
-                </DockPanel>
-
-                <!-- Row 2: Search + Ping All + Sort + View Toggle -->
-                <DockPanel LastChildFill="True">
-                    <StackPanel
-                        Margin="6,0,0,0"
-                        VerticalAlignment="Center"
-                        DockPanel.Dock="Right"
-                        Orientation="Horizontal"
-                        Spacing="3">
-                        <Button
-                            x:Name="btnFastRealPing"
-                            Height="30"
-                            Padding="10,0"
-                            Classes="ArasQuickAction"
-                            CornerRadius="10"
-                            ToolTip.Tip="Ping All Servers">
-                            <StackPanel
-                                VerticalAlignment="Center"
-                                Orientation="Horizontal"
-                                Spacing="5">
-                                <PathIcon
-                                    Width="13"
-                                    Height="13"
-                                    Data="{StaticResource aras_bolt}"
-                                    Foreground="{DynamicResource ArasAccentBrush}" />
-                                <TextBlock
-                                    VerticalAlignment="Center"
-                                    FontSize="11.5"
-                                    FontWeight="Medium"
-                                    Foreground="{DynamicResource ArasTextPrimaryBrush}"
-                                    Text="Ping" />
-                            </StackPanel>
-                        </Button>
-
-                        <Button
-                            x:Name="btnSortByPing"
-                            Classes="IconButton"
-                            ToolTip.Tip="Sort by Ping">
-                            <Button.Content>
-                                <PathIcon Data="{StaticResource aras_sort}" />
-                            </Button.Content>
-                        </Button>
-
-                        <Button
-                            x:Name="menuMixedTestServer"
-                            Classes="IconButton"
-                            ToolTip.Tip="Mixed Latency &amp; Speed Test">
-                            <Button.Content>
-                                <PathIcon Data="{StaticResource building_ping}" />
-                            </Button.Content>
-                        </Button>
-
-                        <Button
-                            x:Name="btnToggleViewMode"
-                            Classes="IconButton"
-                            ToolTip.Tip="Switch between Cards &amp; Table View">
-                            <Button.Content>
-                                <PathIcon x:Name="iconViewMode" Data="{StaticResource aras_list}" />
-                            </Button.Content>
-                        </Button>
-
-                        <Button
-                            x:Name="btnAutofitColumnWidth"
-                            Classes="IconButton"
-                            IsVisible="False"
-                            ToolTip.Tip="Auto-fit table columns">
-                            <Button.Content>
-                                <PathIcon Data="{StaticResource building_fit}" />
-                            </Button.Content>
-                        </Button>
-                    </StackPanel>
-
+                        Data="{StaticResource aras_search}"
+                        Foreground="{DynamicResource ArasTextSecondaryBrush}"
+                        Opacity="0.85" />
                     <TextBox
                         x:Name="txtServerFilter"
-                        Height="30"
-                        MinWidth="100"
-                        CornerRadius="10"
-                        VerticalContentAlignment="Center"
-                        PlaceholderText="Search..."
+                        Grid.Column="1"
+                        Classes="ArasSearchInput"
+                        PlaceholderText="Search servers"
                         ToolTip.Tip="Search servers (press Enter)" />
-                </DockPanel>
+                </Grid>
+            </Border>
+
+            <ScrollViewer
+                x:Name="svGroupTabs"
+                Margin="0,0,0,0"
+                AllowAutoHide="True"
+                HorizontalScrollBarVisibility="Hidden"
+                VerticalScrollBarVisibility="Disabled">
+                <ListBox
+                    x:Name="lstGroup"
+                    ItemsSource="{Binding SubItems}"
+                    Classes="ArasGroupPills">
+                    <ListBox.ItemTemplate>
+                        <DataTemplate>
+                            <TextBlock Text="{Binding Remarks, Converter={StaticResource CleanGroupNameConverter}}" />
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                    <ListBox.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <StackPanel Orientation="Horizontal" />
+                        </ItemsPanelTemplate>
+                    </ListBox.ItemsPanel>
+                    <ListBox.ContextMenu>
+                        <ContextMenu>
+                            <MenuItem x:Name="menuSubEdit" Header="{x:Static resx:ResUI.menuSubEdit}" />
+                            <MenuItem x:Name="menuSubAdd" Header="{x:Static resx:ResUI.menuSubAdd}" />
+                            <MenuItem x:Name="menuSubDelete" Header="{x:Static resx:ResUI.menuSubDelete}" />
+                        </ContextMenu>
+                    </ListBox.ContextMenu>
+                </ListBox>
+            </ScrollViewer>
+
+            <!-- Hidden compatibility controls retained for existing command bindings -->
+            <StackPanel IsVisible="False">
+                <Button x:Name="btnEditSub" />
+                <Button x:Name="btnSortByPing" />
+                <Button x:Name="menuMixedTestServer" />
+                <Button x:Name="btnToggleViewMode">
+                    <PathIcon x:Name="iconViewMode" Data="{StaticResource aras_list}" />
+                </Button>
+                <Button x:Name="btnAutofitColumnWidth" />
             </StackPanel>
-        </lg:LiquidGlassSurface>
+        </StackPanel>
 
         <!-- Main Server Stage: V2Box Compact Rows (Phone Mode) + Bubble Cards (Wide Mode) + Table View + Empty State -->
         <Grid>
@@ -205,7 +166,7 @@
                                     <!-- Glowing Left Selection Accent Pill -->
                                     <Border Classes="ArasSelectIndicator" IsHitTestVisible="False" />
 
-                                    <Grid Margin="11,7,8,7" ColumnDefinitions="32,10,*,8,Auto,4,Auto">
+                                    <Grid Margin="13,8,8,8" ColumnDefinitions="32,10,*,8,Auto,4,Auto">
                                     <!-- Left: Crisp 32x32 Square Rounded Vector Flag (Zero Stretch) OR Subtle Info Crown -->
                                     <Grid Grid.Column="0" VerticalAlignment="Center">
                                         <controls:ArasCountryFlagControl
@@ -256,7 +217,7 @@
                                             <TextBlock
                                                 Classes="ArasServerTitle"
                                                 VerticalAlignment="Center"
-                                                FontSize="12.5"
+                                                FontSize="14"
                                                 FontWeight="Medium"
                                                 LetterSpacing="-0.1"
                                                 Foreground="{DynamicResource ArasTextPrimaryBrush}"
@@ -266,10 +227,9 @@
 
                                         <TextBlock
                                             VerticalAlignment="Center"
-                                            FontSize="10.5"
+                                            FontSize="11.5"
                                             FontWeight="Regular"
                                             Foreground="{DynamicResource ArasTextSecondaryBrush}"
-                                            Opacity="0.60"
                                             TextTrimming="CharacterEllipsis">
                                             <TextBlock.Text>
                                                 <MultiBinding Converter="{StaticResource EndpointDisplayConverter}">
@@ -282,26 +242,23 @@
                                         </TextBlock>
                                     </StackPanel>
 
-                                    <!-- Right-Center: Minimal Semantic Latency Indicator (Tiny Dot + Compact Text, Zero Pill Box) -->
-                                    <StackPanel
+                                    <!-- iOS Semantic Latency Capsule -->
+                                    <Border
                                         Grid.Column="4"
+                                        Padding="7,3"
                                         VerticalAlignment="Center"
-                                        Orientation="Horizontal"
-                                        Spacing="5"
+                                        Background="{Binding Delay, Converter={StaticResource DelayBgConverter}}"
+                                        BorderBrush="{Binding Delay, Converter={StaticResource DelayBorderConverter}}"
+                                        BorderThickness="1"
+                                        CornerRadius="10"
                                         IsVisible="{Binding DelayVal, Converter={StaticResource NonEmptyStringConverter}}">
-                                        <Ellipse
-                                            Width="6"
-                                            Height="6"
-                                            VerticalAlignment="Center"
-                                            Fill="{Binding Delay, Converter={StaticResource DelayColorConverter}}" />
                                         <TextBlock
                                             VerticalAlignment="Center"
-                                            FontSize="11"
-                                            FontWeight="Medium"
-                                            LetterSpacing="0.1"
+                                            FontSize="10.5"
+                                            FontWeight="SemiBold"
                                             Foreground="{Binding Delay, Converter={StaticResource DelayColorConverter}}"
                                             Text="{Binding DelayVal, Mode=OneWay, Converter={StaticResource DelayDisplayConverter}}" />
-                                    </StackPanel>
+                                    </Border>
 
                                     <!-- Far Right: Minimal Borderless Action Menu Button -->
                                     <Button
@@ -743,76 +700,75 @@
             </DataGrid>
             </Border>
 
-            <!-- REFINED EMPTY STATE OVERLAY (Shown Automatically When ProfileItems.Count == 0) -->
-            <lg:LiquidGlassSurface
+            <!-- CALM iOS EMPTY STATE (Shown Automatically When ProfileItems.Count == 0) -->
+            <StackPanel
                 x:Name="brdEmptyState"
                 MaxWidth="310"
-                Margin="16"
+                Margin="20"
                 HorizontalAlignment="Center"
                 VerticalAlignment="Center"
-                Classes="IosGlassCard"
-                CornerRadius="26"
-                IsVisible="False">
-                <StackPanel
-                    Margin="28,26"
+                IsVisible="False"
+                Spacing="0">
+                <Border
+                    Width="88"
+                    Height="88"
                     HorizontalAlignment="Center"
-                    Spacing="12">
-                    <Border
-                        Width="54"
-                        Height="54"
+                    Background="{DynamicResource ArasAccentBrush}"
+                    BoxShadow="0 14 36 0 #400A84FF"
+                    CornerRadius="30">
+                    <PathIcon
+                        Width="40"
+                        Height="40"
                         HorizontalAlignment="Center"
-                        BorderBrush="#487DD3FC"
-                        BorderThickness="1"
-                        BoxShadow="0 4 16 0 #2638BDF8, inset 0 1 0 0 #38FFFFFF"
-                        CornerRadius="16">
-                        <Border.Background>
-                            <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,100%">
-                                <GradientStop Offset="0" Color="#2C38BDF8" />
-                                <GradientStop Offset="1" Color="#140284C7" />
-                            </LinearGradientBrush>
-                        </Border.Background>
+                        VerticalAlignment="Center"
+                        Data="{StaticResource aras_shield}"
+                        Foreground="White" />
+                </Border>
+                <TextBlock
+                    Margin="0,20,0,0"
+                    HorizontalAlignment="Center"
+                    FontSize="22"
+                    FontWeight="Bold"
+                    Foreground="{DynamicResource ArasTextPrimaryBrush}"
+                    LetterSpacing="-0.3"
+                    Text="No Servers Yet" />
+                <TextBlock
+                    Margin="0,8,0,0"
+                    HorizontalAlignment="Center"
+                    FontSize="13.5"
+                    Foreground="{DynamicResource ArasTextSecondaryBrush}"
+                    LineHeight="19"
+                    Text="Add a subscription or paste a config to start browsing privately."
+                    TextAlignment="Center"
+                    TextWrapping="Wrap" />
+                <Button
+                    x:Name="btnEmptyImportClipboard"
+                    Height="46"
+                    Margin="0,22,0,0"
+                    Padding="24,0"
+                    HorizontalAlignment="Center"
+                    Classes="ArasAccentButton"
+                    CornerRadius="14">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
                         <PathIcon
-                            Width="25"
-                            Height="25"
-                            HorizontalAlignment="Center"
+                            Width="15"
+                            Height="15"
+                            Data="{StaticResource aras_copy}" />
+                        <TextBlock
                             VerticalAlignment="Center"
-                            Data="{StaticResource aras_shield}"
-                            Foreground="#7DD3FC" />
-                    </Border>
-                    <TextBlock
-                        HorizontalAlignment="Center"
-                        FontSize="15.5"
-                        FontWeight="SemiBold"
-                        Foreground="{DynamicResource ArasTextPrimaryBrush}"
-                        Text="No Servers" />
-                    <TextBlock
-                        HorizontalAlignment="Center"
-                        FontSize="12"
-                        Foreground="{DynamicResource ArasTextSecondaryBrush}"
-                        Text="Paste a config or add a subscription"
-                        TextAlignment="Center"
-                        TextWrapping="Wrap" />
-                    <Button
-                        x:Name="btnEmptyImportClipboard"
-                        Margin="0,4,0,0"
-                        Padding="18,9"
-                        HorizontalAlignment="Center"
-                        Classes="ArasAccentButton"
-                        CornerRadius="18">
-                        <StackPanel Orientation="Horizontal" Spacing="7">
-                            <PathIcon
-                                Width="14"
-                                Height="14"
-                                Data="{StaticResource aras_copy}" />
-                            <TextBlock
-                                VerticalAlignment="Center"
-                                FontSize="12.5"
-                                FontWeight="SemiBold"
-                                Text="Paste Config" />
-                        </StackPanel>
-                    </Button>
-                </StackPanel>
-            </lg:LiquidGlassSurface>
+                            FontSize="14.5"
+                            FontWeight="SemiBold"
+                            Text="Paste Config" />
+                    </StackPanel>
+                </Button>
+                <Button
+                    x:Name="btnEmptyAddSub"
+                    Margin="0,12,0,0"
+                    HorizontalAlignment="Center"
+                    Classes="ArasLinkButton"
+                    Command="{Binding AddSubCmd}"
+                    Content="Add Subscription" />
+            </StackPanel>
         </Grid>
     </DockPanel>
 </UserControl>

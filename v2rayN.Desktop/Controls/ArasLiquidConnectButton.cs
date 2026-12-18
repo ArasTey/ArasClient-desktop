@@ -115,12 +115,12 @@ public sealed class ArasLiquidConnectButton : Control
     {
         [nameof(ETheme.CrystalGlass)] = new OrbTheme(
             false, false,
-            F(0.075f, 0.135f, 0.235f, 168), F(0.042f, 0.082f, 0.155f, 185),
-            F(0.90f, 0.96f, 1.0f), F(0.02f, 0.06f, 0.14f),
-            new SKColor(13, 25, 45, 215), H("#020814"), 158,
-            new LogoPal(H("#38F2FF"), H("#0EA5E9"), H("#1D4ED8"), H("#0369A1"), H("#0C4A6E"),
-                H("#A5F3FC"), H("#38BDF8"), H("#0284C7"), H("#082F49"), H("#0369A1"), H("#041C32"),
-                0.14f, 0.72f, 0.98f)),
+            F(0.105f, 0.115f, 0.145f, 235), F(0.060f, 0.066f, 0.086f, 240),
+            F(0.90f, 0.94f, 1.0f), F(0.0f, 0.02f, 0.06f),
+            new SKColor(20, 22, 28, 232), H("#05070C"), 150,
+            new LogoPal(H("#7CC4FF"), H("#3B9BFF"), H("#0A84FF"), H("#0A70D6"), H("#064A92"),
+                H("#BFE0FF"), H("#5EB0FF"), H("#0A84FF"), H("#082B55"), H("#0A5FB8"), H("#052655"),
+                0.28f, 0.62f, 0.98f)),
 
         [nameof(ETheme.OledBlack)] = new OrbTheme(
             false, false,

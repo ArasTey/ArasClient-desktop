@@ -26,7 +26,8 @@ internal static class WindowsDwmHelper
     public static void ApplyThemeTitlebar(Window window)
     {
         var theme = ArasThemeManager.GetTheme(ConfigTextHandler.Config?.UiItem?.CurrentTheme);
-        var isCrystal = theme.Key == nameof(ETheme.CrystalGlass);
+        // Default theme now renders its own solid rounded iOS surface.
+        var isCrystal = false;
 
         // Apply Avalonia window-level transparency & background dynamically
         if (isCrystal)

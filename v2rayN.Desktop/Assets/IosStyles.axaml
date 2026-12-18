@@ -1,0 +1,814 @@
+<Styles
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:lg="using:LiquidGlassAvaloniaUI">
+
+    <Styles.Resources>
+        <!-- iOS capsule chips for multi-select settings such as Sniffing protocols -->
+        <ControlTheme x:Key="ArasIosPillItem" TargetType="ListBoxItem">
+            <Setter Property="Padding" Value="13,6" />
+            <Setter Property="Margin" Value="0,0,6,6" />
+            <Setter Property="MinHeight" Value="30" />
+            <Setter Property="CornerRadius" Value="15" />
+            <Setter Property="Background" Value="{DynamicResource ArasSecondarySurfaceBrush}" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Foreground" Value="{DynamicResource ArasTextPrimaryBrush}" />
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="FontWeight" Value="Medium" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Template">
+                <ControlTemplate>
+                    <Border
+                        Padding="{TemplateBinding Padding}"
+                        Background="{TemplateBinding Background}"
+                        CornerRadius="{TemplateBinding CornerRadius}">
+                        <ContentPresenter
+                            HorizontalAlignment="Center"
+                            VerticalAlignment="Center"
+                            Content="{TemplateBinding Content}"
+                            ContentTemplate="{TemplateBinding ContentTemplate}"
+                            TextElement.Foreground="{TemplateBinding Foreground}" />
+                    </Border>
+                </ControlTemplate>
+            </Setter>
+            <Style Selector="^:pointerover">
+                <Setter Property="Background" Value="{DynamicResource ArasTertiarySurfaceBrush}" />
+            </Style>
+            <Style Selector="^:selected">
+                <Setter Property="Background" Value="{DynamicResource ArasAccentBrush}" />
+                <Setter Property="Foreground" Value="#FFFFFFFF" />
+            </Style>
+            <Style Selector="^:selected:pointerover">
+                <Setter Property="Background" Value="{DynamicResource ArasAccentHoverBrush}" />
+                <Setter Property="Foreground" Value="#FFFFFFFF" />
+            </Style>
+        </ControlTheme>
+    </Styles.Resources>
+
+    <!--
+        iOS Glass — calm, grouped, hairline-separated surfaces with system blue accents.
+        Layered after GlobalStyles.axaml so these rules refine the whole app without
+        touching the legacy theme catalogue.
+    -->
+
+    <!-- ===================== Typography ===================== -->
+    <Style Selector="TextBlock.ArasLargeTitle">
+        <Setter Property="FontSize" Value="27" />
+        <Setter Property="FontWeight" Value="Bold" />
+        <Setter Property="LetterSpacing" Value="-0.5" />
+        <Setter Property="Foreground" Value="{DynamicResource ArasTextPrimaryBrush}" />
+    </Style>
+
+    <Style Selector="TextBlock.ArasSectionTitle">
+        <Setter Property="FontSize" Value="12" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="LetterSpacing" Value="0.3" />
+        <Setter Property="Foreground" Value="{DynamicResource ArasTextSecondaryBrush}" />
+    </Style>
+
+    <Style Selector="TextBlock.ArasCaption">
+        <Setter Property="FontSize" Value="12" />
+        <Setter Property="Foreground" Value="{DynamicResource ArasTextSecondaryBrush}" />
+    </Style>
+
+    <!-- ===================== Popups, Menus & Tooltips ===================== -->
+    <Style Selector="MenuFlyoutPresenter, FlyoutPresenter">
+        <Setter Property="Background" Value="{DynamicResource ArasGlassPopupBrush}" />
+        <Setter Property="BorderBrush" Value="#1CFFFFFF" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="16" />
+        <Setter Property="Padding" Value="6" />
+    </Style>
+
+    <Style Selector="MenuItem">
+        <Setter Property="Padding" Value="10,7" />
+        <Setter Property="MinHeight" Value="34" />
+        <Setter Property="FontSize" Value="13.5" />
+        <Setter Property="CornerRadius" Value="9" />
+        <Setter Property="Foreground" Value="{DynamicResource ArasTextPrimaryBrush}" />
+    </Style>
+
+    <Style Selector="MenuItem:pointerover /template/ Border#PART_LayoutRoot">
+        <Setter Property="Background" Value="#18FFFFFF" />
+        <Setter Property="CornerRadius" Value="9" />
+    </Style>
+
+    <Style Selector="ToolTip">
+        <Setter Property="Background" Value="#FF24252B" />
+        <Setter Property="BorderBrush" Value="#1CFFFFFF" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="8" />
+        <Setter Property="Padding" Value="9,5" />
+        <Setter Property="FontSize" Value="12" />
+    </Style>
+
+    <!-- ===================== Inputs & Buttons ===================== -->
+    <Style Selector="TextBox">
+        <Setter Property="Background" Value="{DynamicResource ArasInputBgBrush}" />
+        <Setter Property="BorderBrush" Value="#1AFFFFFF" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="12" />
+        <Setter Property="Padding" Value="12,7" />
+        <Setter Property="MinHeight" Value="36" />
+        <Setter Property="FontSize" Value="13.5" />
+        <Setter Property="Foreground" Value="{DynamicResource ArasTextPrimaryBrush}" />
+        <Setter Property="SelectionBrush" Value="{DynamicResource ArasAccentBrush}" />
+    </Style>
+
+    <Style Selector="TextBox:pointerover /template/ Border#PART_BorderElement">
+        <Setter Property="BorderBrush" Value="#33FFFFFF" />
+    </Style>
+
+    <Style Selector="TextBox:focus /template/ Border#PART_BorderElement">
+        <Setter Property="BorderBrush" Value="{DynamicResource ArasAccentBrush}" />
+    </Style>
+
+    <Style Selector="TextBox.ArasSearchInput">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="CornerRadius" Value="0" />
+        <Setter Property="Padding" Value="0,0,10,0" />
+        <Setter Property="MinHeight" Value="38" />
+        <Setter Property="Height" Value="38" />
+        <Setter Property="FontSize" Value="13.5" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+    </Style>
+
+    <Style Selector="Border.ArasSearchBox">
+        <Setter Property="Background" Value="{DynamicResource ArasSecondarySurfaceBrush}" />
+        <Setter Property="BorderBrush" Value="#16FFFFFF" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="12" />
+        <Setter Property="Height" Value="40" />
+        <Setter Property="Padding" Value="12,0" />
+    </Style>
+
+    <Style Selector="Button.IconButton">
+        <Setter Property="Width" Value="30" />
+        <Setter Property="Height" Value="30" />
+        <Setter Property="MinWidth" Value="30" />
+        <Setter Property="CornerRadius" Value="15" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="Padding" Value="0" />
+    </Style>
+
+    <Style Selector="Button.IconButton:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="#18FFFFFF" />
+    </Style>
+
+    <Style Selector="Button.IconButton PathIcon">
+        <Setter Property="Width" Value="15" />
+        <Setter Property="Height" Value="15" />
+        <Setter Property="Foreground" Value="{DynamicResource ArasTextSecondaryBrush}" />
+    </Style>
+
+    <Style Selector="Button.IconButton:pointerover PathIcon">
+        <Setter Property="Foreground" Value="{DynamicResource ArasTextPrimaryBrush}" />
+    </Style>
+
+    <Style Selector="Button.ArasAccentButton">
+        <Setter Property="Background" Value="{DynamicResource ArasAccentBrush}" />
+        <Setter Property="Foreground" Value="White" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="CornerRadius" Value="14" />
+        <Setter Property="Padding" Value="22,10" />
+        <Setter Property="FontSize" Value="14" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+
+    <Style Selector="Button.ArasAccentButton /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="BoxShadow" Value="0 6 18 0 #380A84FF" />
+    </Style>
+
+    <Style Selector="Button.ArasAccentButton:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource ArasAccentHoverBrush}" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="Foreground" Value="White" />
+    </Style>
+
+    <Style Selector="Button.ArasAccentButton:pressed /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="#0071E3" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="Foreground" Value="White" />
+    </Style>
+
+    <Style Selector="Button.ArasAccentButton PathIcon">
+        <Setter Property="Width" Value="15" />
+        <Setter Property="Height" Value="15" />
+        <Setter Property="Foreground" Value="White" />
+    </Style>
+
+    <Style Selector="Button.ArasLinkButton">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="Padding" Value="8,4" />
+        <Setter Property="CornerRadius" Value="8" />
+        <Setter Property="FontSize" Value="13" />
+        <Setter Property="FontWeight" Value="Medium" />
+        <Setter Property="Foreground" Value="{DynamicResource ArasAccentBrush}" />
+        <Setter Property="Cursor" Value="Hand" />
+    </Style>
+    <Style Selector="Button.ArasLinkButton:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="#1A0A84FF" />
+        <Setter Property="Foreground" Value="{DynamicResource ArasAccentHoverBrush}" />
+    </Style>
+
+    <Style Selector="Button.ArasCircleAccentButton">
+        <Setter Property="Width" Value="34" />
+        <Setter Property="Height" Value="34" />
+        <Setter Property="MinWidth" Value="34" />
+        <Setter Property="Padding" Value="0" />
+        <Setter Property="CornerRadius" Value="17" />
+        <Setter Property="Background" Value="{DynamicResource ArasAccentBrush}" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="Foreground" Value="White" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="Transitions">
+            <Transitions>
+                <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.14" Easing="CubicEaseOut" />
+                <BrushTransition Property="Background" Duration="0:0:0.14" />
+            </Transitions>
+        </Setter>
+    </Style>
+    <Style Selector="Button.ArasCircleAccentButton /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="BoxShadow" Value="0 4 14 0 #380A84FF" />
+    </Style>
+    <Style Selector="Button.ArasCircleAccentButton:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource ArasAccentHoverBrush}" />
+        <Setter Property="BorderThickness" Value="0" />
+    </Style>
+    <Style Selector="Button.ArasCircleAccentButton:pressed">
+        <Setter Property="RenderTransform" Value="scale(0.94)" />
+    </Style>
+    <Style Selector="Button.ArasCircleAccentButton PathIcon">
+        <Setter Property="Width" Value="17" />
+        <Setter Property="Height" Value="17" />
+        <Setter Property="Foreground" Value="White" />
+    </Style>
+
+    <Style Selector="Button.ArasCircleTintButton">
+        <Setter Property="Width" Value="34" />
+        <Setter Property="Height" Value="34" />
+        <Setter Property="MinWidth" Value="34" />
+        <Setter Property="Padding" Value="0" />
+        <Setter Property="CornerRadius" Value="17" />
+        <Setter Property="Background" Value="#1F0A84FF" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="Transitions">
+            <Transitions>
+                <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.14" Easing="CubicEaseOut" />
+                <BrushTransition Property="Background" Duration="0:0:0.14" />
+            </Transitions>
+        </Setter>
+    </Style>
+    <Style Selector="Button.ArasCircleTintButton:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="#330A84FF" />
+        <Setter Property="BorderThickness" Value="0" />
+    </Style>
+    <Style Selector="Button.ArasCircleTintButton:pressed">
+        <Setter Property="RenderTransform" Value="scale(0.94)" />
+    </Style>
+    <Style Selector="Button.ArasCircleTintButton PathIcon">
+        <Setter Property="Width" Value="16" />
+        <Setter Property="Height" Value="16" />
+        <Setter Property="Foreground" Value="{DynamicResource ArasAccentBrush}" />
+    </Style>
+
+    <Style Selector="Button.ArasCircleButton">
+        <Setter Property="Width" Value="34" />
+        <Setter Property="Height" Value="34" />
+        <Setter Property="MinWidth" Value="34" />
+        <Setter Property="Padding" Value="0" />
+        <Setter Property="CornerRadius" Value="17" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="Cursor" Value="Hand" />
+    </Style>
+    <Style Selector="Button.ArasCircleButton:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="#18FFFFFF" />
+        <Setter Property="BorderThickness" Value="0" />
+    </Style>
+    <Style Selector="Button.ArasCircleButton PathIcon">
+        <Setter Property="Width" Value="17" />
+        <Setter Property="Height" Value="17" />
+        <Setter Property="Foreground" Value="{DynamicResource ArasTextSecondaryBrush}" />
+    </Style>
+    <Style Selector="Button.ArasCircleButton:pointerover PathIcon">
+        <Setter Property="Foreground" Value="{DynamicResource ArasTextPrimaryBrush}" />
+    </Style>
+
+    <!-- ===================== iOS CheckBox ===================== -->
+    <Style Selector="CheckBox">
+        <Setter Property="Foreground" Value="{DynamicResource ArasTextPrimaryBrush}" />
+        <Setter Property="FontSize" Value="13" />
+        <Setter Property="Padding" Value="2,4" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="Template">
+            <ControlTemplate>
+                <Border Padding="{TemplateBinding Padding}" Background="Transparent">
+                    <StackPanel VerticalAlignment="Center" Orientation="Horizontal" Spacing="8">
+                        <Border
+                            Name="PART_Box"
+                            Width="20"
+                            Height="20"
+                            VerticalAlignment="Center"
+                            Background="{DynamicResource ArasSecondarySurfaceBrush}"
+                            BorderBrush="#2EFFFFFF"
+                            BorderThickness="1.5"
+                            CornerRadius="6">
+                            <PathIcon
+                                Name="PART_Check"
+                                Width="11"
+                                Height="11"
+                                HorizontalAlignment="Center"
+                                VerticalAlignment="Center"
+                                Data="{StaticResource aras_check}"
+                                Foreground="White"
+                                IsVisible="False" />
+                        </Border>
+                        <ContentPresenter
+                            Name="PART_ContentPresenter"
+                            VerticalAlignment="Center"
+                            Content="{TemplateBinding Content}"
+                            ContentTemplate="{TemplateBinding ContentTemplate}" />
+                    </StackPanel>
+                </Border>
+            </ControlTemplate>
+        </Setter>
+    </Style>
+    <Style Selector="CheckBox:pointerover /template/ Border#PART_Box">
+        <Setter Property="BorderBrush" Value="{DynamicResource ArasAccentBrush}" />
+    </Style>
+    <Style Selector="CheckBox:checked /template/ Border#PART_Box">
+        <Setter Property="Background" Value="{DynamicResource ArasAccentBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource ArasAccentBrush}" />
+    </Style>
+    <Style Selector="CheckBox:checked /template/ PathIcon#PART_Check">
+        <Setter Property="IsVisible" Value="True" />
+    </Style>
+    <Style Selector="CheckBox:disabled">
+        <Setter Property="Opacity" Value="0.45" />
+    </Style>
+
+    <!-- ===================== Window Chrome ===================== -->
+    <Style Selector="Border.ArasActionCapsule">
+        <Setter Property="Background" Value="{DynamicResource ArasCardBgBrush}" />
+        <Setter Property="BorderBrush" Value="#14FFFFFF" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="19" />
+        <Setter Property="Padding" Value="3,0" />
+        <Setter Property="Height" Value="38" />
+        <Setter Property="BoxShadow" Value="0 4 16 0 #33000000" />
+    </Style>
+
+    <!-- ===================== Surfaces & Grouped Cards ===================== -->
+    <Style Selector="Border.ArasSubCard">
+        <Setter Property="Background" Value="{DynamicResource ArasCardBgBrush}" />
+        <Setter Property="BorderBrush" Value="#10FFFFFF" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="18" />
+        <Setter Property="Padding" Value="12,10" />
+        <Setter Property="BoxShadow" Value="0 0 0 0 #00000000" />
+    </Style>
+
+    <Style Selector="Border.ArasCard">
+        <Setter Property="Background" Value="{DynamicResource ArasCardBgBrush}" />
+        <Setter Property="BorderBrush" Value="#10FFFFFF" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="18" />
+        <Setter Property="Padding" Value="14" />
+    </Style>
+
+    <Style Selector="Border.ArasPanel">
+        <Setter Property="Background" Value="#FF121318" />
+        <Setter Property="BorderBrush" Value="#12FFFFFF" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="18" />
+        <Setter Property="Padding" Value="10" />
+    </Style>
+
+    <Style Selector="Button.ArasIosRowBtn">
+        <Setter Property="CornerRadius" Value="12" />
+        <Setter Property="Padding" Value="8,8" />
+    </Style>
+    <Style Selector="Button.ArasIosRowBtn:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="#0CFFFFFF" />
+    </Style>
+    <Style Selector="Button.ArasIosRowBtn:pressed /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="#16FFFFFF" />
+    </Style>
+
+    <!-- ===================== Liquid Glass, Calmed Down ===================== -->
+    <Style Selector="lg|LiquidGlassSurface.IosGlassChrome">
+        <Setter Property="BlurRadius" Value="8" />
+        <Setter Property="RefractionHeight" Value="4" />
+        <Setter Property="RefractionAmount" Value="6" />
+        <Setter Property="Vibrancy" Value="1.2" />
+        <Setter Property="HighlightWidth" Value="0.6" />
+        <Setter Property="HighlightOpacity" Value="{DynamicResource ArasLgHighlightOpacity}" />
+        <Setter Property="ShadowRadius" Value="14" />
+        <Setter Property="ShadowOffset" Value="0,4" />
+    </Style>
+
+    <Style Selector="lg|LiquidGlassSurface.IosGlassTabBar">
+        <Setter Property="CornerRadius" Value="28" />
+        <Setter Property="BlurRadius" Value="10" />
+        <Setter Property="RefractionHeight" Value="4" />
+        <Setter Property="RefractionAmount" Value="6" />
+        <Setter Property="Vibrancy" Value="1.25" />
+        <Setter Property="HighlightWidth" Value="0.55" />
+        <Setter Property="ShadowRadius" Value="20" />
+        <Setter Property="ShadowOffset" Value="0,8" />
+    </Style>
+
+    <Style Selector="lg|LiquidGlassSurface.IosGlassCard">
+        <Setter Property="CornerRadius" Value="20" />
+        <Setter Property="BlurRadius" Value="6" />
+        <Setter Property="RefractionHeight" Value="2" />
+        <Setter Property="RefractionAmount" Value="4" />
+        <Setter Property="Vibrancy" Value="1.15" />
+        <Setter Property="HighlightWidth" Value="0.5" />
+        <Setter Property="ShadowRadius" Value="12" />
+        <Setter Property="ShadowOffset" Value="0,3" />
+    </Style>
+
+    <Style Selector="lg|LiquidGlassInteractiveSurface.IosGlassPill">
+        <Setter Property="RefractionAmount" Value="4" />
+        <Setter Property="RefractionHeight" Value="4" />
+        <Setter Property="BlurRadius" Value="8" />
+        <Setter Property="Vibrancy" Value="1.2" />
+    </Style>
+
+    <Style Selector="lg|LiquidGlassInteractiveSurface.IosGlassConnectBar">
+        <Setter Property="CornerRadius" Value="23" />
+        <Setter Property="BlurRadius" Value="8" />
+        <Setter Property="RefractionHeight" Value="4" />
+        <Setter Property="RefractionAmount" Value="6" />
+        <Setter Property="Vibrancy" Value="1.25" />
+        <Setter Property="HighlightWidth" Value="0.6" />
+        <Setter Property="ShadowRadius" Value="16" />
+        <Setter Property="ShadowOffset" Value="0,5" />
+    </Style>
+
+    <Style Selector="lg|LiquidGlassInteractiveSurface.IosGlassConnectBar.connected">
+        <Setter Property="TintColor" Value="{DynamicResource ArasLgConnectedTintColor}" />
+        <Setter Property="SurfaceColor" Value="{DynamicResource ArasLgConnectedSurfaceColor}" />
+    </Style>
+
+    <!-- ===================== Bottom Navigation ===================== -->
+    <Style Selector="Button.ArasBottomNavItem">
+        <Setter Property="CornerRadius" Value="22" />
+        <Setter Property="Padding" Value="6,5" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="Foreground" Value="{DynamicResource ArasNavFgBrush}" />
+    </Style>
+
+    <Style Selector="Button.ArasBottomNavItem TextBlock.ArasNavText">
+        <Setter Property="FontSize" Value="11" />
+        <Setter Property="FontWeight" Value="Medium" />
+        <Setter Property="Foreground" Value="{DynamicResource ArasNavFgBrush}" />
+    </Style>
+
+    <Style Selector="Button.ArasBottomNavItem PathIcon">
+        <Setter Property="Width" Value="18" />
+        <Setter Property="Height" Value="18" />
+        <Setter Property="Foreground" Value="{DynamicResource ArasNavFgBrush}" />
+    </Style>
+
+    <Style Selector="Button.ArasBottomNavItem:pointerover /template/ Border#PART_NavPill">
+        <Setter Property="Background" Value="{DynamicResource ArasNavHoverBgBrush}" />
+        <Setter Property="BorderBrush" Value="Transparent" />
+    </Style>
+
+    <Style Selector="Button.ArasBottomNavItem.active /template/ Border#PART_NavPill">
+        <Setter Property="Background" Value="{DynamicResource ArasNavActiveBgBrush}" />
+        <Setter Property="BorderBrush" Value="Transparent" />
+        <Setter Property="BoxShadow" Value="0 0 0 0 #00000000" />
+    </Style>
+    <Style Selector="Button.ArasBottomNavItem.active:pointerover /template/ Border#PART_NavPill">
+        <Setter Property="Background" Value="{DynamicResource ArasNavActiveBgBrush}" />
+        <Setter Property="BorderBrush" Value="Transparent" />
+        <Setter Property="BoxShadow" Value="0 0 0 0 #00000000" />
+    </Style>
+    <Style Selector="Button.ArasBottomNavItem.active PathIcon">
+        <Setter Property="Foreground" Value="{DynamicResource ArasNavActiveIconBrush}" />
+    </Style>
+    <Style Selector="Button.ArasBottomNavItem.active TextBlock.ArasNavText">
+        <Setter Property="Foreground" Value="{DynamicResource ArasNavActiveFgBrush}" />
+    </Style>
+
+    <!-- ===================== Segmented Group Chips ===================== -->
+    <Style Selector="ListBox.ArasGroupPills ListBoxItem">
+        <Setter Property="Padding" Value="12,6" />
+        <Setter Property="Margin" Value="0,0,6,0" />
+        <Setter Property="MinHeight" Value="30" />
+        <Setter Property="CornerRadius" Value="15" />
+        <Setter Property="Background" Value="{DynamicResource ArasCardBgBrush}" />
+        <Setter Property="BorderBrush" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="Foreground" Value="{DynamicResource ArasTextSecondaryBrush}" />
+        <Setter Property="FontSize" Value="12.5" />
+        <Setter Property="FontWeight" Value="Medium" />
+    </Style>
+    <Style Selector="ListBox.ArasGroupPills ListBoxItem:pointerover /template/ ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource ArasCardHoverBrush}" />
+    </Style>
+    <Style Selector="ListBox.ArasGroupPills ListBoxItem:selected">
+        <Setter Property="Background" Value="{DynamicResource ArasAccentSoftBrush}" />
+        <Setter Property="BorderBrush" Value="Transparent" />
+        <Setter Property="Foreground" Value="{DynamicResource ArasAccentBrush}" />
+    </Style>
+    <Style Selector="ListBox.ArasGroupPills ListBoxItem:selected /template/ ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource ArasAccentSoftBrush}" />
+    </Style>
+
+    <!-- ===================== Server Rows ===================== -->
+    <Style Selector="ListBox.ArasCompactList ListBoxItem">
+        <Setter Property="Padding" Value="0,4" />
+    </Style>
+
+    <Style Selector="ListBox.ArasCompactList ListBoxItem Border.ArasV2BoxRow">
+        <Setter Property="CornerRadius" Value="16" />
+        <Setter Property="Background" Value="{DynamicResource ArasCardBgBrush}" />
+        <Setter Property="BorderBrush" Value="#10FFFFFF" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="BoxShadow" Value="0 1 2 0 #1A000000" />
+        <Setter Property="RenderTransform" Value="scale(1)" />
+    </Style>
+
+    <Style Selector="ListBox.ArasCompactList ListBoxItem:pointerover Border.ArasV2BoxRow">
+        <Setter Property="Background" Value="{DynamicResource ArasCardHoverBrush}" />
+        <Setter Property="BorderBrush" Value="#1FFFFFFF" />
+        <Setter Property="BoxShadow" Value="0 2 8 0 #26000000" />
+    </Style>
+
+    <Style Selector="ListBox.ArasCompactList ListBoxItem:selected Border.ArasV2BoxRow">
+        <Setter Property="BorderThickness" Value="1.5" />
+        <Setter Property="Background" Value="{DynamicResource ArasServerCardSelectedBgBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource ArasServerCardSelectedBorderBrush}" />
+        <Setter Property="BoxShadow" Value="0 0 0 0 #00000000" />
+    </Style>
+
+    <Style Selector="ListBox.ArasCompactList ListBoxItem:selected:pointerover Border.ArasV2BoxRow">
+        <Setter Property="BorderThickness" Value="1.5" />
+        <Setter Property="Background" Value="{DynamicResource ArasServerCardSelectedHoverBgBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource ArasServerCardSelectedHoverBorderBrush}" />
+        <Setter Property="BoxShadow" Value="0 0 0 0 #00000000" />
+    </Style>
+
+    <Style Selector="Border.ArasSelectIndicator">
+        <Setter Property="Width" Value="3" />
+        <Setter Property="Height" Value="24" />
+        <Setter Property="CornerRadius" Value="1.5" />
+        <Setter Property="Margin" Value="4,0,0,0" />
+        <Setter Property="Background" Value="{DynamicResource ArasAccentBrush}" />
+        <Setter Property="BoxShadow" Value="0 0 0 0 #00000000" />
+    </Style>
+
+    <Style Selector="Button.ArasRowIconBtn">
+        <Setter Property="Width" Value="28" />
+        <Setter Property="Height" Value="28" />
+        <Setter Property="MinWidth" Value="28" />
+        <Setter Property="CornerRadius" Value="14" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="Opacity" Value="0.55" />
+    </Style>
+    <Style Selector="Button.ArasRowIconBtn:pointerover">
+        <Setter Property="Opacity" Value="1" />
+        <Setter Property="BorderBrush" Value="Transparent" />
+    </Style>
+    <Style Selector="Button.ArasRowIconBtn:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="#18FFFFFF" />
+        <Setter Property="BorderThickness" Value="0" />
+    </Style>
+    <Style Selector="Button.ArasRowIconBtn PathIcon">
+        <Setter Property="Width" Value="14" />
+        <Setter Property="Height" Value="14" />
+        <Setter Property="Foreground" Value="{DynamicResource ArasTextSecondaryBrush}" />
+    </Style>
+
+    <!-- Wide desktop bubble cards -->
+    <Style Selector="Border.ArasServerBubble">
+        <Setter Property="CornerRadius" Value="16" />
+        <Setter Property="Background" Value="{DynamicResource ArasCardBgBrush}" />
+        <Setter Property="BorderBrush" Value="#10FFFFFF" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="BoxShadow" Value="0 1 2 0 #1A000000" />
+    </Style>
+    <Style Selector="ListBox.ArasBubbleGrid ListBoxItem:pointerover Border.ArasServerBubble">
+        <Setter Property="Background" Value="{DynamicResource ArasCardHoverBrush}" />
+        <Setter Property="BorderBrush" Value="#1FFFFFFF" />
+        <Setter Property="BoxShadow" Value="0 2 8 0 #26000000" />
+    </Style>
+    <Style Selector="ListBox.ArasBubbleGrid ListBoxItem:selected Border.ArasServerBubble">
+        <Setter Property="BorderThickness" Value="1.5" />
+        <Setter Property="Background" Value="{DynamicResource ArasServerCardSelectedBgBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource ArasServerCardSelectedBorderBrush}" />
+        <Setter Property="BoxShadow" Value="0 0 0 0 #00000000" />
+    </Style>
+    <Style Selector="ListBox.ArasBubbleGrid ListBoxItem:selected:pointerover Border.ArasServerBubble">
+        <Setter Property="BorderThickness" Value="1.5" />
+        <Setter Property="Background" Value="{DynamicResource ArasServerCardSelectedHoverBgBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource ArasServerCardSelectedHoverBorderBrush}" />
+        <Setter Property="BoxShadow" Value="0 0 0 0 #00000000" />
+    </Style>
+
+    <!-- ===================== iOS Settings Tab Pills ===================== -->
+    <Style Selector="TabControl.ArasSettingsTabs > TabItem">
+        <Setter Property="Padding" Value="3,6" />
+        <Setter Property="MinHeight" Value="30" />
+        <Setter Property="CornerRadius" Value="12" />
+        <Setter Property="FontSize" Value="11.25" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="Foreground" Value="{DynamicResource ArasTextSecondaryBrush}" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderBrush" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="Transitions">
+            <Transitions>
+                <BrushTransition Property="Background" Duration="0:0:0.16" />
+                <BrushTransition Property="Foreground" Duration="0:0:0.16" />
+            </Transitions>
+        </Setter>
+    </Style>
+    <Style Selector="TabControl.ArasSettingsTabs > TabItem:pointerover">
+        <Setter Property="Background" Value="#14FFFFFF" />
+        <Setter Property="Foreground" Value="{DynamicResource ArasTextPrimaryBrush}" />
+    </Style>
+    <Style Selector="TabControl.ArasSettingsTabs > TabItem:selected">
+        <Setter Property="Background" Value="{DynamicResource ArasAccentBrush}" />
+        <Setter Property="BorderBrush" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="Foreground" Value="#FFFFFFFF" />
+    </Style>
+    <Style Selector="TabControl.ArasSettingsTabs > TabItem:selected:pointerover">
+        <Setter Property="Background" Value="{DynamicResource ArasAccentHoverBrush}" />
+        <Setter Property="Foreground" Value="#FFFFFFFF" />
+    </Style>
+
+    <!-- ===================== iOS Settings Window ===================== -->
+    <Style Selector="Border.ArasIosSettings TextBlock.ArasSettingsSectionHeader">
+        <Setter Property="FontSize" Value="12.5" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="LetterSpacing" Value="0.2" />
+        <Setter Property="Foreground" Value="{DynamicResource ArasTextSecondaryBrush}" />
+    </Style>
+
+    <Style Selector="Border.ArasIosSettings Border.ArasSettingsGroup">
+        <Setter Property="Background" Value="{DynamicResource ArasCardBgBrush}" />
+        <Setter Property="BorderBrush" Value="#12FFFFFF" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="16" />
+        <Setter Property="ClipToBounds" Value="True" />
+    </Style>
+
+    <Style Selector="Border.ArasIosSettings Border.ArasSettingRow">
+        <Setter Property="MinHeight" Value="52" />
+        <Setter Property="Padding" Value="14,8" />
+    </Style>
+    <Style Selector="Border.ArasIosSettings Border.ArasSettingRowTall">
+        <Setter Property="Padding" Value="14,12,14,10" />
+    </Style>
+    <Style Selector="Border.ArasIosSettings Border.ArasSettingDivider">
+        <Setter Property="Height" Value="1" />
+        <Setter Property="Margin" Value="14,0,14,0" />
+        <Setter Property="Background" Value="{DynamicResource ArasSeparatorBrush}" />
+    </Style>
+
+    <Style Selector="Border.ArasIosSettings TextBlock.ArasSettingLabel">
+        <Setter Property="FontSize" Value="14" />
+        <Setter Property="FontWeight" Value="Medium" />
+        <Setter Property="Foreground" Value="{DynamicResource ArasTextPrimaryBrush}" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="TextWrapping" Value="Wrap" />
+        <Setter Property="Margin" Value="0,0,12,0" />
+    </Style>
+
+    <!-- Rounded iOS fields inside the Settings sheet -->
+    <Style Selector="Border.ArasIosSettings TextBox">
+        <Setter Property="MinHeight" Value="34" />
+        <Setter Property="Padding" Value="10,6" />
+        <Setter Property="CornerRadius" Value="10" />
+        <Setter Property="FontSize" Value="13.5" />
+        <Setter Property="Background" Value="{DynamicResource ArasSecondarySurfaceBrush}" />
+        <Setter Property="BorderBrush" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Border.ArasIosSettings TextBox:pointerover /template/ Border#PART_BorderElement">
+        <Setter Property="BorderBrush" Value="#22FFFFFF" />
+    </Style>
+    <Style Selector="Border.ArasIosSettings TextBox:focus /template/ Border#PART_BorderElement">
+        <Setter Property="BorderBrush" Value="{DynamicResource ArasAccentBrush}" />
+    </Style>
+    <Style Selector="Border.ArasIosSettings TextBox.ArasRowInput">
+        <Setter Property="Margin" Value="10,0,0,0" />
+    </Style>
+
+    <Style Selector="Border.ArasIosSettings ComboBox">
+        <Setter Property="MinHeight" Value="34" />
+        <Setter Property="Padding" Value="10,0,8,0" />
+        <Setter Property="CornerRadius" Value="10" />
+        <Setter Property="FontSize" Value="13.5" />
+        <Setter Property="Background" Value="{DynamicResource ArasSecondarySurfaceBrush}" />
+        <Setter Property="BorderBrush" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+    </Style>
+
+    <!-- iOS green switches in Settings -->
+    <Style Selector="Border.ArasIosSettings ToggleSwitch /template/ Border#SwitchBackgroundBorder">
+        <Setter Property="BorderBrush" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="0" />
+    </Style>
+    <Style Selector="Border.ArasIosSettings ToggleSwitch:checked /template/ Border#SwitchBackgroundBorder, Border.ArasIosSettings ToggleSwitch:checked /template/ Border#SwitchKnobBounds, Border.ArasIosSettings ToggleSwitch:checked /template/ Border#SwitchBackground, Border.ArasIosSettings ToggleSwitch:checked /template/ Border#PART_BackgroundBorder">
+        <Setter Property="Background" Value="#FF34C759" />
+        <Setter Property="BorderBrush" Value="#FF34C759" />
+    </Style>
+    <Style Selector="Border.ArasIosSettings ToggleSwitch:checked:pointerover /template/ Border#SwitchBackgroundBorder, Border.ArasIosSettings ToggleSwitch:checked:pointerover /template/ Border#SwitchKnobBounds, Border.ArasIosSettings ToggleSwitch:checked:pointerover /template/ Border#SwitchBackground, Border.ArasIosSettings ToggleSwitch:checked:pointerover /template/ Border#PART_BackgroundBorder">
+        <Setter Property="Background" Value="#FF3CD263" />
+        <Setter Property="BorderBrush" Value="#FF3CD263" />
+        <Setter Property="Opacity" Value="1" />
+    </Style>
+    <Style Selector="Border.ArasIosSettings ToggleSwitch:checked:pressed /template/ Border#SwitchBackgroundBorder, Border.ArasIosSettings ToggleSwitch:checked:pressed /template/ Border#SwitchKnobBounds, Border.ArasIosSettings ToggleSwitch:checked:pressed /template/ Border#SwitchBackground, Border.ArasIosSettings ToggleSwitch:checked:pressed /template/ Border#PART_BackgroundBorder">
+        <Setter Property="Background" Value="#FF2EB350" />
+        <Setter Property="BorderBrush" Value="#FF2EB350" />
+        <Setter Property="Opacity" Value="1" />
+    </Style>
+
+    <!-- iOS sheet footer buttons -->
+    <Style Selector="Border.ArasIosSettings Button.ArasSettingsSecondary">
+        <Setter Property="Height" Value="44" />
+        <Setter Property="Padding" Value="16,0" />
+        <Setter Property="CornerRadius" Value="13" />
+        <Setter Property="Background" Value="{DynamicResource ArasSecondarySurfaceBrush}" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="Foreground" Value="{DynamicResource ArasTextPrimaryBrush}" />
+        <Setter Property="FontSize" Value="14.5" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="HorizontalAlignment" Value="Stretch" />
+        <Setter Property="HorizontalContentAlignment" Value="Center" />
+        <Setter Property="Cursor" Value="Hand" />
+    </Style>
+    <Style Selector="Border.ArasIosSettings Button.ArasSettingsSecondary:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource ArasTertiarySurfaceBrush}" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="Foreground" Value="{DynamicResource ArasTextPrimaryBrush}" />
+    </Style>
+    <Style Selector="Border.ArasIosSettings Button.ArasSettingsSecondary:pressed /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="#FF2A2B33" />
+        <Setter Property="BorderThickness" Value="0" />
+    </Style>
+
+    <Style Selector="Border.ArasIosSettings Button.ArasSettingsPrimary">
+        <Setter Property="Height" Value="44" />
+        <Setter Property="Padding" Value="16,0" />
+        <Setter Property="CornerRadius" Value="13" />
+        <Setter Property="Background" Value="{DynamicResource ArasAccentBrush}" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="Foreground" Value="#FFFFFFFF" />
+        <Setter Property="FontSize" Value="14.5" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="HorizontalAlignment" Value="Stretch" />
+        <Setter Property="HorizontalContentAlignment" Value="Center" />
+        <Setter Property="Cursor" Value="Hand" />
+    </Style>
+    <Style Selector="Border.ArasIosSettings Button.ArasSettingsPrimary /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="BoxShadow" Value="0 4 16 0 #380A84FF" />
+    </Style>
+    <Style Selector="Border.ArasIosSettings Button.ArasSettingsPrimary:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource ArasAccentHoverBrush}" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="Foreground" Value="#FFFFFFFF" />
+    </Style>
+    <Style Selector="Border.ArasIosSettings Button.ArasSettingsPrimary:pressed /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="#FF0071E3" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="Foreground" Value="#FFFFFFFF" />
+    </Style>
+
+    <!-- ===================== Status Pill ===================== -->
+    <Style Selector="Button.ArasModePill">
+        <Setter Property="Padding" Value="10,5" />
+        <Setter Property="MinHeight" Value="26" />
+        <Setter Property="CornerRadius" Value="13" />
+        <Setter Property="Background" Value="{DynamicResource ArasSecondarySurfaceBrush}" />
+        <Setter Property="BorderBrush" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="Foreground" Value="{DynamicResource ArasTextPrimaryBrush}" />
+    </Style>
+    <Style Selector="Button.ArasModePill:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource ArasTertiarySurfaceBrush}" />
+        <Setter Property="BorderBrush" Value="Transparent" />
+    </Style>
+
+    <Style Selector="Button.ArasThemeCard">
+        <Setter Property="CornerRadius" Value="16" />
+        <Setter Property="BorderBrush" Value="#14FFFFFF" />
+        <Setter Property="BorderThickness" Value="1" />
+    </Style>
+</Styles>

@@ -25,7 +25,8 @@
                         <StackPanel VerticalAlignment="Center" Orientation="Horizontal" Spacing="4" ToolTip.Tip="Auto-refresh incoming log stream">
                             <TextBlock
                                 VerticalAlignment="Center"
-                                FontSize="11"
+                                FontSize="12"
+                                FontWeight="Medium"
                                 Foreground="{DynamicResource ArasTextSecondaryBrush}"
                                 Text="Live" />
                             <ToggleSwitch
@@ -36,7 +37,8 @@
                         <StackPanel VerticalAlignment="Center" Orientation="Horizontal" Spacing="4" ToolTip.Tip="Auto-scroll to newest log entries">
                             <TextBlock
                                 VerticalAlignment="Center"
-                                FontSize="11"
+                                FontSize="12"
+                                FontWeight="Medium"
                                 Foreground="{DynamicResource ArasTextSecondaryBrush}"
                                 Text="Follow" />
                             <ToggleSwitch
@@ -52,8 +54,8 @@
                         Spacing="7">
                         <TextBlock
                             VerticalAlignment="Center"
-                            FontSize="13.5"
-                            FontWeight="SemiBold"
+                            FontSize="19"
+                            FontWeight="Bold"
                             Foreground="{DynamicResource ArasTextPrimaryBrush}"
                             Text="Logs" />
                     </StackPanel>
@@ -83,8 +85,8 @@
 
                     <TextBox
                         x:Name="cmbMsgFilter"
-                        Height="30"
-                        CornerRadius="10"
+                        Height="36"
+                        CornerRadius="12"
                         VerticalContentAlignment="Center"
                         PlaceholderText="Filter..."
                         ToolTip.Tip="{x:Static resx:ResUI.MsgFilterTitle}" />
@@ -172,10 +174,10 @@
             <!-- Clean Activity Stream Container -->
             <Border
                 Background="{DynamicResource ArasInputBgBrush}"
-                BorderBrush="{DynamicResource ArasGlassBorderBrush}"
+                BorderBrush="#10FFFFFF"
                 BorderThickness="1"
-                CornerRadius="10"
-                Padding="8,6">
+                CornerRadius="14"
+                Padding="9,7">
                 <avaloniaEdit:TextEditor
                     Name="txtMsg"
                     FontFamily="Consolas, JetBrains Mono, monospace"

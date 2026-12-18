@@ -1121,14 +1121,21 @@
         <Setter Property="Template">
             <ControlTemplate>
                 <DockPanel>
-                    <ScrollViewer
-                        Margin="0,0,0,8"
-                        AllowAutoHide="True"
-                        DockPanel.Dock="Top"
-                        HorizontalScrollBarVisibility="Auto"
-                        VerticalScrollBarVisibility="Disabled">
-                        <ItemsPresenter Name="PART_ItemsPresenter" ItemsPanel="{TemplateBinding ItemsPanel}" />
-                    </ScrollViewer>
+                    <Border
+                        Margin="0,0,0,10"
+                        Padding="4"
+                        Background="#0FFFFFFF"
+                        BorderBrush="#12FFFFFF"
+                        BorderThickness="1"
+                        CornerRadius="16"
+                        DockPanel.Dock="Top">
+                        <ScrollViewer
+                            AllowAutoHide="False"
+                            HorizontalScrollBarVisibility="Hidden"
+                            VerticalScrollBarVisibility="Disabled">
+                            <ItemsPresenter Name="PART_ItemsPresenter" ItemsPanel="{TemplateBinding ItemsPanel}" />
+                        </ScrollViewer>
+                    </Border>
                     <ContentPresenter
                         Name="PART_SelectedContentHost"
                         HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}"
@@ -1140,7 +1147,7 @@
         </Setter>
         <Setter Property="ItemsPanel">
             <ItemsPanelTemplate>
-                <StackPanel Orientation="Horizontal" Spacing="4" />
+                <StackPanel Orientation="Horizontal" Spacing="0" />
             </ItemsPanelTemplate>
         </Setter>
     </Style>
