@@ -1,0 +1,22 @@
+{
+  "name": "v2box-ui",
+  "private": true,
+  "version": "10.2.2",
+  "description": "V2BOX UI rebuilt with Rust and Tauri 2 (UI only)",
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1 --port 1420 --strictPort",
+    "build": "vite build",
+    "preview": "vite preview --host 127.0.0.1 --port 1420 --strictPort",
+    "tauri": "tauri"
+  },
+  "dependencies": {
+    "jsqr": "^1.4.0",
+    "qrcode-generator": "^2.0.4"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2.13.1",
+    "playwright-core": "^1.58.2",
+    "vite": "^8.4.4"
+  }
+}

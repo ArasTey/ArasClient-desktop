@@ -1,0 +1,13 @@
+node_modules/
+dist/
+src-tauri/target/
+src-tauri/gen/
+.DS_Store
+*.log
+test-results/
+.qa/
+
+# Reference / unpacked source material (not part of the build)
+Contents.zip
+_unzipped/
+UI@V2BOX/

@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" content="#F8F9FA" />
+    <title>V2Box 10.2.2</title>
+    <link rel="icon" type="image/png" href="/assets/icon-v2box.png" />
+    <link rel="stylesheet" href="/src/styles.css" />
+  </head>
+  <body>
+    <div class="titlebar-drag" data-tauri-drag-region aria-hidden="true"></div>
+    <div id="app" class="app-root"></div>
+
+    <dialog id="sheet" class="sheet" aria-modal="true"></dialog>
+    <dialog id="modal" class="modal" aria-modal="true"></dialog>
+
+    <div id="toasts" class="toasts" aria-live="polite" aria-atomic="false"></div>
+
+    <input id="file-import" type="file" class="visually-hidden" tabindex="-1" aria-hidden="true" accept=".v2box,.json,.txt,application/json,text/plain" />
+    <input id="route-file-import" type="file" class="visually-hidden" tabindex="-1" aria-hidden="true" accept=".json,.txt,application/json,text/plain" />
+    <input id="photo-input" type="file" class="visually-hidden" tabindex="-1" aria-hidden="true" accept="image/*" />
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
