@@ -2577,4 +2577,13 @@ Tindakan "Ambil sertifikat" mungkin gagal jika sertifikat self-signed digunakan 
   <data name="FillCorrectFakeIPv4Range" xml:space="preserve">
     <value>Masukkan rentang CIDR IPv4 yang valid dengan sedikitnya dua alamat, misalnya 198.18.0.0/15.</value>
   </data>
+  <data name="menuGroupProtocols" xml:space="preserve">
+    <value>Protokol</value>
+  </data>
+  <data name="menuGroupCustom" xml:space="preserve">
+    <value>Kustom &amp; Grup</value>
+  </data>
+  <data name="menuGroupAether" xml:space="preserve">
+    <value>Aether &amp; WARP</value>
+  </data>
 </root>

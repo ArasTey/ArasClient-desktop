@@ -93,6 +93,41 @@
         <Setter Property="CornerRadius" Value="9" />
     </Style>
 
+    <!-- Reorganized add/protocol menus: compact rows, aligned glyphs, quiet hairlines -->
+    <Style Selector="MenuItem.ArasAddMenuItem">
+        <Setter Property="Padding" Value="8,5" />
+        <Setter Property="MinHeight" Value="32" />
+        <Setter Property="FontSize" Value="13" />
+        <Setter Property="CornerRadius" Value="8" />
+    </Style>
+    <Style Selector="MenuItem.ArasAddMenuGroup">
+        <Setter Property="FontWeight" Value="Medium" />
+    </Style>
+    <Style Selector="MenuItem.ArasAddMenuGroup /template/ PathIcon#PART_ExpandIcon">
+        <Setter Property="Width" Value="14" />
+        <Setter Property="Height" Value="14" />
+        <Setter Property="Data" Value="{StaticResource aras_chevron_right}" />
+        <Setter Property="Foreground" Value="{DynamicResource ArasTextSecondaryBrush}" />
+    </Style>
+    <Style Selector="MenuItem.ArasAddMenuGroup:pointerover /template/ PathIcon#PART_ExpandIcon,
+                     MenuItem.ArasAddMenuGroup:selected /template/ PathIcon#PART_ExpandIcon">
+        <Setter Property="Foreground" Value="{DynamicResource ArasTextPrimaryBrush}" />
+    </Style>
+    <Style Selector="PathIcon.ArasAddMenuIcon">
+        <Setter Property="Width" Value="15" />
+        <Setter Property="Height" Value="15" />
+        <Setter Property="Foreground" Value="{DynamicResource ArasTextSecondaryBrush}" />
+    </Style>
+    <Style Selector="MenuItem:pointerover PathIcon.ArasAddMenuIcon">
+        <Setter Property="Foreground" Value="{DynamicResource ArasTextPrimaryBrush}" />
+    </Style>
+    <Style Selector="Separator.ArasMenuSeparator">
+        <Setter Property="Height" Value="1" />
+        <Setter Property="Margin" Value="6,4" />
+        <Setter Property="Background" Value="{DynamicResource ArasSeparatorBrush}" />
+        <Setter Property="Opacity" Value="0.6" />
+    </Style>
+
     <Style Selector="ToolTip">
         <Setter Property="Foreground" Value="{DynamicResource ArasTextPrimaryBrush}" />
         <Setter Property="Background" Value="{DynamicResource ArasTertiarySurfaceBrush}" />

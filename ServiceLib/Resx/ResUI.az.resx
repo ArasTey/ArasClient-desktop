@@ -2685,4 +2685,13 @@ Təyin edildikdə sertifikat sabitlənəcək və "Təhlükəsiz olmayan əlaqəy
   <data name="FillCorrectFakeIPv4Range" xml:space="preserve">
     <value>Ən azı iki ünvan olan düzgün IPv4 CIDR aralığı daxil edin, məsələn, 198.18.0.0/15.</value>
   </data>
+  <data name="menuGroupProtocols" xml:space="preserve">
+    <value>Protokollar</value>
+  </data>
+  <data name="menuGroupCustom" xml:space="preserve">
+    <value>Fərdi və qruplar</value>
+  </data>
+  <data name="menuGroupAether" xml:space="preserve">
+    <value>Aether və WARP</value>
+  </data>
 </root>

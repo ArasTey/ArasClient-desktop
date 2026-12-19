@@ -2550,4 +2550,13 @@ The "Get Certificate" action may fail if a self-signed certificate is used or if
   <data name="FillCorrectFakeIPv4Range" xml:space="preserve">
     <value>Veuillez saisir une plage CIDR IPv4 valide contenant au moins deux adresses, par exemple 198.18.0.0/15.</value>
   </data>
+  <data name="menuGroupProtocols" xml:space="preserve">
+    <value>Protocoles</value>
+  </data>
+  <data name="menuGroupCustom" xml:space="preserve">
+    <value>Personnalisé et groupes</value>
+  </data>
+  <data name="menuGroupAether" xml:space="preserve">
+    <value>Aether et WARP</value>
+  </data>
 </root>

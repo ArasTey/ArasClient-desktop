@@ -2796,4 +2796,13 @@
   <data name="MsgRemoveInsecureServerResult" xml:space="preserve">
     <value>Удалено небезопасных конфигураций: {0}</value>
   </data>
+  <data name="menuGroupProtocols" xml:space="preserve">
+    <value>Протоколы</value>
+  </data>
+  <data name="menuGroupCustom" xml:space="preserve">
+    <value>Пользовательские и группы</value>
+  </data>
+  <data name="menuGroupAether" xml:space="preserve">
+    <value>Aether и WARP</value>
+  </data>
 </root>

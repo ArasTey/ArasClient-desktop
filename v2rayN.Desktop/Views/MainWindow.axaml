@@ -114,36 +114,127 @@
                                 <MenuItem Header="{x:Static resx:ResUI.menuServers}">
                                     <MenuItem
                                         x:Name="menuAddServerViaClipboard"
+                                        Classes="ArasAddMenuItem"
                                         Header="{x:Static resx:ResUI.menuAddServerViaClipboard}"
-                                        InputGesture="Ctrl+V" />
+                                        InputGesture="Ctrl+V">
+                                        <MenuItem.Icon>
+                                            <PathIcon Classes="ArasAddMenuIcon" Data="{StaticResource aras_copy}" />
+                                        </MenuItem.Icon>
+                                    </MenuItem>
                                     <MenuItem
                                         x:Name="menuAddServerViaScan"
+                                        Classes="ArasAddMenuItem"
                                         Header="{x:Static resx:ResUI.menuAddServerViaScan}"
-                                        InputGesture="Ctrl+S" />
-                                    <MenuItem x:Name="menuAddServerViaImage" Header="{x:Static resx:ResUI.menuAddServerViaImage}" />
-                                    <Separator />
-                                    <MenuItem x:Name="menuAddCustomServer" Header="{x:Static resx:ResUI.menuAddCustomServer}" />
-                                    <MenuItem x:Name="menuAddPolicyGroupServer" Header="{x:Static resx:ResUI.menuAddPolicyGroupServer}" />
-                                    <MenuItem x:Name="menuAddProxyChainServer" Header="{x:Static resx:ResUI.menuAddProxyChainServer}" />
-                                    <MenuItem x:Name="menuAddCustomOutboundServer" Header="{x:Static resx:ResUI.menuAddCustomOutboundServer}" />
-                                    <Separator />
-                                    <MenuItem x:Name="menuAddVmessServer" Header="{x:Static resx:ResUI.menuAddVmessServer}" />
-                                    <MenuItem x:Name="menuAddVlessServer" Header="{x:Static resx:ResUI.menuAddVlessServer}" />
-                                    <MenuItem x:Name="menuAddShadowsocksServer" Header="{x:Static resx:ResUI.menuAddShadowsocksServer}" />
-                                    <MenuItem x:Name="menuAddTrojanServer" Header="{x:Static resx:ResUI.menuAddTrojanServer}" />
-                                    <MenuItem x:Name="menuAddHysteria2Server" Header="{x:Static resx:ResUI.menuAddHysteria2Server}" />
-                                    <MenuItem x:Name="menuAddWireguardServer" Header="{x:Static resx:ResUI.menuAddWireguardServer}" />
-                                    <MenuItem x:Name="menuAddMasqueServer" Header="{x:Static resx:ResUI.menuAddMasqueServer}" />
-                                    <MenuItem x:Name="menuAddAetherServer" Header="{x:Static resx:ResUI.menuAddAetherServer}" />
-                                    <MenuItem x:Name="menuAetherKeys" Header="{x:Static resx:ResUI.TbAetherRenewKey}" />
-                                    <MenuItem x:Name="menuAddSocksServer" Header="{x:Static resx:ResUI.menuAddSocksServer}" />
-                                    <MenuItem x:Name="menuAddHttpServer" Header="{x:Static resx:ResUI.menuAddHttpServer}" />
-                                    <Separator />
-                                    <MenuItem x:Name="menuAddTuicServer" Header="{x:Static resx:ResUI.menuAddTuicServer}" />
-                                    <MenuItem x:Name="menuAddAnytlsServer" Header="{x:Static resx:ResUI.menuAddAnytlsServer}" />
-                                    <MenuItem x:Name="menuAddNaiveServer" Header="{x:Static resx:ResUI.menuAddNaiveServer}" />
+                                        InputGesture="Ctrl+S">
+                                        <MenuItem.Icon>
+                                            <PathIcon Classes="ArasAddMenuIcon" Data="{StaticResource building_fit}" />
+                                        </MenuItem.Icon>
+                                    </MenuItem>
+                                    <MenuItem
+                                        x:Name="menuAddServerViaImage"
+                                        Classes="ArasAddMenuItem"
+                                        Header="{x:Static resx:ResUI.menuAddServerViaImage}">
+                                        <MenuItem.Icon>
+                                            <PathIcon Classes="ArasAddMenuIcon" Data="{StaticResource aras_image}" />
+                                        </MenuItem.Icon>
+                                    </MenuItem>
+                                    <Separator Classes="ArasMenuSeparator" />
+                                    <MenuItem
+                                        Classes="ArasAddMenuItem ArasAddMenuGroup"
+                                        Header="{x:Static resx:ResUI.menuGroupProtocols}">
+                                        <MenuItem.Icon>
+                                            <PathIcon Classes="ArasAddMenuIcon" Data="{StaticResource aras_network}" />
+                                        </MenuItem.Icon>
+                                        <MenuItem
+                                            x:Name="menuAddVmessServer"
+                                            Classes="ArasAddMenuItem"
+                                            Header="{x:Static resx:ResUI.menuAddVmessServer}" />
+                                        <MenuItem
+                                            x:Name="menuAddVlessServer"
+                                            Classes="ArasAddMenuItem"
+                                            Header="{x:Static resx:ResUI.menuAddVlessServer}" />
+                                        <MenuItem
+                                            x:Name="menuAddShadowsocksServer"
+                                            Classes="ArasAddMenuItem"
+                                            Header="{x:Static resx:ResUI.menuAddShadowsocksServer}" />
+                                        <MenuItem
+                                            x:Name="menuAddTrojanServer"
+                                            Classes="ArasAddMenuItem"
+                                            Header="{x:Static resx:ResUI.menuAddTrojanServer}" />
+                                        <MenuItem
+                                            x:Name="menuAddSocksServer"
+                                            Classes="ArasAddMenuItem"
+                                            Header="{x:Static resx:ResUI.menuAddSocksServer}" />
+                                        <MenuItem
+                                            x:Name="menuAddHttpServer"
+                                            Classes="ArasAddMenuItem"
+                                            Header="{x:Static resx:ResUI.menuAddHttpServer}" />
+                                        <Separator Classes="ArasMenuSeparator" />
+                                        <MenuItem
+                                            x:Name="menuAddHysteria2Server"
+                                            Classes="ArasAddMenuItem"
+                                            Header="{x:Static resx:ResUI.menuAddHysteria2Server}" />
+                                        <MenuItem
+                                            x:Name="menuAddTuicServer"
+                                            Classes="ArasAddMenuItem"
+                                            Header="{x:Static resx:ResUI.menuAddTuicServer}" />
+                                        <MenuItem
+                                            x:Name="menuAddAnytlsServer"
+                                            Classes="ArasAddMenuItem"
+                                            Header="{x:Static resx:ResUI.menuAddAnytlsServer}" />
+                                        <MenuItem
+                                            x:Name="menuAddNaiveServer"
+                                            Classes="ArasAddMenuItem"
+                                            Header="{x:Static resx:ResUI.menuAddNaiveServer}" />
+                                        <Separator Classes="ArasMenuSeparator" />
+                                        <MenuItem
+                                            x:Name="menuAddWireguardServer"
+                                            Classes="ArasAddMenuItem"
+                                            Header="{x:Static resx:ResUI.menuAddWireguardServer}" />
+                                        <MenuItem
+                                            x:Name="menuAddMasqueServer"
+                                            Classes="ArasAddMenuItem"
+                                            Header="{x:Static resx:ResUI.menuAddMasqueServer}" />
+                                    </MenuItem>
+                                    <MenuItem
+                                        Classes="ArasAddMenuItem ArasAddMenuGroup"
+                                        Header="{x:Static resx:ResUI.menuGroupCustom}">
+                                        <MenuItem.Icon>
+                                            <PathIcon Classes="ArasAddMenuIcon" Data="{StaticResource aras_sliders}" />
+                                        </MenuItem.Icon>
+                                        <MenuItem
+                                            x:Name="menuAddCustomServer"
+                                            Classes="ArasAddMenuItem"
+                                            Header="{x:Static resx:ResUI.menuAddCustomServer}" />
+                                        <MenuItem
+                                            x:Name="menuAddCustomOutboundServer"
+                                            Classes="ArasAddMenuItem"
+                                            Header="{x:Static resx:ResUI.menuAddCustomOutboundServer}" />
+                                        <MenuItem
+                                            x:Name="menuAddPolicyGroupServer"
+                                            Classes="ArasAddMenuItem"
+                                            Header="{x:Static resx:ResUI.menuAddPolicyGroupServer}" />
+                                        <MenuItem
+                                            x:Name="menuAddProxyChainServer"
+                                            Classes="ArasAddMenuItem"
+                                            Header="{x:Static resx:ResUI.menuAddProxyChainServer}" />
+                                    </MenuItem>
+                                    <MenuItem
+                                        Classes="ArasAddMenuItem ArasAddMenuGroup"
+                                        Header="{x:Static resx:ResUI.menuGroupAether}">
+                                        <MenuItem.Icon>
+                                            <PathIcon Classes="ArasAddMenuIcon" Data="{StaticResource aras_shield}" />
+                                        </MenuItem.Icon>
+                                        <MenuItem
+                                            x:Name="menuAddAetherServer"
+                                            Classes="ArasAddMenuItem"
+                                            Header="{x:Static resx:ResUI.menuAddAetherServer}" />
+                                        <MenuItem
+                                            x:Name="menuAetherKeys"
+                                            Classes="ArasAddMenuItem"
+                                            Header="{x:Static resx:ResUI.TbAetherRenewKey}" />
+                                    </MenuItem>
                                 </MenuItem>
-
                                 <MenuItem Header="{x:Static resx:ResUI.menuSubscription}">
                                     <MenuItem x:Name="menuSubSetting" Header="{x:Static resx:ResUI.menuSubSetting}" />
                                     <MenuItem x:Name="menuSubscriptionWorkflow" Header="{x:Static resx:ResUI.LvSubscriptionWorkflow}" />
@@ -287,97 +378,155 @@
                                 <MenuFlyout Placement="BottomEdgeAlignedRight">
                                     <MenuItem
                                         x:Name="cMenuPlusPaste"
+                                        Classes="ArasAddMenuItem"
                                         Header="{x:Static resx:ResUI.menuAddServerViaClipboard}"
                                         InputGesture="Ctrl+V"
-                                        Command="{Binding AddServerViaClipboardCmd}" />
+                                        Command="{Binding AddServerViaClipboardCmd}">
+                                        <MenuItem.Icon>
+                                            <PathIcon Classes="ArasAddMenuIcon" Data="{StaticResource aras_copy}" />
+                                        </MenuItem.Icon>
+                                    </MenuItem>
                                     <MenuItem
                                         x:Name="cMenuPlusScan"
+                                        Classes="ArasAddMenuItem"
                                         Header="{x:Static resx:ResUI.menuAddServerViaScan}"
                                         InputGesture="Ctrl+S"
-                                        Command="{Binding AddServerViaScanCmd}" />
+                                        Command="{Binding AddServerViaScanCmd}">
+                                        <MenuItem.Icon>
+                                            <PathIcon Classes="ArasAddMenuIcon" Data="{StaticResource building_fit}" />
+                                        </MenuItem.Icon>
+                                    </MenuItem>
                                     <MenuItem
                                         x:Name="cMenuPlusImportQr"
+                                        Classes="ArasAddMenuItem"
                                         Header="{x:Static resx:ResUI.menuAddServerViaImage}"
-                                        Command="{Binding AddServerViaImageCmd}" />
-                                    <Separator />
+                                        Command="{Binding AddServerViaImageCmd}">
+                                        <MenuItem.Icon>
+                                            <PathIcon Classes="ArasAddMenuIcon" Data="{StaticResource aras_image}" />
+                                        </MenuItem.Icon>
+                                    </MenuItem>
                                     <MenuItem
                                         x:Name="cMenuPlusAddSub"
+                                        Classes="ArasAddMenuItem"
                                         Header="{x:Static resx:ResUI.menuSubAdd}"
-                                        Command="{Binding AddSubCmd}" />
-                                    <Separator />
+                                        Command="{Binding AddSubCmd}">
+                                        <MenuItem.Icon>
+                                            <PathIcon Classes="ArasAddMenuIcon" Data="{StaticResource aras_link}" />
+                                        </MenuItem.Icon>
+                                    </MenuItem>
+                                    <Separator Classes="ArasMenuSeparator" />
                                     <MenuItem
-                                        Header="{x:Static resx:ResUI.menuAddCustomServer}"
-                                        Command="{Binding AddServerCmd}"
-                                        CommandParameter="{x:Static enums:EConfigType.Custom}" />
+                                        Classes="ArasAddMenuItem ArasAddMenuGroup"
+                                        Header="{x:Static resx:ResUI.menuGroupProtocols}">
+                                        <MenuItem.Icon>
+                                            <PathIcon Classes="ArasAddMenuIcon" Data="{StaticResource aras_network}" />
+                                        </MenuItem.Icon>
+                                        <MenuItem
+                                            Classes="ArasAddMenuItem"
+                                            Header="{x:Static resx:ResUI.menuAddVmessServer}"
+                                            Command="{Binding AddServerCmd}"
+                                            CommandParameter="{x:Static enums:EConfigType.VMess}" />
+                                        <MenuItem
+                                            Classes="ArasAddMenuItem"
+                                            Header="{x:Static resx:ResUI.menuAddVlessServer}"
+                                            Command="{Binding AddServerCmd}"
+                                            CommandParameter="{x:Static enums:EConfigType.VLESS}" />
+                                        <MenuItem
+                                            Classes="ArasAddMenuItem"
+                                            Header="{x:Static resx:ResUI.menuAddShadowsocksServer}"
+                                            Command="{Binding AddServerCmd}"
+                                            CommandParameter="{x:Static enums:EConfigType.Shadowsocks}" />
+                                        <MenuItem
+                                            Classes="ArasAddMenuItem"
+                                            Header="{x:Static resx:ResUI.menuAddTrojanServer}"
+                                            Command="{Binding AddServerCmd}"
+                                            CommandParameter="{x:Static enums:EConfigType.Trojan}" />
+                                        <MenuItem
+                                            Classes="ArasAddMenuItem"
+                                            Header="{x:Static resx:ResUI.menuAddSocksServer}"
+                                            Command="{Binding AddServerCmd}"
+                                            CommandParameter="{x:Static enums:EConfigType.SOCKS}" />
+                                        <MenuItem
+                                            Classes="ArasAddMenuItem"
+                                            Header="{x:Static resx:ResUI.menuAddHttpServer}"
+                                            Command="{Binding AddServerCmd}"
+                                            CommandParameter="{x:Static enums:EConfigType.HTTP}" />
+                                        <Separator Classes="ArasMenuSeparator" />
+                                        <MenuItem
+                                            Classes="ArasAddMenuItem"
+                                            Header="{x:Static resx:ResUI.menuAddHysteria2Server}"
+                                            Command="{Binding AddServerCmd}"
+                                            CommandParameter="{x:Static enums:EConfigType.Hysteria2}" />
+                                        <MenuItem
+                                            Classes="ArasAddMenuItem"
+                                            Header="{x:Static resx:ResUI.menuAddTuicServer}"
+                                            Command="{Binding AddServerCmd}"
+                                            CommandParameter="{x:Static enums:EConfigType.TUIC}" />
+                                        <MenuItem
+                                            Classes="ArasAddMenuItem"
+                                            Header="{x:Static resx:ResUI.menuAddAnytlsServer}"
+                                            Command="{Binding AddServerCmd}"
+                                            CommandParameter="{x:Static enums:EConfigType.Anytls}" />
+                                        <MenuItem
+                                            Classes="ArasAddMenuItem"
+                                            Header="{x:Static resx:ResUI.menuAddNaiveServer}"
+                                            Command="{Binding AddServerCmd}"
+                                            CommandParameter="{x:Static enums:EConfigType.Naive}" />
+                                        <Separator Classes="ArasMenuSeparator" />
+                                        <MenuItem
+                                            Classes="ArasAddMenuItem"
+                                            Header="{x:Static resx:ResUI.menuAddWireguardServer}"
+                                            Command="{Binding AddServerCmd}"
+                                            CommandParameter="{x:Static enums:EConfigType.WireGuard}" />
+                                        <MenuItem
+                                            Classes="ArasAddMenuItem"
+                                            Header="{x:Static resx:ResUI.menuAddMasqueServer}"
+                                            Command="{Binding AddServerCmd}"
+                                            CommandParameter="{x:Static enums:EConfigType.MASQUE}" />
+                                    </MenuItem>
                                     <MenuItem
-                                        Header="{x:Static resx:ResUI.menuAddCustomOutboundServer}"
-                                        Command="{Binding AddServerCmd}"
-                                        CommandParameter="{x:Static enums:EConfigType.Outbound}" />
+                                        Classes="ArasAddMenuItem ArasAddMenuGroup"
+                                        Header="{x:Static resx:ResUI.menuGroupCustom}">
+                                        <MenuItem.Icon>
+                                            <PathIcon Classes="ArasAddMenuIcon" Data="{StaticResource aras_sliders}" />
+                                        </MenuItem.Icon>
+                                        <MenuItem
+                                            Classes="ArasAddMenuItem"
+                                            Header="{x:Static resx:ResUI.menuAddCustomServer}"
+                                            Command="{Binding AddServerCmd}"
+                                            CommandParameter="{x:Static enums:EConfigType.Custom}" />
+                                        <MenuItem
+                                            Classes="ArasAddMenuItem"
+                                            Header="{x:Static resx:ResUI.menuAddCustomOutboundServer}"
+                                            Command="{Binding AddServerCmd}"
+                                            CommandParameter="{x:Static enums:EConfigType.Outbound}" />
+                                        <MenuItem
+                                            Classes="ArasAddMenuItem"
+                                            Header="{x:Static resx:ResUI.menuAddPolicyGroupServer}"
+                                            Command="{Binding AddServerCmd}"
+                                            CommandParameter="{x:Static enums:EConfigType.PolicyGroup}" />
+                                        <MenuItem
+                                            Classes="ArasAddMenuItem"
+                                            Header="{x:Static resx:ResUI.menuAddProxyChainServer}"
+                                            Command="{Binding AddServerCmd}"
+                                            CommandParameter="{x:Static enums:EConfigType.ProxyChain}" />
+                                    </MenuItem>
                                     <MenuItem
-                                        Header="{x:Static resx:ResUI.menuAddPolicyGroupServer}"
-                                        Command="{Binding AddServerCmd}"
-                                        CommandParameter="{x:Static enums:EConfigType.PolicyGroup}" />
-                                    <MenuItem
-                                        Header="{x:Static resx:ResUI.menuAddProxyChainServer}"
-                                        Command="{Binding AddServerCmd}"
-                                        CommandParameter="{x:Static enums:EConfigType.ProxyChain}" />
-                                    <Separator />
-                                    <MenuItem
-                                        Header="{x:Static resx:ResUI.menuAddVmessServer}"
-                                        Command="{Binding AddServerCmd}"
-                                        CommandParameter="{x:Static enums:EConfigType.VMess}" />
-                                    <MenuItem
-                                        Header="{x:Static resx:ResUI.menuAddVlessServer}"
-                                        Command="{Binding AddServerCmd}"
-                                        CommandParameter="{x:Static enums:EConfigType.VLESS}" />
-                                    <MenuItem
-                                        Header="{x:Static resx:ResUI.menuAddShadowsocksServer}"
-                                        Command="{Binding AddServerCmd}"
-                                        CommandParameter="{x:Static enums:EConfigType.Shadowsocks}" />
-                                    <MenuItem
-                                        Header="{x:Static resx:ResUI.menuAddTrojanServer}"
-                                        Command="{Binding AddServerCmd}"
-                                        CommandParameter="{x:Static enums:EConfigType.Trojan}" />
-                                    <MenuItem
-                                        Header="{x:Static resx:ResUI.menuAddHysteria2Server}"
-                                        Command="{Binding AddServerCmd}"
-                                        CommandParameter="{x:Static enums:EConfigType.Hysteria2}" />
-                                    <MenuItem
-                                        Header="{x:Static resx:ResUI.menuAddWireguardServer}"
-                                        Command="{Binding AddServerCmd}"
-                                        CommandParameter="{x:Static enums:EConfigType.WireGuard}" />
-                                    <MenuItem
-                                        Header="{x:Static resx:ResUI.menuAddMasqueServer}"
-                                        Command="{Binding AddServerCmd}"
-                                        CommandParameter="{x:Static enums:EConfigType.MASQUE}" />
-                                    <MenuItem
-                                        Header="{x:Static resx:ResUI.menuAddAetherServer}"
-                                        Command="{Binding AddServerCmd}"
-                                        CommandParameter="{x:Static enums:EConfigType.Aether}" />
-                                    <MenuItem
-                                        Header="{x:Static resx:ResUI.TbAetherRenewKey}"
-                                        Command="{Binding AetherKeysCmd}" />
-                                    <MenuItem
-                                        Header="{x:Static resx:ResUI.menuAddSocksServer}"
-                                        Command="{Binding AddServerCmd}"
-                                        CommandParameter="{x:Static enums:EConfigType.SOCKS}" />
-                                    <MenuItem
-                                        Header="{x:Static resx:ResUI.menuAddHttpServer}"
-                                        Command="{Binding AddServerCmd}"
-                                        CommandParameter="{x:Static enums:EConfigType.HTTP}" />
-                                    <Separator />
-                                    <MenuItem
-                                        Header="{x:Static resx:ResUI.menuAddTuicServer}"
-                                        Command="{Binding AddServerCmd}"
-                                        CommandParameter="{x:Static enums:EConfigType.TUIC}" />
-                                    <MenuItem
-                                        Header="{x:Static resx:ResUI.menuAddAnytlsServer}"
-                                        Command="{Binding AddServerCmd}"
-                                        CommandParameter="{x:Static enums:EConfigType.Anytls}" />
-                                    <MenuItem
-                                        Header="{x:Static resx:ResUI.menuAddNaiveServer}"
-                                        Command="{Binding AddServerCmd}"
-                                        CommandParameter="{x:Static enums:EConfigType.Naive}" />
+                                        Classes="ArasAddMenuItem ArasAddMenuGroup"
+                                        Header="{x:Static resx:ResUI.menuGroupAether}">
+                                        <MenuItem.Icon>
+                                            <PathIcon Classes="ArasAddMenuIcon" Data="{StaticResource aras_shield}" />
+                                        </MenuItem.Icon>
+                                        <MenuItem
+                                            Classes="ArasAddMenuItem"
+                                            Header="{x:Static resx:ResUI.menuAddAetherServer}"
+                                            Command="{Binding AddServerCmd}"
+                                            CommandParameter="{x:Static enums:EConfigType.Aether}" />
+                                        <MenuItem
+                                            Classes="ArasAddMenuItem"
+                                            Header="{x:Static resx:ResUI.TbAetherRenewKey}"
+                                            Command="{Binding AetherKeysCmd}" />
+                                    </MenuItem>
                                 </MenuFlyout>
                             </Button.Flyout>
                         </Button>

@@ -2739,4 +2739,13 @@
   <data name="MsgCheckUpdateViaGitRefsFailed" xml:space="preserve">
     <value>مراجع git لـ {0} غير متاحة</value>
   </data>
+  <data name="menuGroupProtocols" xml:space="preserve">
+    <value>البروتوكولات</value>
+  </data>
+  <data name="menuGroupCustom" xml:space="preserve">
+    <value>مخصص ومجموعات</value>
+  </data>
+  <data name="menuGroupAether" xml:space="preserve">
+    <value>Aether و WARP</value>
+  </data>
 </root>

@@ -33,6 +33,21 @@
         <Setter Property="BorderBrush" Value="{DynamicResource M3PrimaryBrush}" />
         <Setter Property="BorderThickness" Value="2" />
     </Style>
+    <Style Selector="MenuItem.ArasMaterial.ArasAddMenuItem">
+        <Setter Property="MinHeight" Value="34" />
+        <Setter Property="Padding" Value="10,6" />
+        <Setter Property="FontSize" Value="13" />
+    </Style>
+    <Style Selector="MenuItem.ArasMaterial.ArasAddMenuGroup">
+        <Setter Property="FontWeight" Value="Medium" />
+    </Style>
+    <Style Selector="MenuItem.ArasMaterial.ArasAddMenuGroup /template/ PathIcon#PART_ExpandIcon">
+        <Setter Property="Foreground" Value="{DynamicResource M3OnSurfaceVariantBrush}" />
+    </Style>
+    <Style Selector="MenuItem.ArasMaterial.ArasAddMenuGroup:pointerover /template/ PathIcon#PART_ExpandIcon,
+                     MenuItem.ArasMaterial.ArasAddMenuGroup:selected /template/ PathIcon#PART_ExpandIcon">
+        <Setter Property="Foreground" Value="{DynamicResource M3OnSurfaceBrush}" />
+    </Style>
     <Style Selector="ToolTip.ArasMaterial">
         <Setter Property="Background" Value="{DynamicResource M3SurfaceContainerHighestBrush}" />
         <Setter Property="Foreground" Value="{DynamicResource M3OnSurfaceBrush}" />

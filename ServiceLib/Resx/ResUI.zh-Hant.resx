@@ -2800,4 +2800,13 @@
   <data name="MsgRemoveInsecureServerResult" xml:space="preserve">
     <value>已移除 {0} 个不安全的配置</value>
   </data>
+  <data name="menuGroupProtocols" xml:space="preserve">
+    <value>協定</value>
+  </data>
+  <data name="menuGroupCustom" xml:space="preserve">
+    <value>自訂與分組</value>
+  </data>
+  <data name="menuGroupAether" xml:space="preserve">
+    <value>Aether 與 WARP</value>
+  </data>
 </root>

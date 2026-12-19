@@ -1384,6 +1384,33 @@ namespace ServiceLib.Resx {
         }
         
         /// <summary>
+        ///   查找类似 Aether &amp; WARP 的本地化字符串。
+        /// </summary>
+        public static string menuGroupAether {
+            get {
+                return ResourceManager.GetString("menuGroupAether", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   查找类似 Custom &amp; Groups 的本地化字符串。
+        /// </summary>
+        public static string menuGroupCustom {
+            get {
+                return ResourceManager.GetString("menuGroupCustom", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   查找类似 Protocols 的本地化字符串。
+        /// </summary>
+        public static string menuGroupProtocols {
+            get {
+                return ResourceManager.GetString("menuGroupProtocols", resourceCulture);
+            }
+        }
+
+        /// <summary>
         ///   查找类似 Help 的本地化字符串。
         /// </summary>
         public static string menuHelp {

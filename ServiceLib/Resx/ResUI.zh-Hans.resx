@@ -2791,4 +2791,13 @@
   <data name="MsgRemoveInsecureServerResult" xml:space="preserve">
     <value>已移除 {0} 个不安全的配置</value>
   </data>
+  <data name="menuGroupProtocols" xml:space="preserve">
+    <value>协议</value>
+  </data>
+  <data name="menuGroupCustom" xml:space="preserve">
+    <value>自定义与分组</value>
+  </data>
+  <data name="menuGroupAether" xml:space="preserve">
+    <value>Aether 与 WARP</value>
+  </data>
 </root>

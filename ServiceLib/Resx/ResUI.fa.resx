@@ -2739,4 +2739,13 @@ The "Get Certificate" action may fail if a self-signed certificate is used or if
   <data name="MsgCheckUpdateViaGitRefsFailed" xml:space="preserve">
     <value>git references برای {0} در دسترس نیست</value>
   </data>
+  <data name="menuGroupProtocols" xml:space="preserve">
+    <value>پروتکل‌ها</value>
+  </data>
+  <data name="menuGroupCustom" xml:space="preserve">
+    <value>سفارشی و گروه‌ها</value>
+  </data>
+  <data name="menuGroupAether" xml:space="preserve">
+    <value>Aether و WARP</value>
+  </data>
 </root>

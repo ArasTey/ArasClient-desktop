@@ -2799,4 +2799,13 @@ The "Get Certificate" action may fail if a self-signed certificate is used or if
   <data name="MsgRemoveInsecureServerResult" xml:space="preserve">
     <value>{0} insecure configs have been removed</value>
   </data>
+  <data name="menuGroupProtocols" xml:space="preserve">
+    <value>Protocols</value>
+  </data>
+  <data name="menuGroupCustom" xml:space="preserve">
+    <value>Custom &amp; Groups</value>
+  </data>
+  <data name="menuGroupAether" xml:space="preserve">
+    <value>Aether &amp; WARP</value>
+  </data>
 </root>
