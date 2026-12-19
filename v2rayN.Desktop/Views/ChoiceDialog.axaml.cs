@@ -1,3 +1,4 @@
+using Avalonia;
 using Avalonia.Layout;
 
 namespace ArasClient.Desktop.Views;
@@ -27,11 +28,16 @@ public partial class ChoiceDialog : Window
             var button = new Button
             {
                 Content = buttons[index],
-                MinWidth = 90,
+                MinWidth = 92,
+                Height = 34,
+                Padding = new Thickness(14, 0),
+                CornerRadius = new CornerRadius(17),
                 HorizontalContentAlignment = HorizontalAlignment.Center,
+                VerticalContentAlignment = VerticalAlignment.Center,
                 IsDefault = index == 0,
                 IsCancel = index == cancelIndex,
             };
+            button.Classes.Add(index == 0 ? "ArasAccentButton" : "ArasQuickAction");
             button.Click += (_, _) => Close(choice);
             panelButtons.Children.Add(button);
         }

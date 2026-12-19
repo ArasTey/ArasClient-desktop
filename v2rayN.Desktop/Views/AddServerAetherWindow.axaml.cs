@@ -17,6 +17,7 @@ public partial class AddServerAetherWindow : WindowBase<AddServerAetherViewModel
         Loaded += Window_Loaded;
         Closed += (_, _) => ViewModel?.OnClosed();
         btnCancel.Click += (s, e) => Close();
+        btnAetherClose.Click += (s, e) => Close();
         Title = nameof(EConfigType.Aether);
 
         this.WhenActivated(disposables =>

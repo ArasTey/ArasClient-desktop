@@ -4,38 +4,82 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-    Width="480"
-    MinWidth="350"
-    MaxWidth="640"
-    Background="{DynamicResource ArasWindowBgBrush}"
+    Title="ArasClient"
+    Classes="m3-message-box"
+    Width="390"
+    MinWidth="340"
+    MaxWidth="520"
+    Background="Transparent"
     CanResize="False"
+    ExtendClientAreaToDecorationsHint="True"
+    ExtendClientAreaTitleBarHeightHint="-1"
     ShowInTaskbar="False"
     SizeToContent="Height"
+    TransparencyBackgroundFallback="{DynamicResource ArasWindowBgBrush}"
+    TransparencyLevelHint="AcrylicBlur"
+    WindowDecorations="None"
     WindowStartupLocation="CenterOwner"
     mc:Ignorable="d">
-    <Grid Margin="24" RowDefinitions="*,Auto">
-        <ScrollViewer
-            Grid.Row="0"
-            MinHeight="60"
-            MaxHeight="300"
-            Margin="0,0,0,24"
-            HorizontalScrollBarVisibility="Disabled"
-            VerticalScrollBarVisibility="Auto">
-            <TextBlock
-                x:Name="txtMessage"
-                VerticalAlignment="Center"
-                FontSize="14"
-                LineHeight="22"
-                TextWrapping="Wrap" />
-        </ScrollViewer>
+    <Border CornerRadius="{DynamicResource ArasMessageDialogRadius}" ClipToBounds="True" Background="Transparent">
+        <Grid>
+            <ExperimentalAcrylicBorder CornerRadius="18" IsHitTestVisible="False">
+                <ExperimentalAcrylicBorder.Material>
+                    <ExperimentalAcrylicMaterial
+                        BackgroundSource="Digger"
+                        MaterialOpacity="0.65"
+                        TintColor="{DynamicResource ArasDialogTintColor}"
+                        TintOpacity="0.60" />
+                </ExperimentalAcrylicBorder.Material>
+            </ExperimentalAcrylicBorder>
+            <Border
+                Classes="m3-message-surface"
+                Background="{DynamicResource ArasCardBgBrush}"
+                CornerRadius="{DynamicResource ArasMessageDialogRadius}"
+                IsHitTestVisible="False" />
 
-        <WrapPanel
-            x:Name="panelButtons"
-            Grid.Row="1"
-            HorizontalAlignment="Right"
-            ItemSpacing="12"
-            ItemsAlignment="End"
-            LineSpacing="12"
-            Orientation="Horizontal" />
-    </Grid>
+            <DockPanel Margin="{DynamicResource ArasMessageDialogInset}">
+                <WrapPanel
+                    x:Name="panelButtons"
+                    Margin="0,14,0,0"
+                    HorizontalAlignment="Right"
+                    DockPanel.Dock="Bottom"
+                    ItemSpacing="8"
+                    ItemsAlignment="End"
+                    LineSpacing="8"
+                    Orientation="Horizontal" />
+
+                <StackPanel Spacing="10">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <Image Width="18" Height="18" Source="/Assets/ArasClientLogo.png" />
+                        <TextBlock
+                            VerticalAlignment="Center"
+                            FontSize="13.5"
+                            FontWeight="Bold"
+                            Foreground="{DynamicResource ArasTextPrimaryBrush}"
+                            Text="ArasClient" />
+                    </StackPanel>
+
+                    <ScrollViewer
+                        MinHeight="44"
+                        MaxHeight="280"
+                        HorizontalScrollBarVisibility="Disabled"
+                        VerticalScrollBarVisibility="Auto">
+                        <TextBlock
+                            x:Name="txtMessage"
+                            VerticalAlignment="Center"
+                            FontSize="13.5"
+                            Foreground="{DynamicResource ArasTextPrimaryBrush}"
+                            LineHeight="21"
+                            TextWrapping="Wrap" />
+                    </ScrollViewer>
+                </StackPanel>
+            </DockPanel>
+
+            <Border
+                BorderBrush="{DynamicResource ArasHairlineBrush}"
+                BorderThickness="1"
+                CornerRadius="{DynamicResource ArasMessageDialogRadius}"
+                IsHitTestVisible="False" />
+        </Grid>
+    </Border>
 </Window>
