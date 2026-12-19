@@ -1,0 +1,198 @@
+name: Release Windows & Linux
+
+on:
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: 'Release tag to upload assets to'
+        required: true
+        default: 'v0.2-beta'
+
+permissions:
+  contents: write
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - rid: win-x64
+            arch_label: "64"
+            xray_asset: Xray-windows-64.zip
+            singbox_asset: sing-box-1.14.6-windows-amd64.zip
+            mihomo_asset: mihomo-windows-amd64-v1-v1.19.34.zip
+            mihomo_bin: mihomo-windows-amd64-v1.exe
+          - rid: win-arm64
+            arch_label: arm64
+            xray_asset: Xray-windows-arm64-v8a.zip
+            singbox_asset: sing-box-1.14.6-windows-arm64.zip
+            mihomo_asset: mihomo-windows-arm64-v1.19.34.zip
+            mihomo_bin: mihomo-windows-arm64.exe
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 10
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Publish ArasClient (${{ matrix.rid }})
+        run: |
+          dotnet publish v2rayN.Desktop/v2rayN.Desktop.csproj `
+            -c Release `
+            -r ${{ matrix.rid }} `
+            --self-contained true `
+            -p:PublishSingleFile=false `
+            -o publish_out
+
+      - name: Assemble ArasClient with latest cores
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $appDir = "pkg/ArasClient"
+          $binDir = "$appDir/bin"
+          New-Item -ItemType Directory -Force -Path "$binDir/xray", "$binDir/sing_box", "$binDir/mihomo" | Out-Null
+          New-Item -ItemType Directory -Force -Path "core_tmp" | Out-Null
+
+          Copy-Item -Path "publish_out/*" -Destination $appDir -Recurse -Force
+          Get-ChildItem -Path $appDir -Filter "*.pdb" -File | Remove-Item -Force
+
+          # Download latest official cores
+          curl.exe -fsSL -o "core_tmp/xray.zip" "https://github.com/XTLS/Xray-core/releases/download/v26.11.9/${{ matrix.xray_asset }}"
+          Expand-Archive -Path "core_tmp/xray.zip" -DestinationPath "core_tmp/xray" -Force
+          $xrayExe = Get-ChildItem -Path "core_tmp/xray" -Recurse -Filter "xray.exe" | Select-Object -First 1
+          if (-not $xrayExe) { throw "xray.exe not found in archive" }
+          Copy-Item -Path $xrayExe.FullName -Destination "$binDir/xray/xray.exe" -Force
+
+          curl.exe -fsSL -o "core_tmp/singbox.zip" "https://github.com/SagerNet/sing-box/releases/download/v1.14.6/${{ matrix.singbox_asset }}"
+          Expand-Archive -Path "core_tmp/singbox.zip" -DestinationPath "core_tmp/singbox" -Force
+          $singboxExe = Get-ChildItem -Path "core_tmp/singbox" -Recurse -Filter "sing-box.exe" | Select-Object -First 1
+          if (-not $singboxExe) { throw "sing-box.exe not found in archive" }
+          Copy-Item -Path $singboxExe.FullName -Destination "$binDir/sing_box/sing-box.exe" -Force
+
+          curl.exe -fsSL -o "core_tmp/mihomo.zip" "https://github.com/MetaCubeX/mihomo/releases/download/v1.19.34/${{ matrix.mihomo_asset }}"
+          Expand-Archive -Path "core_tmp/mihomo.zip" -DestinationPath "core_tmp/mihomo" -Force
+          $mihomoExe = Get-ChildItem -Path "core_tmp/mihomo" -Recurse -Filter "*.exe" | Select-Object -First 1
+          if (-not $mihomoExe) { throw "mihomo executable not found in archive" }
+          Copy-Item -Path $mihomoExe.FullName -Destination "$binDir/mihomo/${{ matrix.mihomo_bin }}" -Force
+
+          # Download latest GeoIP & GeoSite databases
+          curl.exe -fsSL -o "$binDir/geoip.dat" "https://github.com/Loyalsoldier/v2ray-rules-dat/releases/latest/download/geoip.dat"
+          curl.exe -fsSL -o "$binDir/geosite.dat" "https://github.com/Loyalsoldier/v2ray-rules-dat/releases/latest/download/geosite.dat"
+          curl.exe -fsSL -o "$binDir/geoip-only-cn-private.dat" "https://github.com/Loyalsoldier/geoip/releases/latest/download/geoip-only-cn-private.dat"
+          Copy-Item -Path "$binDir/geoip.dat" -Destination "$binDir/xray/geoip.dat" -Force
+          Copy-Item -Path "$binDir/geosite.dat" -Destination "$binDir/xray/geosite.dat" -Force
+
+          Remove-Item -Recurse -Force "core_tmp"
+
+      - name: Package zip
+        shell: pwsh
+        run: |
+          tar.exe -a -c -f "ArasClient-windows-${{ matrix.arch_label }}.zip" -C pkg ArasClient
+          if ($LASTEXITCODE -ne 0) { throw "Failed to create zip" }
+
+          Add-Type -AssemblyName System.IO.Compression.FileSystem
+          $zip = [System.IO.Compression.ZipFile]::OpenRead((Resolve-Path "ArasClient-windows-${{ matrix.arch_label }}.zip"))
+          try {
+            $names = $zip.Entries | ForEach-Object { $_.FullName }
+            foreach ($required in @("ArasClient/ArasClient.exe", "ArasClient/bin/xray/xray.exe", "ArasClient/bin/sing_box/sing-box.exe", "ArasClient/bin/mihomo/${{ matrix.mihomo_bin }}")) {
+              if ($names -notcontains $required) { throw "Missing from zip: $required" }
+            }
+          } finally {
+            $zip.Dispose()
+          }
+
+      - name: Upload to GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release upload "${{ inputs.release_tag }}" "ArasClient-windows-${{ matrix.arch_label }}.zip" --clobber
+
+  build-linux:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - rid: linux-x64
+            arch_label: "64"
+            xray_asset: Xray-linux-64.zip
+            singbox_asset: sing-box-1.14.6-linux-amd64.tar.gz
+            mihomo_asset: mihomo-linux-amd64-v1-v1.19.34.gz
+            mihomo_bin: mihomo-linux-amd64-v1
+          - rid: linux-arm64
+            arch_label: arm64
+            xray_asset: Xray-linux-arm64-v8a.zip
+            singbox_asset: sing-box-1.14.6-linux-arm64.tar.gz
+            mihomo_asset: mihomo-linux-arm64-v1.19.34.gz
+            mihomo_bin: mihomo-linux-arm64
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 10
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Publish ArasClient (${{ matrix.rid }})
+        run: |
+          dotnet publish v2rayN.Desktop/v2rayN.Desktop.csproj \
+            -c Release \
+            -r ${{ matrix.rid }} \
+            --self-contained true \
+            -p:PublishSingleFile=false \
+            -o publish_out
+
+      - name: Assemble ArasClient with latest cores
+        run: |
+          APP_DIR="pkg/ArasClient"
+          BIN_DIR="$APP_DIR/bin"
+          TMP_DIR="core_tmp"
+          mkdir -p "$APP_DIR" "$BIN_DIR/xray" "$BIN_DIR/sing_box" "$BIN_DIR/mihomo" "$TMP_DIR"
+
+          cp -a publish_out/. "$APP_DIR/"
+          rm -f "$APP_DIR"/*.pdb
+
+          # Download latest official cores
+          curl -fsSL -o "$TMP_DIR/xray.zip" "https://github.com/XTLS/Xray-core/releases/download/v26.11.9/${{ matrix.xray_asset }}"
+          unzip -o -j "$TMP_DIR/xray.zip" xray -d "$BIN_DIR/xray/"
+
+          curl -fsSL -o "$TMP_DIR/singbox.tar.gz" "https://github.com/SagerNet/sing-box/releases/download/v1.14.6/${{ matrix.singbox_asset }}"
+          tar -xzf "$TMP_DIR/singbox.tar.gz" -C "$TMP_DIR"
+          cp -f "$TMP_DIR"/sing-box-*/sing-box "$BIN_DIR/sing_box/sing-box"
+
+          curl -fsSL -o "$TMP_DIR/mihomo.gz" "https://github.com/MetaCubeX/mihomo/releases/download/v1.19.34/${{ matrix.mihomo_asset }}"
+          gunzip -c "$TMP_DIR/mihomo.gz" > "$BIN_DIR/mihomo/${{ matrix.mihomo_bin }}"
+
+          # Download latest GeoIP & GeoSite databases
+          curl -fsSL -o "$BIN_DIR/geoip.dat" "https://github.com/Loyalsoldier/v2ray-rules-dat/releases/latest/download/geoip.dat"
+          curl -fsSL -o "$BIN_DIR/geosite.dat" "https://github.com/Loyalsoldier/v2ray-rules-dat/releases/latest/download/geosite.dat"
+          curl -fsSL -o "$BIN_DIR/geoip-only-cn-private.dat" "https://github.com/Loyalsoldier/geoip/releases/latest/download/geoip-only-cn-private.dat"
+          cp -f "$BIN_DIR/geoip.dat" "$BIN_DIR/xray/geoip.dat"
+          cp -f "$BIN_DIR/geosite.dat" "$BIN_DIR/xray/geosite.dat"
+
+          chmod +x "$APP_DIR/ArasClient" \
+                   "$BIN_DIR/xray/xray" \
+                   "$BIN_DIR/sing_box/sing-box" \
+                   "$BIN_DIR/mihomo/${{ matrix.mihomo_bin }}"
+
+          rm -rf "$TMP_DIR"
+
+      - name: Package zip
+        run: |
+          cd pkg
+          zip -r "../ArasClient-linux-${{ matrix.arch_label }}.zip" ArasClient
+          cd ..
+          unzip -Z "ArasClient-linux-${{ matrix.arch_label }}.zip" | grep -E "ArasClient/ArasClient$|ArasClient/bin/xray/xray$|ArasClient/bin/sing_box/sing-box$|ArasClient/bin/mihomo/${{ matrix.mihomo_bin }}$"
+
+      - name: Upload to GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release upload "${{ inputs.release_tag }}" "ArasClient-linux-${{ matrix.arch_label }}.zip" --clobber

@@ -328,12 +328,6 @@ public partial class UpdateService(DownloadService downloadService, Config confi
                 return url;
             }
 
-            //Check for avalonia desktop windows version
-            if (File.Exists(Path.Combine(Utils.GetBaseDirectory(), "libHarfBuzzSharp.dll")))
-            {
-                url = url?.Replace(".zip", "-desktop.zip");
-            }
-
 #if V2RAYN_IS_AOT
             url = url?.Replace(".zip", "-aot.zip");
 #endif
