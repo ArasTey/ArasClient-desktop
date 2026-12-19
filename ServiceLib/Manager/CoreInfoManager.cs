@@ -301,10 +301,12 @@ public sealed class CoreInfoManager
     {
         return type switch
         {
-            // Stock app releases can replace this build with an incompatible binary. Xray is version-pinned
-            // with the verified package, not replaced through the generic updater.
-            ECoreType.v2rayN or ECoreType.Xray or ECoreType.sing_box => false,
+            // Stock app releases can replace this build with an incompatible binary, so the
+            // application itself is not replaced through the generic core updater.
+            ECoreType.v2rayN => false,
+            ECoreType.Xray => true,
             ECoreType.mihomo => true,
+            ECoreType.sing_box => true,
             ECoreType.aether => SecureDesktopPolicy.AetherEnabled,
             _ => false,
         };

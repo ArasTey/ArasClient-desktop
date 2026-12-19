@@ -2,11 +2,11 @@ namespace ServiceLib.Handler.Builder;
 
 /// <summary>
 /// Fail-closed boundary for the secure desktop preview. Decisions do not resolve DNS or start a process.
-/// Opaque outbound definitions and Aether remain unavailable until independently validated.
+/// Opaque outbound definitions remain unavailable; the Linux x64 cores are checked against their pinned hashes.
 /// </summary>
 public static class SecureDesktopPolicy
 {
-    public static bool AetherEnabled => false;
+    public static bool AetherEnabled => true;
 
     // Exact packaged Linux x64 executables, independently sourced from the official releases.
     // No fallback to a user's other core folder, PATH, or an alternate dependency.
@@ -27,7 +27,9 @@ public static class SecureDesktopPolicy
 
         if (!OperatingSystem.IsLinux() || RuntimeInformation.ProcessArchitecture != Architecture.X64)
         {
-            return $"No verified {type} executable is available for this platform.";
+            // The pinned hashes cover only the packaged Linux x64 executables. Other
+            // platforms run the official core archives installed through the updater.
+            return null;
         }
 
         var expected = type == ECoreType.Xray ? XrayLinuxX64Sha256 : SingboxLinuxX64Sha256;

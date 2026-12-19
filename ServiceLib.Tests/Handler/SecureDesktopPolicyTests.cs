@@ -29,13 +29,19 @@ public sealed class SecureDesktopPolicyTests
     [Test]
     [Arguments(EConfigType.Custom)]
     [Arguments(EConfigType.Outbound)]
-    [Arguments(EConfigType.Aether)]
     public async Task RejectsOpaqueOrUnverifiedProfileBeforeConfigGeneration(EConfigType configType)
     {
         var node = Profile(configType);
         var result = await CoreConfigHandler.GenerateClientConfig(Context(node, ECoreType.Xray), fileName: null);
         await result.Success.Should().BeFalse();
         await NodeValidator.Validate(node, ECoreType.Xray).Success.Should().BeFalse();
+    }
+
+    [Test]
+    public async Task AllowsAetherProfiles()
+    {
+        await SecureDesktopPolicy.AetherEnabled.Should().BeTrue();
+        await (SecureDesktopPolicy.CheckProfile(Profile(EConfigType.Aether), ECoreType.Xray) is null).Should().BeTrue();
     }
 
     [Test]
@@ -49,22 +55,34 @@ public sealed class SecureDesktopPolicyTests
     }
 
     [Test]
-    [Arguments(ECoreType.v2rayN)]
+    public async Task BlocksStockAppReplacement()
+    {
+        await CoreInfoManager.Instance.IsCheckUpdateSupported(ECoreType.v2rayN).Should().BeFalse();
+        await CoreInfoManager.Instance.GetCheckUpdateCoreTypes().Contains(ECoreType.v2rayN).Should().BeFalse();
+    }
+
+    [Test]
     [Arguments(ECoreType.Xray)]
+    [Arguments(ECoreType.mihomo)]
     [Arguments(ECoreType.sing_box)]
     [Arguments(ECoreType.aether)]
-    public async Task BlocksUnsupportedRuntimeAndStockArtifactReplacements(ECoreType type)
+    public async Task ListsCoreUpdates(ECoreType type)
     {
-        await CoreInfoManager.Instance.IsCheckUpdateSupported(type).Should().BeFalse();
-        await CoreInfoManager.Instance.GetCheckUpdateCoreTypes().Contains(type).Should().BeFalse();
+        await CoreInfoManager.Instance.IsCheckUpdateSupported(type).Should().BeTrue();
+        var expected = type != ECoreType.aether || CoreInfoManager.Instance.IsAetherDownloadable();
+        await CoreInfoManager.Instance.GetCheckUpdateCoreTypes().Contains(type).Should().BeEqualTo(expected);
     }
 
     [Test]
     [Arguments(ECoreType.Xray)]
     [Arguments(ECoreType.sing_box)]
-    [Arguments(ECoreType.aether)]
-    public async Task RejectsUnverifiedCoreFileBeforeReadingVersionOrLaunching(ECoreType type)
+    public async Task RejectsUnverifiedLinuxCoreFileBeforeReadingVersionOrLaunching(ECoreType type)
     {
+        if (!(OperatingSystem.IsLinux() && RuntimeInformation.ProcessArchitecture == Architecture.X64))
+        {
+            return;
+        }
+
         var temp = Path.GetTempFileName();
         try
         {
