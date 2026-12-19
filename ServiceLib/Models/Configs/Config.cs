@@ -28,6 +28,7 @@ public class Config
     public RoutingBasicItem RoutingBasicItem { get; set; }
     public SimpleDNSItem SimpleDNSItem { get; set; }
     public SpeedTestItem SpeedTestItem { get; set; }
+    public SubscriptionWorkflowItem SubscriptionWorkflowItem { get; set; } = new();
     public SystemProxyItem SystemProxyItem { get; set; }
     public TunModeItem TunModeItem { get; set; }
     public UIItem UiItem { get; set; }
@@ -35,6 +36,9 @@ public class Config
     public List<CoreTypeItem> CoreTypeItem { get; set; }
     public List<KeyEventItem> GlobalHotkeys { get; set; }
     public List<InItem> Inbound { get; set; }
+
+    // PattN: the settings of Aether that belong to no profile
+    public AetherItem AetherItem { get; set; }
 
     #endregion other entities
 }

@@ -1,5 +1,12 @@
 namespace ServiceLib.Manager;
 
+/// <summary>Read-only evidence for native presentation; never implies Internet reachability.</summary>
+public enum DesktopCoreOperation { Idle, Loading, Stopping }
+
+public readonly record struct DesktopCoreObservation(long Epoch, string? ProfileId,
+    DateTimeOffset? StartedUtc, bool IsRunning, bool IsTunRunning, bool IsInitialized,
+    DesktopCoreOperation Operation, bool LoadingReplacesRunningCore, string? MissingDependencyForProfile);
+
 /// <summary>
 /// Core process processing class
 /// </summary>
@@ -13,17 +20,100 @@ public class CoreManager
     private WindowsJobService? _processJob;
 
     private ProcessService? _processService;
-    public bool IsCoreRunning => _processService is { HasExited: false };
-    public static event Action<bool>? CoreStateChanged;
     private ProcessService? _processPreService;
     private bool _linuxSudo = false;
     private Func<bool, string, Task>? _updateFunc;
     private const string _tag = "CoreHandler";
 
+    private sealed record DesktopCoreOwnership(ProcessService Process, long Epoch, string? ProfileId, DateTimeOffset StartedUtc);
+    private volatile DesktopCoreOwnership? _desktopCore;
+    private volatile DesktopCoreOperation _desktopOperation;
+    private volatile bool _desktopInitialized, _desktopLoadingReplacesRunningCore;
+    private volatile string? _desktopMissingDependencyForProfile;
+    private long _desktopEpoch;
+
+    /// <summary>Raised after observable lifecycle changes on the owning thread; UI must marshal it.</summary>
+    public event Action? DesktopCoreChanged;
+
+    public DesktopCoreObservation ReadDesktopCore()
+    {
+        var core = _desktopCore;
+        bool alive = false;
+        try { alive = core is not null && !core.Process.HasExited; }
+        catch (InvalidOperationException) { /* Process was disposed while observing it. */ }
+        return new(core?.Epoch ?? 0, core?.ProfileId, core?.StartedUtc, alive,
+            alive && IsTunRunning, _desktopInitialized, _desktopOperation,
+            _desktopLoadingReplacesRunningCore, _desktopMissingDependencyForProfile);
+    }
+
+    private void NotifyDesktopCoreChanged()
+    {
+        if (DesktopCoreChanged is not { } handlers) return;
+        foreach (Action handler in handlers.GetInvocationList())
+        {
+            try { handler(); }
+            catch (Exception exception) { Logging.SaveLog(nameof(DesktopCoreChanged), exception); }
+        }
+    }
+
+    // PattN: loads and stops take turns with the stop that follows an Aether core exiting on its own (critique 15)
+    private readonly AetherCoreTurns _turns = new();
+    private bool _aetherSessionWatched;
+
+    /// <summary>
+    /// PattN: called once the cores were stopped because the Aether core exited on its own, with what the user was told;
+    /// the WebAPI reflects it in its runtime state (critique 32).
+    /// </summary>
+    public Func<string, Task>? AetherCoresStopped { get; set; }
+
+    // PattN: the core whose configuration has the TUN, the main one (Xray's own TUN) or the pre one (sing-box's TUN in
+    // front of Xray); null while none runs
+    private volatile ProcessService? _tunProcess;
+
+    /// <summary>
+    /// PattN: whether a TUN of PattN runs now: the cores were loaded with one, and the core that holds it still runs. The
+    /// short-lived Xray of an Aether scan, key run or latency test then binds to the uplink (AetherUplinkBinding, D2).
+    /// </summary>
+    public bool IsTunRunning
+    {
+        get
+        {
+            try
+            {
+                return _tunProcess is { HasExited: false };
+            }
+            catch (InvalidOperationException)
+            {
+                // Stopped and released meanwhile.
+                return false;
+            }
+        }
+    }
+
+    // PattN: the interface the configuration of the running TUN names (AetherUplink.TunInterfaceOf); null when it names
+    // none (sing-box's TUN on macOS) or no TUN runs
+    private volatile string? _tunInterface;
+
+    /// <summary>
+    /// PattN: the interface of the TUN that runs now as its configuration names it, which the uplink is looked for beside
+    /// (AetherUplink.IsTun, D2-5): on macOS Xray numbers its utun at random, and another utun may be another VPN's. Null
+    /// when no TUN runs, or its name is not known.
+    /// </summary>
+    public string? TunInterface => IsTunRunning ? _tunInterface : null;
+
     public async Task Init(Config config, Func<bool, string, Task> updateFunc)
     {
         _config = config;
         _updateFunc = updateFunc;
+
+        // PattN: the Aether cores' output goes to the message view, and a session core that exits on its own takes
+        // Xray with it (design 2.6.4)
+        AetherCoreManager.Instance.Relay = msg => UpdateFunc(false, msg);
+        if (!_aetherSessionWatched)
+        {
+            _aetherSessionWatched = true;
+            AetherCoreManager.Instance.SessionEnded += OnAetherSessionEnded;
+        }
 
         //Copy the bin folder to the storage location (for init)
         if (Environment.GetEnvironmentVariable(Global.LocalAppData) == "1")
@@ -33,6 +123,26 @@ public class CoreManager
             if (fromPath != toPath)
             {
                 FileUtils.CopyDirectory(fromPath, toPath, true, false);
+            }
+        }
+
+        // PattN: the Psiphon server list shipped with this release goes over an older list in use (design 2.11); it is
+        // read from the program's own bin folder, which the copy above never refreshes (critique 27)
+        await Task.Run(() => PsiphonServerList.InstallBundled(
+            AetherPaths.BundledPsiphonServersFile, AetherPaths.BundledPsiphonServersStampFile, AetherPaths.ActivePsiphonServersFile));
+
+        // PattN: on Windows Xray runs from its copy p-xray-p.exe, kept equal to xray.exe: an update of the program, or a
+        // hand, may have replaced xray.exe since PattN last ran
+        if (Utils.IsWindows() && CoreInfoManager.Instance.FindInstalledXray() is { } xrayExe)
+        {
+            string? copyFailure;
+            using (await CoreInfoManager.HoldXrayFilesAsync())
+            {
+                copyFailure = await Task.Run(() => CoreInfoManager.SyncXrayCopy(xrayExe, out var failure) ? null : failure);
+            }
+            if (copyFailure != null)
+            {
+                await UpdateFunc(false, copyFailure);
             }
         }
 
@@ -50,6 +160,13 @@ public class CoreManager
                     continue;
                 }
 
+                // PattN: the Aether core and the two helpers beside it, psiphon-tunnel-core and lyrebird
+                if (it.CoreType == ECoreType.aether)
+                {
+                    await AetherBinaries.SetExecutableAsync(AetherBinaries.Folder);
+                    continue;
+                }
+
                 foreach (var name in it.CoreExes)
                 {
                     var exe = Utils.GetBinPath(Utils.GetExeName(name), it.CoreType.ToString());
@@ -60,6 +177,8 @@ public class CoreManager
                 }
             }
         }
+        _desktopInitialized = true;
+        NotifyDesktopCoreChanged();
     }
 
     /// <param name="mainContext">Resolved main context (with pre-socks ports already merged if applicable).</param>
@@ -72,6 +191,29 @@ public class CoreManager
             return;
         }
 
+        // PattN: one load or stop at a time, with the stop that follows an Aether core exiting on its own (critique 15)
+        await _turns.RunAsync(async () =>
+        {
+            _desktopMissingDependencyForProfile = null;
+            _desktopLoadingReplacesRunningCore = ReadDesktopCore().IsRunning;
+            _desktopOperation = DesktopCoreOperation.Loading;
+            NotifyDesktopCoreChanged();
+            try
+            {
+                await LoadCoreInTurn(mainContext, preContext);
+            }
+            finally
+            {
+                AetherCoreManager.Instance.EndSessionStart();
+                _desktopOperation = DesktopCoreOperation.Idle;
+                NotifyDesktopCoreChanged();
+            }
+        });
+    }
+
+    // PattN: LoadCore's own work, from inside a turn
+    private async Task LoadCoreInTurn(CoreConfigContext mainContext, CoreConfigContext? preContext)
+    {
         var node = mainContext.Node;
         var fileName = Utils.GetBinConfigPath(Global.CoreConfigFileName);
         var result = await CoreConfigHandler.GenerateClientConfig(mainContext, fileName);
@@ -80,12 +222,23 @@ public class CoreManager
             await UpdateFunc(true, result.Msg);
             return;
         }
+        // PattN: an Aether core that cannot run keeps the cores that run; a latency test's core gives up its port (design 2.6.4)
+        var aether = AetherLoadSteps(mainContext);
+        if (await AetherCoreLoad.BeforeStopAsync(aether) is not { } generation)
+        {
+            return;
+        }
 
         await UpdateFunc(false, $"{node.GetSummary()}");
         await UpdateFunc(false, $"{Utils.GetRuntimeInfo()}");
         await UpdateFunc(false, string.Format(ResUI.StartService, DateTime.Now.ToString("yyyy/MM/dd HH:mm:ss")));
-        await CoreStop();
+        await CoreStopInTurn(); // PattN: in the turn of this load
         await Task.Delay(100);
+        // PattN: nothing starts while a port the Aether core or Xray's inbound for it listens on is taken (D3)
+        if (!await AetherCoreLoad.BeforeXrayAsync(aether))
+        {
+            return;
+        }
 
         if (Utils.IsWindows() && (mainContext?.IsTunEnabled == true || preContext?.IsTunEnabled == true))
         {
@@ -97,6 +250,17 @@ public class CoreManager
         {
             return;
         }
+        // PattN: Xray's own TUN runs with the main core (IsTunRunning), on the interface its configuration names (TunInterface)
+        if (mainContext.IsTunEnabled)
+        {
+            _tunInterface = AetherUplink.TunInterfaceOf(result.Data?.ToString());
+            _tunProcess = _processService;
+        }
+        // PattN: the Aether core starts once Xray listens, and one that does not start stops Xray with it (design 2.6.4)
+        if (await AetherCoreLoad.AfterXrayAsync(aether, generation) == AetherCoreLoadOutcome.AetherFailed)
+        {
+            return;
+        }
 
         await WaitForProxyPort(preContext);
         if (!await CoreStartPreService(preContext))
@@ -105,6 +269,13 @@ public class CoreManager
             // protection core failed. The error is reported above and the caller
             // must not treat this as a successful TUN startup.
             return;
+        }
+        // PattN: sing-box's TUN in front of Xray runs with the pre core (IsTunRunning), which names its interface on macOS
+        // itself (TunInterface)
+        if (preContext?.IsTunEnabled == true)
+        {
+            _tunInterface = null;
+            _tunProcess = _processPreService;
         }
 
         AppManager.Instance.RunningCoreType = preContext?.RunCoreType ?? mainContext.RunCoreType;
@@ -144,7 +315,17 @@ public class CoreManager
 
         var fileName = string.Format(Global.CoreSpeedtestConfigFileName, Utils.GetGuid(false));
         var configPath = Utils.GetBinConfigPath(fileName);
-        var (context, _) = await CoreConfigContextBuilder.Build(_config, node);
+        // PattN: a test drops the routing rules, so their targets never refuse it, nor log that they would (E2)
+        var (context, validatorResult) = await CoreConfigContextBuilder.Build(_config, node, refuseRuleTargets: false);
+        // PattN: a profile whose subscription names a previous or next profile that no profile has, or several have, is
+        // not tested, as its session is refused (N1): the context, which has no chain then, would measure it without that
+        // hop. The Aether tester takes such a profile before (AetherTestCandidates); this holds when the names change
+        // while the run goes on.
+        if (!validatorResult.Success && await CoreConfigContextBuilder.SubscriptionChainRefusalAsync(node) is { } refusal)
+        {
+            Logging.SaveLog($"Speedtest: '{node.Remarks}' is not tested: {refusal}");
+            return null;
+        }
         var result = await CoreConfigHandler.GenerateClientSpeedtestConfig(_config, context, testItem, configPath);
         if (result.Success != true)
         {
@@ -158,8 +339,33 @@ public class CoreManager
 
     public async Task CoreStop()
     {
+        // PattN: in its turn, as a new generation of the cores (critique 15)
+        await _turns.RunAsync(async () =>
+        {
+            _turns.NewGeneration();
+            _desktopMissingDependencyForProfile = null;
+            _desktopOperation = DesktopCoreOperation.Stopping;
+            NotifyDesktopCoreChanged();
+            try { await CoreStopInTurn(); }
+            finally
+            {
+                _desktopOperation = DesktopCoreOperation.Idle;
+                NotifyDesktopCoreChanged();
+            }
+        });
+    }
+
+    // PattN: CoreStop's own work, from inside a turn
+    private async Task CoreStopInTurn()
+    {
+        // PattN: no TUN runs from here on (IsTunRunning, TunInterface)
+        _tunProcess = null;
+        _tunInterface = null;
         try
         {
+            // PattN: the Aether session first, so that a reload's old core ends before Xray restarts (PattNG)
+            await AetherCoreManager.Instance.StopSessionAsync();
+
             if (_linuxSudo)
             {
                 await CoreAdminManager.Instance.KillProcessAsLinuxSudo();
@@ -171,7 +377,8 @@ public class CoreManager
                 await _processService.StopAsync();
                 _processService.Dispose();
                 _processService = null;
-                CoreStateChanged?.Invoke(false);
+                _desktopCore = null;
+                NotifyDesktopCoreChanged();
             }
 
             if (_processPreService != null)
@@ -199,10 +406,20 @@ public class CoreManager
         var proc = await RunProcess(coreInfo, Global.CoreConfigFileName, displayLog, true, context.IsTunEnabled);
         if (proc is null)
         {
+            if (string.IsNullOrEmpty(CoreInfoManager.Instance.GetCoreRunPath(coreInfo, out _)))
+                _desktopMissingDependencyForProfile = node.IndexId;
             return false;
         }
         _processService = proc;
-        CoreStateChanged?.Invoke(true);
+        var adopted = new DesktopCoreOwnership(proc, Interlocked.Increment(ref _desktopEpoch),
+            node.IndexId, DateTimeOffset.UtcNow);
+        _desktopCore = adopted;
+        proc.ProcessExited += () =>
+        {
+            if (ReferenceEquals(_desktopCore, adopted)) NotifyDesktopCoreChanged();
+        };
+        // If it exited before subscription the read still checks the process, not this callback.
+        NotifyDesktopCoreChanged();
         return true;
     }
 
@@ -334,6 +551,12 @@ public class CoreManager
 
     private async Task<ProcessService?> RunProcess(CoreInfo? coreInfo, string configPath, bool displayLog, bool mayNeedSudo, bool isTunLaunch = false)
     {
+        // PattN: on Windows Xray's copy is checked against xray.exe, made equal to it and started in one hold, so that no
+        // update changes either file in between (CoreInfoManager.HoldXrayFilesAsync); the hold ends as soon as the process
+        // has started, as Windows then keeps the copy it runs from from being replaced
+        using var xrayFiles = coreInfo?.CoreType == ECoreType.Xray && Utils.IsWindows()
+            ? await CoreInfoManager.HoldXrayFilesAsync()
+            : null;
         var fileName = CoreInfoManager.Instance.GetCoreExecFile(coreInfo, out var msg);
         if (fileName.IsNullOrEmpty())
         {
@@ -351,7 +574,7 @@ public class CoreManager
                 return await CoreAdminManager.Instance.RunProcessAsLinuxSudo(fileName, coreInfo, configPath);
             }
 
-            return await RunProcessNormal(fileName, coreInfo, configPath, displayLog);
+            return await RunProcessNormal(fileName, coreInfo, configPath, displayLog, xrayFiles);
         }
         catch (Exception ex)
         {
@@ -361,7 +584,8 @@ public class CoreManager
         }
     }
 
-    private async Task<ProcessService?> RunProcessNormal(string fileName, CoreInfo? coreInfo, string configPath, bool displayLog)
+    // PattN: startHold, Xray's hold on its files on Windows, is let go of once the process has started
+    private async Task<ProcessService?> RunProcessNormal(string fileName, CoreInfo? coreInfo, string configPath, bool displayLog, IDisposable? startHold = null)
     {
         var environmentVars = new Dictionary<string, string>();
         foreach (var kv in coreInfo.Environment)
@@ -380,6 +604,7 @@ public class CoreManager
         );
 
         await procService.StartAsync();
+        startHold?.Dispose();
 
         await Task.Delay(100);
 
@@ -405,5 +630,74 @@ public class CoreManager
         }
     }
 
+    // PattN: an Aether core ends with PattN as the other cores do (the job object kills what it holds when PattN dies)
+    internal void AddProcessJob(Process process)
+    {
+        try
+        {
+            AddProcessJob(process.Handle);
+        }
+        catch (Exception ex) when (ex is InvalidOperationException or Win32Exception)
+        {
+            Logging.SaveLog(_tag, ex);
+        }
+    }
+
     #endregion Process
+
+    #region PattN: Aether
+
+    /// <summary>
+    /// PattN: what LoadCore does for the Aether core of <paramref name="mainContext" />, once it was generated (design
+    /// 2.6.4): see <see cref="AetherCoreLoad" />.
+    /// </summary>
+    private AetherCoreLoadSteps AetherLoadSteps(CoreConfigContext mainContext)
+    {
+        return new AetherCoreLoadSteps
+        {
+            Core = () => mainContext.Aether.Core,
+            MissingCore = AetherCoreLoad.MissingCoreMessage,
+            NewGeneration = _turns.NewGeneration,
+            CancelProbes = () => AetherCoreManager.Instance.CancelProbesAsync(),
+            ReapLeftovers = AetherCoreManager.Instance.ReapLeftovers,
+            SecondaryPort = () => mainContext.Aether.SecondaryInboundPort,
+            XrayUp = () => _processService is { HasExited: false },
+            WaitForPort = AetherCoreLoad.WaitForPortAsync,
+            StartSession = (core, generation) => AetherCoreManager.Instance.StartSessionAsync(core, generation),
+            StopCores = CoreStopInTurn,
+            Report = UpdateFunc,
+        };
+    }
+
+    /// <summary>
+    /// PattN: starts the short-lived Xray a scan or a key run of the Aether core dials out through (design 2.6.5), or the
+    /// Xray of a latency test that needs an Aether core (design 2.12.2), on the configuration file
+    /// <paramref name="configFileName" /> in binConfigs, without its output in the message view.
+    /// </summary>
+    public async Task<ProcessService?> RunAetherExitXrayAsync(string configFileName)
+    {
+        var coreInfo = CoreInfoManager.Instance.GetCoreInfo(ECoreType.Xray);
+        return await RunProcess(coreInfo, configFileName, displayLog: false, mayNeedSudo: false);
+    }
+
+    /// <summary>
+    /// PattN: Xray, the Aether core and the system proxy's way out run together or not at all (design 2.6.4, PattNG
+    /// ReloadOutcome): when the session core exits on its own, the cores stop, and traffic sent to the system proxy fails
+    /// rather than leave another way. A load or a stop that began since owns what runs, and is left alone (critique 15).
+    /// </summary>
+    private async Task OnAetherSessionEnded(AetherSessionEnded ended)
+    {
+        var stopped = await _turns.EndIfCurrentAsync(ended.Generation, async () =>
+        {
+            Logging.SaveLog("CoreManager: the Aether core exited while running, stopping the cores");
+            await UpdateFunc(true, ended.Message);
+            await CoreStopInTurn();
+        });
+        if (stopped && AetherCoresStopped is { } coresStopped)
+        {
+            await coresStopped(ended.Message);
+        }
+    }
+
+    #endregion PattN: Aether
 }

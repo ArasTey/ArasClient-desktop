@@ -122,16 +122,21 @@ public partial class CoreConfigSingboxService
         // fake ip
         if (simpleDnsItem.FakeIP == true)
         {
-            var fakeipRange = simpleDnsItem.FakeIPRange.IsNullOrEmpty()
-                ? Global.FakeIPRanges.First()
-                : simpleDnsItem.FakeIPRange;
+            // PattN: the IPv4 range is checked as the IPv6 one is
+            if (!FakeIPUtils.TryParseIPv4Range(simpleDnsItem.FakeIPRange, out var fakeipRange, out _))
+            {
+                throw new ArgumentException("Invalid IPv4 FakeIP range.");
+            }
             var fakeip = new Server4Sbox
             {
                 tag = Global.SingboxFakeDNSTag,
                 type = "fakeip",
                 inet4_range = fakeipRange,
             };
-            if (simpleDnsItem.FakeIPv6 == true && simpleDnsItem.BlockAAAAQuery != true)
+            // PattN: the IPv6 range is on unless turned off (ConfigHandler sets it on), and left out when the tun has
+            // no IPv6 address: sing-box then routes no IPv6 into it, and fake IPv6 addresses would be unreachable
+            if (simpleDnsItem.FakeIPv6 != false && simpleDnsItem.BlockAAAAQuery != true
+                && (!context.IsTunEnabled || TunTakesIPv6()))
             {
                 if (!FakeIPUtils.TryParseIPv6Range(simpleDnsItem.FakeIPv6Range, out var range6, out _))
                 {
@@ -698,23 +703,16 @@ public partial class CoreConfigSingboxService
     private bool UseDirectDns()
     {
         var routing = context.RoutingItem;
-        var useDirectDns = false;
         if (routing == null)
         {
-            return useDirectDns;
+            return false;
         }
         var rules = JsonUtils.Deserialize<List<RulesItem>>(routing.RuleSet) ?? [];
 
-        if (rules?.LastOrDefault() is not { OutboundTag: Global.DirectTag } lastRule)
-        {
-            return useDirectDns;
-        }
-        var noDomain = lastRule.Domain == null || lastRule.Domain.Count == 0;
-        var noProcess = lastRule.Process == null || lastRule.Process.Count == 0;
-        var isAnyIp = lastRule.Ip == null || lastRule.Ip.Count == 0 || lastRule.Ip.Contains("0.0.0.0/0");
-        var isAnyPort = string.IsNullOrEmpty(lastRule.Port) || lastRule.Port == "0-65535";
-        var isAnyNetwork = string.IsNullOrEmpty(lastRule.Network) || lastRule.Network == "tcp,udp";
-        useDirectDns = noDomain && noProcess && isAnyIp && isAnyPort && isAnyNetwork;
-        return useDirectDns;
+        // PattN: the first rule that takes everything decides, as it does for the traffic, and as the Xray configuration
+        // does (V2rayDnsService): the last rule alone decided even after a rule that takes everything to the proxy, which
+        // no traffic gets past; without such a rule, the final outbound decides
+        var catchAll = rules.FirstOrDefault(it => RoutingRuleUtils.IsCatchAllRule(it));
+        return (catchAll?.OutboundTag ?? RoutingRuleUtils.GetFinalOutboundTag(routing)) == Global.DirectTag;
     }
 }

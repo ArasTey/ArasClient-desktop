@@ -10,6 +10,9 @@ public class ProcessService : IDisposable
     public IntPtr Handle => _process.Handle;
     public bool HasExited => _process.HasExited;
 
+    /// <summary>Process lifetime signal, available even when output is not redirected.</summary>
+    public event Action? ProcessExited;
+
     public ProcessService(
         string fileName,
         string arguments,
@@ -38,6 +41,8 @@ public class ProcessService : IDisposable
             },
             EnableRaisingEvents = true
         };
+
+        _process.Exited += (_, _) => ProcessExited?.Invoke();
 
         if (environmentVars != null)
         {

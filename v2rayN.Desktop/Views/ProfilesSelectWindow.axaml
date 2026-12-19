@@ -14,13 +14,13 @@
     x:DataType="vms:ProfilesSelectViewModel"
     Design.DataContext="{x:Static dd:DesignData.ProfilesSelect}"
     WindowStartupLocation="CenterScreen"
-    Background="#E0141E32"
+    Background="{DynamicResource ArasWindowBgBrush}"
     TransparencyLevelHint="AcrylicBlur"
-    TransparencyBackgroundFallback="#E6141E32"
+    TransparencyBackgroundFallback="{DynamicResource ArasWindowBgBrush}"
     mc:Ignorable="d">
 
     <Window.Resources>
-        <conv:DelayColorConverter x:Key="DelayColorConverter" />
+        <conv:LatencyBandConverter x:Key="LatencyBandConverter" />
     </Window.Resources>
 
     <DockPanel Margin="{StaticResource Margin8}">
@@ -141,7 +141,8 @@
                                         Margin="{StaticResource MarginLr8}"
                                         HorizontalAlignment="Right"
                                         VerticalAlignment="Center"
-                                        Foreground="{Binding Delay, Converter={StaticResource DelayColorConverter}}"
+                                        Classes="ArasLatency"
+                                        Tag="{Binding Delay, Converter={StaticResource LatencyBandConverter}}"
                                         Text="{Binding Path=DelayVal, Mode=OneWay}" />
                                 </DataTemplate>
                             </DataGridTemplateColumn.CellTemplate>

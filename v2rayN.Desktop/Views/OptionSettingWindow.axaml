@@ -20,7 +20,7 @@
     ShowInTaskbar="False"
     Background="Transparent"
     TransparencyLevelHint="AcrylicBlur"
-    TransparencyBackgroundFallback="#E6162034"
+    TransparencyBackgroundFallback="{DynamicResource ArasWindowBgBrush}"
     WindowDecorations="None"
     ExtendClientAreaToDecorationsHint="True"
     ExtendClientAreaTitleBarHeightHint="-1"
@@ -38,12 +38,12 @@
                 <ExperimentalAcrylicMaterial
                     BackgroundSource="Digger"
                     MaterialOpacity="0.65"
-                    TintColor="#1B263B"
+                    TintColor="{DynamicResource ArasDialogTintColor}"
                     TintOpacity="0.60" />
             </ExperimentalAcrylicBorder.Material>
         </ExperimentalAcrylicBorder>
         <Border
-            Background="#16FFFFFF"
+            Background="{DynamicResource ArasHoverBgBrush}"
             CornerRadius="20"
             IsHitTestVisible="False" />
         <Border
@@ -52,7 +52,7 @@
             CornerRadius="20"
             IsHitTestVisible="False"
             IsVisible="False" />
-        <DockPanel Margin="12,14,12,14">
+        <DockPanel x:Name="sheetBody" Margin="12,14,12,14">
             <!-- Frameless Draggable Modal Header -->
             <Border
                 x:Name="brdOptHeader"
@@ -67,7 +67,7 @@
                         Height="30"
                         MinWidth="30"
                         Padding="0"
-                        Background="#14FFFFFF"
+                        Background="{DynamicResource ArasHoverBgBrush}"
                         Classes="IconButton IconButtonDanger"
                         CornerRadius="15"
                         DockPanel.Dock="Right"
@@ -106,7 +106,7 @@
                 </Grid>
             </Border>
 
-            <TabControl Classes="ArasSettingsTabs" HorizontalContentAlignment="Stretch">
+            <TabControl x:Name="settingsTabs" Classes="ArasSettingsTabs" HorizontalContentAlignment="Stretch">
             <TabItem Header="Basic">
                 <ScrollViewer Padding="0,0,4,4" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
                     <StackPanel
@@ -132,9 +132,9 @@
                                     <Border Classes="ArasSettingDivider" />
                                     <Border Classes="ArasSettingRow">
                                         <Grid ColumnDefinitions="*,Auto">
-                                            <TextBlock Classes="ArasSettingLabel" Text="Second mixed port" ToolTip.Tip="Enable an additional local mixed inbound port" />
+                                            <TextBlock x:Name="labelForTogSecondLocalPortEnabled" Classes="ArasSettingLabel" Text="Second mixed port" ToolTip.Tip="Enable an additional local mixed inbound port" />
                                             <ToggleSwitch
-                                                x:Name="togSecondLocalPortEnabled"
+                                                x:Name="togSecondLocalPortEnabled" AutomationProperties.Name="{Binding Text, ElementName=labelForTogSecondLocalPortEnabled}"
                                                 Grid.Column="1"
                                                 HorizontalAlignment="Right"
                                                 VerticalAlignment="Center" />
@@ -143,9 +143,9 @@
                                     <Border Classes="ArasSettingDivider" />
                                     <Border Classes="ArasSettingRow">
                                         <Grid ColumnDefinitions="*,Auto">
-                                            <TextBlock Classes="ArasSettingLabel" Text="Enable UDP" ToolTip.Tip="Forward UDP traffic (required for voice calls, gaming, and QUIC)" />
+                                            <TextBlock x:Name="labelForTogudpEnabled" Classes="ArasSettingLabel" Text="Enable UDP" ToolTip.Tip="Forward UDP traffic (required for voice calls, gaming, and QUIC)" />
                                             <ToggleSwitch
-                                                x:Name="togudpEnabled"
+                                                x:Name="togudpEnabled" AutomationProperties.Name="{Binding Text, ElementName=labelForTogudpEnabled}"
                                                 Grid.Column="1"
                                                 HorizontalAlignment="Right"
                                                 VerticalAlignment="Center" />
@@ -162,9 +162,9 @@
                                 <StackPanel>
                                     <Border Classes="ArasSettingRow">
                                         <Grid ColumnDefinitions="*,Auto">
-                                            <TextBlock Classes="ArasSettingLabel" Text="Traffic sniffing" ToolTip.Tip="Detect target domain names from TLS/HTTP traffic for accurate routing" />
+                                            <TextBlock x:Name="labelForTogsniffingEnabled" Classes="ArasSettingLabel" Text="Traffic sniffing" ToolTip.Tip="Detect target domain names from TLS/HTTP traffic for accurate routing" />
                                             <ToggleSwitch
-                                                x:Name="togsniffingEnabled"
+                                                x:Name="togsniffingEnabled" AutomationProperties.Name="{Binding Text, ElementName=labelForTogsniffingEnabled}"
                                                 Grid.Column="1"
                                                 HorizontalAlignment="Right"
                                                 VerticalAlignment="Center" />
@@ -189,9 +189,9 @@
                                     <Border Classes="ArasSettingDivider" />
                                     <Border Classes="ArasSettingRow">
                                         <Grid ColumnDefinitions="*,Auto">
-                                            <TextBlock Classes="ArasSettingLabel" Text="Route only" ToolTip.Tip="Use sniffed domain only for routing rules without overriding destination IP" />
+                                            <TextBlock x:Name="labelForTogrouteOnly" Classes="ArasSettingLabel" Text="Route only" ToolTip.Tip="Use sniffed domain only for routing rules without overriding destination IP" />
                                             <ToggleSwitch
-                                                x:Name="togrouteOnly"
+                                                x:Name="togrouteOnly" AutomationProperties.Name="{Binding Text, ElementName=labelForTogrouteOnly}"
                                                 Grid.Column="1"
                                                 HorizontalAlignment="Right"
                                                 VerticalAlignment="Center" />
@@ -208,9 +208,9 @@
                                 <StackPanel>
                                     <Border Classes="ArasSettingRow">
                                         <Grid ColumnDefinitions="*,Auto">
-                                            <TextBlock Classes="ArasSettingLabel" Text="Allow LAN connections" ToolTip.Tip="Allow other devices on your local network to connect through this proxy" />
+                                            <TextBlock x:Name="labelForTogAllowLANConn" Classes="ArasSettingLabel" Text="Allow LAN connections" ToolTip.Tip="Allow other devices on your local network to connect through this proxy" />
                                             <ToggleSwitch
-                                                x:Name="togAllowLANConn"
+                                                x:Name="togAllowLANConn" AutomationProperties.Name="{Binding Text, ElementName=labelForTogAllowLANConn}"
                                                 Grid.Column="1"
                                                 HorizontalAlignment="Right"
                                                 VerticalAlignment="Center" />
@@ -219,9 +219,9 @@
                                     <Border Classes="ArasSettingDivider" />
                                     <Border Classes="ArasSettingRow">
                                         <Grid ColumnDefinitions="*,Auto">
-                                            <TextBlock Classes="ArasSettingLabel" Text="Separate LAN port" ToolTip.Tip="Open a dedicated authenticated port for LAN devices" />
+                                            <TextBlock x:Name="labelForTogNewPort4LAN" Classes="ArasSettingLabel" Text="Separate LAN port" ToolTip.Tip="Open a dedicated authenticated port for LAN devices" />
                                             <ToggleSwitch
-                                                x:Name="togNewPort4LAN"
+                                                x:Name="togNewPort4LAN" AutomationProperties.Name="{Binding Text, ElementName=labelForTogNewPort4LAN}"
                                                 Grid.Column="1"
                                                 HorizontalAlignment="Right"
                                                 VerticalAlignment="Center" />
@@ -265,9 +265,9 @@
                                 <StackPanel>
                                     <Border Classes="ArasSettingRow">
                                         <Grid ColumnDefinitions="*,Auto">
-                                            <TextBlock Classes="ArasSettingLabel" Text="{x:Static resx:ResUI.TbSettingsLogEnabledToFile}" />
+                                            <TextBlock x:Name="labelForToglogEnabled" Classes="ArasSettingLabel" Text="{x:Static resx:ResUI.TbSettingsLogEnabledToFile}" />
                                             <ToggleSwitch
-                                                x:Name="toglogEnabled"
+                                                x:Name="toglogEnabled" AutomationProperties.Name="{Binding Text, ElementName=labelForToglogEnabled}"
                                                 Grid.Column="1"
                                                 HorizontalAlignment="Right"
                                                 VerticalAlignment="Center" />
@@ -336,9 +336,9 @@
                                     <Border Classes="ArasSettingDivider" />
                                     <Border Classes="ArasSettingRow">
                                         <Grid ColumnDefinitions="*,Auto">
-                                            <TextBlock Classes="ArasSettingLabel" Text="{x:Static resx:ResUI.TbSettingsEnableCacheFile4Sbox}" />
+                                            <TextBlock x:Name="labelForTogenableCacheFile4Sbox" Classes="ArasSettingLabel" Text="{x:Static resx:ResUI.TbSettingsEnableCacheFile4Sbox}" />
                                             <ToggleSwitch
-                                                x:Name="togenableCacheFile4Sbox"
+                                                x:Name="togenableCacheFile4Sbox" AutomationProperties.Name="{Binding Text, ElementName=labelForTogenableCacheFile4Sbox}"
                                                 Grid.Column="1"
                                                 HorizontalAlignment="Right"
                                                 VerticalAlignment="Center" />
@@ -371,13 +371,13 @@
                                     <Border Classes="ArasSettingDivider" />
                                     <Border Classes="ArasSettingRow">
                                         <Grid ColumnDefinitions="*,Auto">
-                                            <TextBlock Classes="ArasSettingLabel" Text="{x:Static resx:ResUI.TbSettingsEnableFragment}" />
+                                            <TextBlock x:Name="labelForTogenableFragment" Classes="ArasSettingLabel" Text="{x:Static resx:ResUI.TbSettingsEnableFragment}" />
                                             <StackPanel
                                                 Grid.Column="1"
                                                 Orientation="Horizontal"
                                                 Spacing="6"
                                                 VerticalAlignment="Center">
-                                                <ToggleSwitch x:Name="togenableFragment" VerticalAlignment="Center" />
+                                                <ToggleSwitch x:Name="togenableFragment" AutomationProperties.Name="{Binding Text, ElementName=labelForTogenableFragment}" VerticalAlignment="Center" />
                                                 <Button Classes="IconButton" HorizontalAlignment="Right" ToolTip.Tip="Fragment options">
                                                     <Button.Content>
                                                         <PathIcon Data="{StaticResource SemiIconMore}">
@@ -460,9 +460,9 @@
                                     <Border Classes="ArasSettingDivider" />
                                     <Border Classes="ArasSettingRow">
                                         <Grid ColumnDefinitions="*,Auto">
-                                            <TextBlock Classes="ArasSettingLabel" Text="{x:Static resx:ResUI.TbEnableFinalFragment}" />
+                                            <TextBlock x:Name="labelForTogenableFinalFragment" Classes="ArasSettingLabel" Text="{x:Static resx:ResUI.TbEnableFinalFragment}" />
                                             <ToggleSwitch
-                                                x:Name="togenableFinalFragment"
+                                                x:Name="togenableFinalFragment" AutomationProperties.Name="{Binding Text, ElementName=labelForTogenableFinalFragment}"
                                                 Grid.Column="1"
                                                 HorizontalAlignment="Right"
                                                 VerticalAlignment="Center" />
@@ -609,6 +609,13 @@
                             <TextBlock Margin="14,0,0,0" Classes="ArasSettingsSectionHeader" Text="Interface" />
                             <Border Classes="ArasSettingsGroup">
                                 <StackPanel>
+                                    <Border Classes="ArasSettingRow">
+                                        <Grid ColumnDefinitions="*,Auto">
+                                            <TextBlock x:Name="reduceMotionLabel" Classes="ArasSettingLabel" Text="Reduce motion" />
+                                            <ToggleSwitch x:Name="togReduceMotion" Grid.Column="1" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                                        </Grid>
+                                    </Border>
+                                    <Border Classes="ArasSettingDivider" />
                                     <Border Classes="ArasSettingRow">
                                         <Grid ColumnDefinitions="*,Auto">
                                             <TextBlock Classes="ArasSettingLabel" Text="{x:Static resx:ResUI.TbSettingsStatistics}" />
@@ -1068,7 +1075,7 @@
                                     Foreground="{DynamicResource ArasTextPrimaryBrush}"
                                     Text="ArasClient Signature Themes"
                                     TextWrapping="Wrap" />
-                                <TextBlock
+                                <TextBlock x:Name="themeCatalogDescription"
                                     FontSize="12.5"
                                     Foreground="{DynamicResource ArasTextSecondaryBrush}"
                                     Text="Crafted OLED Liquid Glass surfaces with live accent, glass rim, and telemetry palette switching. Changes apply immediately across all windows."

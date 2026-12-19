@@ -194,7 +194,7 @@ public partial class ProfilesView : ReactiveUserControl<ProfilesViewModel>
             {
                 if (_isCardView)
                 {
-                    lstProfileCards.Focus();
+                    (_isCompactMode ? lstCompactRows : lstProfileCards).Focus();
                 }
                 else
                 {
@@ -346,6 +346,7 @@ public partial class ProfilesView : ReactiveUserControl<ProfilesViewModel>
 
     public void SetCompactMode(bool isCompact)
     {
+        if (_isCompactMode == isCompact) return;
         _isCompactMode = isCompact;
         UpdateActiveServerListVisibility();
     }
@@ -395,7 +396,7 @@ public partial class ProfilesView : ReactiveUserControl<ProfilesViewModel>
         _isCardView = !_isCardView;
         UpdateActiveServerListVisibility();
 
-        if (Application.Current?.Resources.TryGetValue(_isCardView ? "aras_list" : "aras_grid", out var geom) == true &&
+        if (this.TryFindResource(_isCardView ? "aras_list" : "aras_grid", ActualThemeVariant, out var geom) == true &&
             geom is Avalonia.Media.StreamGeometry sg)
         {
             iconViewMode.Data = sg;
@@ -563,7 +564,7 @@ public partial class ProfilesView : ReactiveUserControl<ProfilesViewModel>
     {
         if (_isCardView)
         {
-            lstProfileCards.SelectAll();
+            (_isCompactMode ? lstCompactRows : lstProfileCards).SelectAll();
         }
         else
         {

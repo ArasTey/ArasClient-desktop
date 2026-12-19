@@ -86,6 +86,24 @@ namespace LiquidGlassAvaloniaUI
                 QueueCapture(topLevel, state);
         }
 
+        // An attached glass surface can become an opaque native surface without
+        // leaving its TopLevel. Stop tracking it immediately on that transition.
+        public static void ReleaseSubscriber(Control control)
+        {
+            var topLevel = TopLevel.GetTopLevel(control);
+            if (topLevel is null || !s_states.TryGetValue(topLevel, out var state))
+                return;
+            for (int i = state.Subscribers.Count - 1; i >= 0; --i)
+                if (!state.Subscribers[i].TryGetTarget(out var target) || ReferenceEquals(target, control))
+                    state.Subscribers.RemoveAt(i);
+            if (state.Subscribers.Count != 0) return;
+            DetachRendererSubscription(state);
+            DisposeAllSnapshots(state);
+            state.ScratchBitmap?.Dispose();
+            state.ScratchBitmap = null;
+            s_states.Remove(topLevel);
+        }
+
         public static void NotifySubscriberOnlyInvalidation(Control control)
         {
             TopLevel? topLevel = TopLevel.GetTopLevel(control);
@@ -208,9 +226,10 @@ namespace LiquidGlassAvaloniaUI
                 bool forcePublish = state.ForcePublishNextCapture;
                 state.ForcePublishNextCapture = false;
 
-                (SKImage? snapshotImage, ulong hash) = CreateSkImageWithHash(state.ScratchBitmap, isSameConfig && !forcePublish, state.SnapshotHash);
+                (SKImage? snapshotImage, ulong hash) = CreateSkImageWithHash(state.ScratchBitmap,
+                    isSameConfig && !forcePublish, state.SnapshotHash, isSameConfig && forcePublish ? currentSnapshot : null);
 
-                if (!forcePublish && isSameConfig && state.SnapshotHash == hash)
+                if (snapshotImage is null && isSameConfig && state.SnapshotHash == hash)
                 {
                     state.LastCaptureTicksUtc = nowTicks;
                     LiquidGlassDiagnostics.RecordCaptureSkippedByHash();
@@ -641,7 +660,7 @@ namespace LiquidGlassAvaloniaUI
             }
         }
 
-        private static (SKImage? image, ulong hash) CreateSkImageWithHash(Bitmap bitmap, bool isSameConfig, ulong previousHash)
+        private static (SKImage? image, ulong hash) CreateSkImageWithHash(Bitmap bitmap, bool isSameConfig, ulong previousHash, LiquidGlassBackdropSnapshot? exactCandidate)
         {
             PixelFormat format = bitmap.Format ?? throw new NotSupportedException("Bitmap pixel format is not readable.");
             AlphaFormat alpha = bitmap.AlphaFormat ?? throw new NotSupportedException("Bitmap alpha format is not readable.");
@@ -667,10 +686,10 @@ namespace LiquidGlassAvaloniaUI
                 return (CreateSkImageFromBitmap(bitmap, info), sampledHash);
             }
 
-            return CreateSkImageWithHashFromFullCopy(bitmap, info);
+            return CreateSkImageWithHashFromFullCopy(bitmap, info, previousHash, exactCandidate);
         }
 
-        private static (SKImage? image, ulong hash) CreateSkImageWithHashFromFullCopy(Bitmap bitmap, SKImageInfo info)
+        private static (SKImage? image, ulong hash) CreateSkImageWithHashFromFullCopy(Bitmap bitmap, SKImageInfo info, ulong previousHash, LiquidGlassBackdropSnapshot? exactCandidate)
         {
             int rowBytes = info.Width * info.BytesPerPixel;
             int length = rowBytes * info.Height;
@@ -688,11 +707,46 @@ namespace LiquidGlassAvaloniaUI
             try
             {
                 ulong hash = ComputeBackdropHash(bytes, rowBytes, info.Width, info.Height);
+                // A dirty rectangle can refer only to a subscriber's own repaint. We still capture
+                // the entire overlap and compare every byte before skipping a forced publication.
+                // Changes smaller than the sampled fingerprint still update the glass.
+                if (exactCandidate is not null && hash == previousHash &&
+                    MatchesSnapshotPixels(exactCandidate, bytes, info, rowBytes))
+                    return (null, hash);
                 return (SKImage.FromPixelCopy(info, bytes, rowBytes), hash);
             }
             finally
             {
                 ArrayPool<byte>.Shared.Return(bytes);
+            }
+        }
+
+        private static unsafe bool MatchesSnapshotPixels(
+            LiquidGlassBackdropSnapshot snapshot, byte[] pixels, SKImageInfo info, int rowBytes)
+        {
+            if (!snapshot.TryAddLease())
+                return false;
+
+            try
+            {
+                using SKPixmap? pixmap = snapshot.Image.PeekPixels();
+                if (pixmap is null || pixmap.Width != info.Width || pixmap.Height != info.Height ||
+                    pixmap.ColorType != info.ColorType || pixmap.AlphaType != info.AlphaType ||
+                    pixmap.RowBytes < rowBytes || pixmap.GetPixels() == IntPtr.Zero)
+                    return false;
+
+                byte* prior = (byte*)pixmap.GetPixels();
+                for (int y = 0; y < info.Height; y++)
+                {
+                    if (!pixels.AsSpan(y * rowBytes, rowBytes)
+                        .SequenceEqual(new ReadOnlySpan<byte>(prior + y * pixmap.RowBytes, rowBytes)))
+                        return false;
+                }
+                return true;
+            }
+            finally
+            {
+                snapshot.ReleaseLease();
             }
         }
 

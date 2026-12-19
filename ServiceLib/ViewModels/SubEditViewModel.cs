@@ -8,6 +8,12 @@ public partial class SubEditViewModel : MyReactiveObject, ICloseable
     public partial SubItem SelectedSource { get; set; }
 
     [Reactive]
+    public partial ESubItemType SubItemType { get; set; }
+
+    [Reactive]
+    public partial bool IsShowSubscription { get; set; }
+
+    [Reactive]
     public partial string CustomCoreType { get; set; }
 
     [Reactive]
@@ -46,9 +52,13 @@ public partial class SubEditViewModel : MyReactiveObject, ICloseable
         });
 
         SelectedSource = subItem.Id.IsNullOrEmpty() ? subItem : JsonUtils.DeepCopy(subItem);
+        SubItemType = subItem.Id.IsNullOrEmpty() ? ESubItemType.Subscription : subItem.SubItemType;
         CustomCoreType = SelectedSource.CustomCoreType?.ToString() ?? string.Empty;
         PrevProfile = SelectedSource.PrevProfile;
         NextProfile = SelectedSource.NextProfile;
+
+        this.WhenAnyValue(x => x.SubItemType)
+            .Subscribe(type => IsShowSubscription = type == ESubItemType.Subscription);
     }
 
     private async Task SaveSubAsync()
@@ -60,9 +70,20 @@ public partial class SubEditViewModel : MyReactiveObject, ICloseable
             return;
         }
 
-        var url = SelectedSource.Url;
-        if (url.IsNotEmpty())
+        if (SubItemType is not (ESubItemType.Group or ESubItemType.Subscription))
         {
+            NoticeManager.Instance.Enqueue(ResUI.OperationFailed);
+            return;
+        }
+
+        if (SubItemType == ESubItemType.Subscription)
+        {
+            var url = SelectedSource.Url;
+            if (url.IsNullOrEmpty())
+            {
+                NoticeManager.Instance.Enqueue(ResUI.InvalidUrlTip);
+                return;
+            }
             var uri = Utils.TryUri(url);
             if (uri == null)
             {
@@ -75,14 +96,38 @@ public partial class SubEditViewModel : MyReactiveObject, ICloseable
                 NoticeManager.Instance.Enqueue(ResUI.InsecureUrlProtocol);
                 //return;
             }
+
+            if (!HttpRequestHeadersHelper.TryParse(SelectedSource.RequestHeaders, out _))
+            {
+                NoticeManager.Instance.Enqueue(ResUI.SubRequestHeadersInvalid);
+                return;
+            }
+
+            SelectedSource.OverrideAddress = SelectedSource.OverrideAddress.IsNullOrEmpty() ? null : SelectedSource.OverrideAddress.Trim();
+            if (SelectedSource.OverridePort is int overridePort && overridePort is not (> 0 and <= 65535))
+            {
+                NoticeManager.Instance.Enqueue(ResUI.FillCorrectServerPort);
+                return;
+            }
         }
 
-        if (!HttpRequestHeadersHelper.TryParse(SelectedSource.RequestHeaders, out _))
+        // PattN: the previous and the next profile are found by their names, as the chain finds them when it runs: a name
+        // no profile has, as after a rename or a delete, or several have, is told rather than saved (N1, PattNG
+        // SubEditViewModel)
+        if (await CoreConfigContextBuilder.SubscriptionNamesProblemAsync(PrevProfile, NextProfile) is { } nameProblem)
         {
-            NoticeManager.Instance.Enqueue(ResUI.SubRequestHeadersInvalid);
+            NoticeManager.Instance.Enqueue(nameProblem);
+            return;
+        }
+        // PattN: the previous and the next profile chain every profile of the subscription; either can be Aether, not
+        // both, since one core runs and a chain can have one Aether profile
+        if (await AetherMembers.SubscriptionProblemAsync(PrevProfile, NextProfile) is { } aetherProblem)
+        {
+            NoticeManager.Instance.Enqueue(aetherProblem);
             return;
         }
 
+        SelectedSource.SubItemType = SubItemType;
         SelectedSource.CustomCoreType = Enum.TryParse<ECoreType>(CustomCoreType, out var coreType) ? coreType : null;
         SelectedSource.PrevProfile = PrevProfile;
         SelectedSource.NextProfile = NextProfile;
@@ -90,14 +135,6 @@ public partial class SubEditViewModel : MyReactiveObject, ICloseable
         if (await ConfigDbHandler.AddSubItem(SelectedSource) == 0)
         {
             NoticeManager.Instance.Enqueue(ResUI.OperationSuccess);
-            if (SelectedSource.Url.IsNotEmpty())
-            {
-                _ = Task.Run(async () =>
-                {
-                    await Task.Delay(250);
-                    StatusBarViewModel.Instance.SubscriptionsUpdateRequested.Publish(false);
-                });
-            }
             RequestClose?.Invoke(this, EventArgs.Empty);
         }
         else

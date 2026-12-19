@@ -6,6 +6,7 @@
     xmlns:dd="clr-namespace:ArasClient.Desktop.DesignData"
     xmlns:dialogHost="clr-namespace:DialogHostAvalonia;assembly=DialogHost.Avalonia"
     xmlns:lg="using:LiquidGlassAvaloniaUI"
+    xmlns:views="using:ArasClient.Desktop.Views"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:resx="clr-namespace:ServiceLib.Resx;assembly=ServiceLib"
     xmlns:vms="clr-namespace:ServiceLib.ViewModels;assembly=ServiceLib"
@@ -26,9 +27,12 @@
     ExtendClientAreaTitleBarHeightHint="-1"
     WindowStartupLocation="CenterScreen"
     mc:Ignorable="d">
+    <Window.Styles>
+        <StyleInclude Source="avares://ArasClient/Assets/MainPresentation.axaml" />
+    </Window.Styles>
     <dialogHost:DialogHost Background="Transparent" CloseOnClickAway="True" DisableOpeningAnimation="True">
         <Border CornerRadius="18" ClipToBounds="True" Background="Transparent">
-        <Grid>
+        <Grid x:Name="shellPresentation">
 
             <!-- Opaque Rounded Backdrop for Non-CrystalGlass Themes -->
             <Border
@@ -82,7 +86,6 @@
                 <!-- LEFT VERTICAL LIQUID GLASS COMMAND RAIL (Full-Width Home Tab in Compact Mode; Left 272px Rail in Wide Mode) -->
                 <ContentControl
                     x:Name="contentStatusBarView"
-                    Classes="ArasTabStage"
                     Width="272"
                     Margin="0,0,10,0"
                     DockPanel.Dock="Left" />
@@ -140,6 +143,7 @@
 
                                 <MenuItem Header="{x:Static resx:ResUI.menuSubscription}">
                                     <MenuItem x:Name="menuSubSetting" Header="{x:Static resx:ResUI.menuSubSetting}" />
+                                    <MenuItem x:Name="menuSubscriptionWorkflow" Header="{x:Static resx:ResUI.LvSubscriptionWorkflow}" />
                                     <Separator />
                                     <MenuItem x:Name="menuSubUpdate" Header="{x:Static resx:ResUI.menuSubUpdate}" />
                                     <MenuItem x:Name="menuSubUpdateViaProxy" Header="{x:Static resx:ResUI.menuSubUpdateViaProxy}" />
@@ -178,6 +182,7 @@
 
                                 <MenuItem x:Name="menuHelp" Header="{x:Static resx:ResUI.menuHelp}">
                                     <MenuItem x:Name="menuCheckUpdate" Header="{x:Static resx:ResUI.menuCheckUpdate}" />
+                                    <MenuItem x:Name="menuSupportPattn" Header="{x:Static resx:ResUI.menuDonate}" />
                                     <Separator />
                                 </MenuItem>
 
@@ -246,33 +251,24 @@
                     DockPanel.Dock="Left"
                     Orientation="Horizontal"
                     Spacing="10">
-                    <Border
-                        Width="34"
-                        Height="34"
-                        Background="{DynamicResource ArasCardBgBrush}"
+                    <Border Classes="brandTile"
                         BorderBrush="{DynamicResource ArasHairlineBrush}"
-                        BorderThickness="1"
-                        ClipToBounds="True"
-                        CornerRadius="10">
-                        <Image Margin="5" Source="/Assets/ArasClientLogo.png" Stretch="Uniform" />
+                        ClipToBounds="True">
+                        <Image Classes="brandMark" Source="/Assets/ArasClientLogo.png" Stretch="Uniform" />
                     </Border>
                     <StackPanel VerticalAlignment="Center" Spacing="0">
-                        <TextBlock
-                            FontSize="15.5"
-                            FontWeight="SemiBold"
+                        <TextBlock Classes="brandWord"
                             Foreground="{DynamicResource ArasTextPrimaryBrush}"
-                            LetterSpacing="-0.2"
                             Text="ArasClient" />
-                        <TextBlock
+                        <TextBlock Classes="brandVersion"
                             x:Name="txtBrandVersion"
-                            FontSize="11"
                             Foreground="{DynamicResource ArasTextSecondaryBrush}"
                             Text="v0.2 beta" />
                     </StackPanel>
                 </StackPanel>
 
                 <!-- Right Grouped Action Capsule (+, Refresh, More, Window controls) -->
-                <Border Classes="ArasActionCapsule" DockPanel.Dock="Right">
+                <Border Classes="ArasActionCapsule actionCapsule" DockPanel.Dock="Right">
                     <StackPanel
                         Margin="0"
                         VerticalAlignment="Center"
@@ -307,6 +303,7 @@
                                 <MenuFlyout Placement="BottomEdgeAlignedRight">
                                     <MenuItem x:Name="cMenuAddClipboard" Header="{x:Static resx:ResUI.menuAddServerViaClipboard}" />
                                     <MenuItem x:Name="cMenuSubSetting" Header="{x:Static resx:ResUI.menuSubSetting}" />
+                                    <MenuItem x:Name="cMenuSubscriptionWorkflow" Header="{x:Static resx:ResUI.LvSubscriptionWorkflow}" />
                                     <MenuItem x:Name="cMenuSubUpdate" Header="{x:Static resx:ResUI.menuSubUpdate}" />
                                     <MenuItem x:Name="cMenuSubUpdateProxy" Header="{x:Static resx:ResUI.menuSubUpdateViaProxy}" />
                                     <Separator />
@@ -316,6 +313,7 @@
                                     <MenuItem x:Name="cMenuDnsSetting" Header="{x:Static resx:ResUI.menuDNSSetting}" />
                                     <MenuItem x:Name="cMenuBackup" Header="{x:Static resx:ResUI.menuBackupAndRestore}" />
                                     <MenuItem x:Name="cMenuCheckUpdate" Header="{x:Static resx:ResUI.menuCheckUpdate}" />
+                                    <MenuItem x:Name="cMenuSupportPattn" Header="{x:Static resx:ResUI.menuDonate}" />
                                     <Separator />
                                     <MenuItem x:Name="cMenuReload" Header="{x:Static resx:ResUI.menuReload}" />
                                     <MenuItem x:Name="cMenuExit" Header="{x:Static resx:ResUI.menuExit}" />
@@ -346,11 +344,9 @@
             </DockPanel>
 
             <!-- LAYER 2B: COMPACT iOS 26 FLOATING BOTTOM STACK (Connect Glass Capsule + Floating Pill Tab Bar) -->
-            <StackPanel
+            <StackPanel Classes="navStack"
                 x:Name="pnlCompactBottomStack"
-                Margin="12,0,12,12"
-                VerticalAlignment="Bottom"
-                Spacing="8">
+                VerticalAlignment="Bottom">
                 <!-- UNIFIED FLOATING LIQUID GLASS CONNECT & STATUS CAPSULE (100% Synced with Home Orb) -->
                 <Grid
                     x:Name="brdCompactConnectBar"
@@ -406,13 +402,13 @@
                                             Width="15"
                                             Height="15"
                                             Data="{StaticResource aras_power}"
-                                            Foreground="White" />
+                                            Foreground="{DynamicResource ArasAccentFgBrush}" />
                                         <TextBlock
                                             x:Name="txtCompactConnectBtn"
                                             VerticalAlignment="Center"
                                             FontSize="13.5"
                                             FontWeight="SemiBold"
-                                            Foreground="White"
+                                            Foreground="{DynamicResource ArasAccentFgBrush}"
                                             Text="Connect" />
                                     </StackPanel>
                                 </Border>
@@ -424,86 +420,75 @@
                 <!-- FLOATING iOS 26 DETACHED PILL BOTTOM TAB BAR -->
                 <lg:LiquidGlassSurface
                     x:Name="brdCompactBottomNav"
-                    Classes="IosGlassTabBar"
+                    Classes="IosGlassTabBar lowerRail"
                     IsVisible="True">
-                    <Grid x:Name="navBarGrid" Margin="5,4" ColumnDefinitions="*,*,*,*">
-                        <Border
-                            x:Name="brdNavPill"
-                            Grid.ColumnSpan="4"
-                            HorizontalAlignment="Left"
-                            VerticalAlignment="Stretch"
-                            Background="{DynamicResource ArasNavActiveBgBrush}"
-                            BoxShadow="inset 0 1 0 0 #22FFFFFF"
-                            CornerRadius="22"
-                            IsHitTestVisible="False"
-                            RenderTransform="translateX(0px)" />
+                    <Grid Classes="navTrack" x:Name="navTrack" ColumnDefinitions="*,*,*,*">
+                        <Grid.Styles>
+                            <!-- The continuous ink owns the selected material; labels retain native hover and focus. -->
+                            <Style Selector="Button.ArasBottomNavItem.active /template/ Border#PART_NavPill, Button.ArasBottomNavItem.active:pointerover /template/ Border#PART_NavPill">
+                                <Setter Property="Background" Value="Transparent" />
+                                <Setter Property="BorderBrush" Value="Transparent" />
+                                <Setter Property="BoxShadow" Value="0 0 0 0 Transparent" />
+                            </Style>
+                        </Grid.Styles>
+                        <views:NavigationInk x:Name="navInk" Grid.ColumnSpan="4"
+                            Fill="{DynamicResource ArasNavActiveBgBrush}"
+                            IsHitTestVisible="False" Focusable="False" />
                         <Button
-                            x:Name="btnNavHome"
+                            x:Name="btnNavHome" AutomationProperties.Name="Home"
                             Grid.Column="0"
-                            Classes="ArasBottomNavItem"
-                            CornerRadius="22">
+                            Classes="ArasBottomNavItem tabItem">
                             <StackPanel HorizontalAlignment="Center" Spacing="2">
-                                <PathIcon
-                                    Width="17"
-                                    Height="17"
+                                <PathIcon Classes="tabSymbol"
                                     HorizontalAlignment="Center"
                                     Data="{StaticResource aras_home}" />
                                 <TextBlock
-                                    Classes="ArasNavText"
+                                    Classes="ArasNavText tabLabel"
                                     HorizontalAlignment="Center"
                                     Text="Home" />
                             </StackPanel>
                         </Button>
 
                         <Button
-                            x:Name="btnNavConfigs"
+                            x:Name="btnNavConfigs" AutomationProperties.Name="Configs"
                             Grid.Column="1"
-                            Classes="ArasBottomNavItem active"
-                            CornerRadius="22">
+                            Classes="ArasBottomNavItem active tabItem">
                             <StackPanel HorizontalAlignment="Center" Spacing="2">
-                                <PathIcon
-                                    Width="17"
-                                    Height="17"
+                                <PathIcon Classes="tabSymbol"
                                     HorizontalAlignment="Center"
                                     Data="{StaticResource aras_configs}" />
                                 <TextBlock
-                                    Classes="ArasNavText"
+                                    Classes="ArasNavText tabLabel"
                                     HorizontalAlignment="Center"
                                     Text="Configs" />
                             </StackPanel>
                         </Button>
 
                         <Button
-                            x:Name="btnNavLogs"
+                            x:Name="btnNavLogs" AutomationProperties.Name="Logs"
                             Grid.Column="2"
-                            Classes="ArasBottomNavItem"
-                            CornerRadius="22">
+                            Classes="ArasBottomNavItem tabItem">
                             <StackPanel HorizontalAlignment="Center" Spacing="2">
-                                <PathIcon
-                                    Width="17"
-                                    Height="17"
+                                <PathIcon Classes="tabSymbol"
                                     HorizontalAlignment="Center"
                                     Data="{StaticResource aras_logs}" />
                                 <TextBlock
-                                    Classes="ArasNavText"
+                                    Classes="ArasNavText tabLabel"
                                     HorizontalAlignment="Center"
                                     Text="Logs" />
                             </StackPanel>
                         </Button>
 
                         <Button
-                            x:Name="btnNavSettings"
+                            x:Name="btnNavSettings" AutomationProperties.Name="Settings"
                             Grid.Column="3"
-                            Classes="ArasBottomNavItem"
-                            CornerRadius="22">
+                            Classes="ArasBottomNavItem tabItem">
                             <StackPanel HorizontalAlignment="Center" Spacing="2">
-                                <PathIcon
-                                    Width="17"
-                                    Height="17"
+                                <PathIcon Classes="tabSymbol"
                                     HorizontalAlignment="Center"
                                     Data="{StaticResource aras_settings}" />
                                 <TextBlock
-                                    Classes="ArasNavText"
+                                    Classes="ArasNavText tabLabel"
                                     HorizontalAlignment="Center"
                                     Text="Settings" />
                             </StackPanel>

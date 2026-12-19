@@ -1,9 +1,7 @@
-using Avalonia.Animation;
-using Avalonia.Animation.Easings;
 using Avalonia.Controls.Notifications;
 using Avalonia.Controls.Primitives;
 using Avalonia.Layout;
-using Avalonia.Media.Transformation;
+using ArasClient.Desktop.Motion;
 using DialogHostAvalonia;
 using ArasClient.Desktop.Base;
 using ArasClient.Desktop.Common;
@@ -26,16 +24,31 @@ public partial class MainWindow : WindowBase<MainWindowViewModel>
     private bool _isCompactMode = true;
     private int _compactTab = 1; // 0 = Home, 1 = Configs (default like V2Box), 2 = Logs
     private bool _isCompactUpdatingSubs = false;
-    private bool _isSettingsOpen = false;
-    private Button[] _navButtons = Array.Empty<Button>();
-    private Transitions? _navPillTransitions;
-    private int _navPillIndex = -1;
+    private readonly PattnConnectionPresentation _connection = PattnConnectionPresentation.Instance;
+    private readonly IDisposable _connectionAttachment;
+    private MainWindowViewModel? _attachedConnectionViewModel;
+    private SubscriptionWorkflowView? _subscriptionWorkflowView;
+    private bool _subscriptionWorkflowOpen;
+    private bool _layoutReady, _settingsOpen, _navClosed;
+    private int _layoutTab = -1;
+    private EGirdOrientation _preferredOrientation;
+    private SingleReplaceableDisposable? _activeLayoutBindings;
+    private readonly SurfaceEntrance _homeEntrance, _profilesEntrance, _logsEntrance;
+    private readonly Button[] _navButtons;
 
     public MainWindow()
     {
         InitializeComponent();
-        InitializeCompactNav();
+        _navButtons = [btnNavHome, btnNavConfigs, btnNavLogs, btnNavSettings];
+        foreach (var button in _navButtons) button.KeyDown += CompactNavButton_KeyDown;
 
+        _homeEntrance = new(contentStatusBarView);
+        _profilesEntrance = new(tabProfiles);
+        _logsEntrance = new(tabDockPanel);
+        // Bounds are arranged by the real layout (font, localised labels, and DPI), not constants.
+        navTrack.LayoutUpdated += NavTrackLayoutUpdated;
+        Closed += NavigationClosed;
+        Activated += (_, _) => ArasThemeManager.RefreshInteractionMotion();
         _config = ConfigTextHandler.Config;
         _manager = new WindowNotificationManager(TopLevel.GetTopLevel(this)) { MaxItems = 3, Position = NotificationPosition.TopRight };
 
@@ -47,23 +60,28 @@ public partial class MainWindow : WindowBase<MainWindowViewModel>
         menuBackupAndRestore.Click += MenuBackupAndRestore_Click;
         menuClose.Click += MenuClose_Click;
         cMenuBackup.Click += MenuBackupAndRestore_Click;
+        menuSubscriptionWorkflow.Click += async (_, _) => await ShowSubscriptionWorkflowAsync();
+        cMenuSubscriptionWorkflow.Click += async (_, _) => await ShowSubscriptionWorkflowAsync();
+        menuSupportPattn.Click += async (_, _) => await ShowPattnSupportAsync();
+        cMenuSupportPattn.Click += async (_, _) => await ShowPattnSupportAsync();
         cMenuCheckUpdate.Click += MenuCheckUpdate_Click;
         cMenuExit.Click += MenuClose_Click;
 
         btnNavHome.Click += (_, _) => SetCompactTab(0);
         btnNavConfigs.Click += (_, _) => SetCompactTab(1);
         btnNavLogs.Click += (_, _) => SetCompactTab(2);
-        btnNavSettings.Click += (_, _) => ViewModel?.OptionSettingCmd?.Execute().Subscribe();
+        btnNavSettings.Click += (_, _) =>
+        {
+            if (!_settingsOpen) ViewModel?.OptionSettingCmd?.Execute().Subscribe();
+        };
         btnCompactConnect.Click += BtnCompactConnect_Click;
         cMenuPlusPaste.Click += (_, _) => AppEvents.AddServerViaClipboardRequested.Publish();
         cMenuPlusAddSub.Click += (_, _) => ViewModel?.SubSettingCmd?.Execute().Subscribe();
         cMenuPlusAddServer.Click += (_, _) => ViewModel?.AddVlessServerCmd?.Execute().Subscribe();
         cMenuPlusImportQr.Click += (_, _) => ViewModel?.AddServerViaImageCmd?.Execute().Subscribe();
-        CoreManager.CoreStateChanged += _ => Dispatcher.UIThread.Post(() =>
-        {
-            if (ViewModel?.StatusBarViewModel is not null)
-                UpdateCompactConnectVisual(ViewModel.StatusBarViewModel.SystemProxySelected);
-        });
+        _connection.SnapshotChanged += UpdateCompactConnectVisual;
+        _connectionAttachment = this.WhenAnyValue(w => w.ViewModel).Subscribe(AttachConnection);
+        UpdateCompactConnectVisual();
         btnCompactUpdateSubs.Click += BtnCompactUpdateSubs_Click;
         btnWinMinimize.Click += (_, _) => WindowState = WindowState.Minimized;
         btnWinClose.Click += (_, _) => Close();
@@ -72,6 +90,7 @@ public partial class MainWindow : WindowBase<MainWindowViewModel>
         SizeChanged += MainWindow_SizeChanged;
         OptionSettingWindow.SettingsOpenChanged += OnSettingsOpenChanged;
         ArasThemeManager.ThemeChanged += OnMainThemeChanged;
+        ApplyMaterialChrome();
         UpdateCrystalAmbient();
 
         conTheme.Content ??= new ThemeSettingView();
@@ -134,17 +153,7 @@ public partial class MainWindow : WindowBase<MainWindowViewModel>
 
             this.OneWayBind(ViewModel, vm => vm.StatusBarViewModel, v => v.contentStatusBarView.Content).DisposeWith(disposables);
 
-            this.WhenAnyValue(
-                    x => x.ViewModel!.StatusBarViewModel!.IsConnected,
-                    x => x.ViewModel!.StatusBarViewModel!.IsConnecting,
-                    x => x.ViewModel!.StatusBarViewModel!.ConnectionStatusText,
-                    x => x.ViewModel!.StatusBarViewModel!.SystemProxySelected,
-                    x => x.ViewModel!.StatusBarViewModel!.EnableTun)
-                .ObserveOn(RxSchedulers.MainThreadScheduler)
-                .Subscribe(_ => UpdateCompactConnectVisual(ViewModel?.StatusBarViewModel?.SystemProxySelected ?? 0))
-                .DisposeWith(disposables);
-
-            var layoutBindings = new SingleReplaceableDisposable().DisposeWith(disposables);
+            var layoutBindings = _activeLayoutBindings = new SingleReplaceableDisposable().DisposeWith(disposables);
             this.WhenAnyValue(v => v.ViewModel.MainGirdOrientation)
                 .ObserveOn(RxSchedulers.MainThreadScheduler)
                 .Subscribe(orientation =>
@@ -251,7 +260,8 @@ public partial class MainWindow : WindowBase<MainWindowViewModel>
             case EGlobalHotkey.SystemProxySet:
             case EGlobalHotkey.SystemProxyUnchanged:
             case EGlobalHotkey.SystemProxyPac:
-                AppEvents.SysProxyChangeRequested.Publish((ESysProxyType)((int)e - 1));
+                var mode = (ESysProxyType)((int)e - 1);
+                Dispatcher.UIThread.Post(async () => await _connection.SetProxyModeAsync(mode));
                 break;
         }
     }
@@ -273,6 +283,7 @@ public partial class MainWindow : WindowBase<MainWindowViewModel>
                 break;
 
             case WindowCloseReason.ApplicationShutdown or WindowCloseReason.OSShutdown:
+                await ArasThemeManager.FlushSelectionAsync();
                 await AppManager.Instance.AppExitAsync(false);
                 break;
         }
@@ -354,6 +365,40 @@ public partial class MainWindow : WindowBase<MainWindowViewModel>
         DialogHost.Show(_backupAndRestoreView);
     }
 
+    internal async Task ShowSubscriptionWorkflowAsync()
+    {
+        var model = ViewModel?.SubscriptionWorkflowViewModel;
+        if (model is null || _subscriptionWorkflowOpen) return;
+        _subscriptionWorkflowOpen = true;
+        try
+        {
+            _subscriptionWorkflowView ??= new SubscriptionWorkflowView();
+            _subscriptionWorkflowView.ViewModel = model;
+            await DialogHost.Show(_subscriptionWorkflowView);
+        }
+        catch (InvalidOperationException ex)
+        {
+            // An already-open DialogHost remains authoritative; do not queue another modal.
+            Logging.SaveLog("ShowSubscriptionWorkflow", ex);
+        }
+        finally
+        {
+            _subscriptionWorkflowOpen = false;
+        }
+    }
+
+    private async Task ShowPattnSupportAsync()
+    {
+        try
+        {
+            await new DonateWindow().ShowDialog(this);
+        }
+        catch (InvalidOperationException ex)
+        {
+            Logging.SaveLog("ShowPattnSupport", ex);
+        }
+    }
+
     private async void MenuClose_Click(object? sender, RoutedEventArgs e)
     {
         try
@@ -366,6 +411,7 @@ public partial class MainWindow : WindowBase<MainWindowViewModel>
             _blCloseByUser = true;
             StorageUI();
 
+            await ArasThemeManager.FlushSelectionAsync();
             await AppManager.Instance.AppExitAsync(true);
         }
         catch
@@ -438,28 +484,53 @@ public partial class MainWindow : WindowBase<MainWindowViewModel>
 
     private void MainWindow_SizeChanged(object? sender, SizeChangedEventArgs e)
     {
-        ApplyResponsiveMode(e.NewSize.Width);
+        if (_layoutReady && (e.NewSize.Width < 860) != _isCompactMode && _activeLayoutBindings is { } bindings)
+        {
+            // Reconfigure the pane arrangement only at the structural breakpoint, not during ordinary dragging.
+            UpdateLayout(_preferredOrientation, bindings, e.NewSize.Width);
+        }
+        else ApplyResponsiveMode(e.NewSize.Width);
     }
 
     private void SetCompactTab(int tabIndex)
     {
-        if (_compactTab == tabIndex) return;
+        if (_compactTab == tabIndex || !_isCompactMode || _settingsOpen) return;
+        var previous = _compactTab;
         _compactTab = tabIndex;
         ApplyResponsiveMode(Bounds.Width > 0 ? Bounds.Width : Width);
-        // Subtle silky iOS cross-fade when switching views
-        Control target = tabIndex == 0 ? contentStatusBarView : gridMain;
-        target.Opacity = 0.0;
-        Dispatcher.UIThread.Post(() => target.Opacity = 1.0, DispatcherPriority.Render);
+        // Outgoing pages stop taking input immediately. All three are retained in the tree.
+        var enter = tabIndex switch { 0 => _homeEntrance, 1 => _profilesEntrance, _ => _logsEntrance };
+        enter.Play(tabIndex > previous ? 10 : -10, false, ArasMotionTokens.Page);
     }
 
-    private void ApplyResponsiveMode(double width)
+    internal void ShowServerConfigurations()
     {
-        if (width <= 0)
-        {
-            width = Width > 0 ? Width : 430;
-        }
+        if (_isCompactMode) SetCompactTab(1);
+        else if (_preferredOrientation == EGirdOrientation.Tab) tabStripV.SelectedIndex = 0;
 
-        _isCompactMode = width < 860;
+        // A UserControl is not a keyboard target. Focus the actual filter in the
+        // visible profile workspace after its tab/split layout has been attached.
+        Dispatcher.UIThread.Post(() =>
+        {
+            if (_profilesView is { IsEffectivelyVisible: true } view)
+                view.FindControl<TextBox>("txtServerFilter")?.Focus();
+        }, DispatcherPriority.Input);
+    }
+
+    private void ApplyResponsiveMode(double width, bool force = false)
+    {
+        var compact = (width > 0 ? width : Width > 0 ? Width : 430) < 860;
+        bool geometryChanged = force || !_layoutReady || compact != _isCompactMode;
+        if (!geometryChanged && _layoutTab == _compactTab) return;
+        _layoutReady = true;
+        _layoutTab = _compactTab;
+        _isCompactMode = compact;
+        if (geometryChanged)
+        {
+            _homeEntrance.Rest();
+            _profilesEntrance.Rest();
+            _logsEntrance.Rest();
+        }
         _profilesView?.SetCompactMode(_isCompactMode);
         if (contentStatusBarView.Content is StatusBarView sbv)
         {
@@ -476,7 +547,7 @@ public partial class MainWindow : WindowBase<MainWindowViewModel>
             brdCompactBottomNav.IsVisible = true;
             brdDesktopTopBar.IsVisible = false;
 
-            UpdateCompactNavState();
+            SyncNavigation(geometryChanged);
 
             // Show docked LiquidGlass Connect Pill on Configs & Logs tabs (Home already has the Hero LiquidGlass Orb)
             brdCompactConnectBar.IsVisible = _compactTab != 0;
@@ -497,8 +568,11 @@ public partial class MainWindow : WindowBase<MainWindowViewModel>
                 gridMain.IsVisible = true;
 
                 // Single-pane full-width inside gridMain
-                gridMain.ColumnDefinitions = new ColumnDefinitions("*");
-                gridMain.RowDefinitions = new RowDefinitions("*");
+                if (gridMain.ColumnDefinitions.Count != 1 || gridMain.RowDefinitions.Count != 1)
+                {
+                    gridMain.ColumnDefinitions = new ColumnDefinitions("*");
+                    gridMain.RowDefinitions = new RowDefinitions("*");
+                }
                 Grid.SetColumn(tabProfiles, 0);
                 Grid.SetRow(tabProfiles, 0);
                 Grid.SetColumn(tabDockPanel, 0);
@@ -526,129 +600,104 @@ public partial class MainWindow : WindowBase<MainWindowViewModel>
 
             workspaceDock.IsVisible = true;
             gridMain.IsVisible = true;
-            tabProfiles.IsVisible = true;
+            tabProfiles.IsVisible = _preferredOrientation != EGirdOrientation.Tab;
             tabDockPanel.IsVisible = true;
-            gridSplitter.IsVisible = true;
-
-            gridMain.ColumnDefinitions = new ColumnDefinitions("68*,10,32*");
-            gridMain.RowDefinitions = new RowDefinitions("1*");
-            Grid.SetColumn(tabProfiles, 0);
-            Grid.SetColumn(gridSplitter, 1);
-            Grid.SetColumn(tabDockPanel, 2);
-            Grid.SetRow(tabProfiles, 0);
-            Grid.SetRow(gridSplitter, 0);
-            Grid.SetRow(tabDockPanel, 0);
+            // UpdateLayout owns the selected desktop orientation and saved splitter sizes.
+            gridSplitter.IsVisible = _preferredOrientation != EGirdOrientation.Tab;
         }
+    }
+
+    private Button SelectedNavigation => _settingsOpen ? btnNavSettings :
+        _compactTab switch { 0 => btnNavHome, 1 => btnNavConfigs, _ => btnNavLogs };
+
+    private void SyncNavigation(bool snap)
+    {
+        var selected = SelectedNavigation;
+        btnNavHome.Classes.Set("active", selected == btnNavHome);
+        btnNavConfigs.Classes.Set("active", selected == btnNavConfigs);
+        btnNavLogs.Classes.Set("active", selected == btnNavLogs);
+        btnNavSettings.Classes.Set("active", selected == btnNavSettings);
+        if (brdCompactBottomNav.IsVisible && selected.Bounds.Width > 0)
+            navInk.SetAnchor(selected.Bounds, snap);
+    }
+
+    private void NavTrackLayoutUpdated(object? sender, EventArgs e)
+    {
+        if (!_isCompactMode || _navClosed) return;
+        var bounds = SelectedNavigation.Bounds;
+        // Only reposition on a real geometry change; animation frames never invalidate layout.
+        if (bounds.Width > 0 && navInk.Anchor != bounds) navInk.SetAnchor(bounds, true);
     }
 
     private void OnSettingsOpenChanged(bool isOpen)
     {
-        _isSettingsOpen = isOpen;
-        Dispatcher.UIThread.Post(() =>
-        {
-            if (!_isCompactMode) return;
-            UpdateCompactNavState();
-        });
-    }
-
-    private void InitializeCompactNav()
-    {
-        _navButtons = new[] { btnNavHome, btnNavConfigs, btnNavLogs, btnNavSettings };
-        _navPillTransitions = new Transitions
-        {
-            new TransformOperationsTransition
-            {
-                Property = Visual.RenderTransformProperty,
-                Duration = TimeSpan.FromMilliseconds(420),
-                Easing = new CubicEaseOut()
-            }
-        };
-        brdNavPill.Transitions = _navPillTransitions;
-        navBarGrid.SizeChanged += (_, _) => PositionNavPill(CurrentCompactNavIndex(), false);
-        foreach (var btn in _navButtons)
-        {
-            btn.KeyDown += CompactNavButton_KeyDown;
-        }
-    }
-
-    private int CurrentCompactNavIndex() => _isSettingsOpen ? 3 : _compactTab;
-
-    private void UpdateCompactNavState()
-    {
-        btnNavSettings.Classes.Set("active", _isSettingsOpen);
-        btnNavHome.Classes.Set("active", !_isSettingsOpen && _compactTab == 0);
-        btnNavConfigs.Classes.Set("active", !_isSettingsOpen && _compactTab == 1);
-        btnNavLogs.Classes.Set("active", !_isSettingsOpen && _compactTab == 2);
-        PositionNavPill(CurrentCompactNavIndex(), true);
-    }
-
-    private void PositionNavPill(int index, bool animate)
-    {
-        if (navBarGrid is null || brdNavPill is null || _navPillTransitions is null) return;
-        var width = navBarGrid.Bounds.Width;
-        if (width <= 0) return;
-
-        const int columnCount = 4;
-        const double inset = 2.0;
-        var columnWidth = width / columnCount;
-        brdNavPill.Width = Math.Max(0, columnWidth - inset * 2);
-        var x = index * columnWidth + inset;
-
-        var shouldAnimate = animate && _navPillIndex >= 0 && _navPillIndex != index;
-        brdNavPill.Transitions = shouldAnimate ? _navPillTransitions : null;
-        brdNavPill.RenderTransform = TransformOperations.Parse(
-            FormattableString.Invariant($"translateX({x:0.##}px)"));
-        _navPillIndex = index;
+        // Window.Opened/Closed are UI-thread events. A queued stale open must not win over a close.
+        _settingsOpen = isOpen;
+        if (_isCompactMode) SyncNavigation(false);
     }
 
     private void CompactNavButton_KeyDown(object? sender, KeyEventArgs e)
     {
-        if (!_isCompactMode || _navButtons.Length == 0) return;
-        var current = sender is Button button ? Array.IndexOf(_navButtons, button) : -1;
+        if (!_isCompactMode || _settingsOpen || e.Handled || e.KeyModifiers != KeyModifiers.None ||
+            sender is not Button button) return;
+        var current = Array.IndexOf(_navButtons, button);
         if (current < 0) return;
-
-        int next;
-        switch (e.Key)
+        var sign = navTrack.FlowDirection == FlowDirection.RightToLeft ? -1 : 1;
+        var next = e.Key switch
         {
-            case Key.Left:
-                next = (current - 1 + _navButtons.Length) % _navButtons.Length;
-                break;
-            case Key.Right:
-                next = (current + 1) % _navButtons.Length;
-                break;
-            case Key.Home:
-                next = 0;
-                break;
-            case Key.End:
-                next = _navButtons.Length - 1;
-                break;
-            default:
-                return;
-        }
-
+            Key.Left => (current - sign + _navButtons.Length) % _navButtons.Length,
+            Key.Right => (current + sign + _navButtons.Length) % _navButtons.Length,
+            Key.Home => 0,
+            Key.End => _navButtons.Length - 1,
+            _ => -1
+        };
+        if (next < 0 || !_navButtons[next].Focus(NavigationMethod.Directional)) return;
         e.Handled = true;
-        _navButtons[next].Focus(NavigationMethod.Directional);
-        switch (next)
-        {
-            case 0:
-                SetCompactTab(0);
-                break;
-            case 1:
-                SetCompactTab(1);
-                break;
-            case 2:
-                SetCompactTab(2);
-                break;
-            case 3:
-                if (!_isSettingsOpen)
-                    ViewModel?.OptionSettingCmd?.Execute().Subscribe();
-                break;
-        }
+        if (next < 3) SetCompactTab(next);
+        // Settings is a modal command, not a page: moving focus with arrows or End must not open it.
+        // Native Enter/Space continue to activate the focused Button through its existing Click handler.
     }
 
-    private void OnMainThemeChanged(string _)
+    private void AttachConnection(MainWindowViewModel? vm)
     {
-        Dispatcher.UIThread.Post(UpdateCrystalAmbient);
+        if (ReferenceEquals(_attachedConnectionViewModel, vm)) return;
+        if (_attachedConnectionViewModel is { } old) _connection.Detach(old);
+        _attachedConnectionViewModel = vm;
+        if (vm is not null) _connection.Attach(vm);
+        UpdateCompactConnectVisual();
+    }
+
+    private void NavigationClosed(object? sender, EventArgs e)
+    {
+        _navClosed = true;
+        _activeLayoutBindings = null;
+        navTrack.LayoutUpdated -= NavTrackLayoutUpdated;
+        foreach (var button in _navButtons) button.KeyDown -= CompactNavButton_KeyDown;
+        OptionSettingWindow.SettingsOpenChanged -= OnSettingsOpenChanged;
+        ArasThemeManager.ThemeChanged -= OnMainThemeChanged;
+        _connection.SnapshotChanged -= UpdateCompactConnectVisual;
+        _connectionAttachment.Dispose();
+        AttachConnection(null);
+        _homeEntrance.Dispose(); _profilesEntrance.Dispose(); _logsEntrance.Dispose();
+    }
+
+    private void OnMainThemeChanged(string key)
+    {
+        if (_navClosed) return;
+        ApplyMaterialChrome();
+        UpdateCrystalAmbient();
+        UpdateCompactConnectVisual();
+    }
+
+    private void ApplyMaterialChrome()
+    {
+        var enabled = ArasThemeManager.IsMaterialActive;
+        shellPresentation.Classes.Set("m3Chrome", enabled);
+        MaterialActionLabels.Apply(btnCompactPaste, MaterialAction.Add, enabled);
+        MaterialActionLabels.Apply(btnCompactUpdateSubs, MaterialAction.Update, enabled);
+        MaterialActionLabels.Apply(btnCompactMenu, MaterialAction.More, enabled);
+        MaterialActionLabels.Apply(btnWinMinimize, MaterialAction.Minimize, enabled);
+        MaterialActionLabels.Apply(btnWinClose, MaterialAction.Close, enabled);
     }
 
     private void UpdateCrystalAmbient()
@@ -658,71 +707,71 @@ public partial class MainWindow : WindowBase<MainWindowViewModel>
         opaqueBackdrop.IsVisible = true;
     }
 
-    private void UpdateCompactConnectVisual(int proxyIndex)
+    private void UpdateCompactConnectVisual()
     {
-        var sbVm = ViewModel?.StatusBarViewModel;
-        var isConnecting = sbVm?.IsConnecting == true;
-        var isConnected = sbVm?.IsConnected == true;
+        if (_navClosed) return;
+        var state = _connection.Snapshot;
+        var isConnecting = state.IsBusy;
+        var isConnected = state.IsVerified;
 
+        btnCompactConnect.IsEnabled = _attachedConnectionViewModel is not null && state.CanToggle;
         lgCompactConnectPill.Classes.Set("connected", isConnected);
         btnCompactConnect.Classes.Set("connected", isConnected);
 
         var tv = Application.Current?.ActualThemeVariant;
         var fgBrush = Application.Current?.TryFindResource("ArasTextPrimaryBrush", tv, out var fgObj) == true && fgObj is Avalonia.Media.IBrush fb
             ? fb : Avalonia.Media.Brushes.White;
-        var emeraldBrush = Avalonia.Media.Brush.Parse("#22C55E");
-        var amberBrush = Avalonia.Media.Brush.Parse("#F59E0B");
-        var mutedBrush = Avalonia.Media.Brush.Parse("#64748B");
+        IBrush Tone(string key) =>
+            Application.Current?.TryFindResource(key, tv, out var value) == true && value is IBrush brush ? brush : fgBrush;
+        var emeraldBrush = Tone("ArasStatusConnectedBrush");
+        var amberBrush = Tone("ArasStatusConnectingBrush");
+        var mutedBrush = Tone("ArasStatusDisconnectedBrush");
 
-        txtCompactConnectBtn.Foreground = fgBrush;
-        icoCompactConnect.Foreground = isConnected ? emeraldBrush : (isConnecting ? amberBrush : fgBrush);
+        // The action label and glyph keep their DynamicResource foreground paired with the accent surface.
         dotCompactStatus.Fill = isConnecting ? amberBrush : (isConnected ? emeraldBrush : mutedBrush);
 
-        txtCompactConnectBtn.Text = isConnecting ? "Connecting..." : (isConnected ? "Disconnect" : "Connect");
-        txtCompactStatusLabel.Text = !string.IsNullOrWhiteSpace(sbVm?.ConnectionStatusText)
-            ? sbVm!.ConnectionStatusText
-            : (isConnected ? "Connected" : "Disconnected");
+        var statusText = PattnConnectionLabels.Status(state.StatusTextKey);
+        txtCompactConnectBtn.Text = isConnecting ? statusText : NavigationStrings.Get(state.IsRunning ? "disconnect" : "connect");
+        Avalonia.Automation.AutomationProperties.SetName(btnCompactConnect, state.Phase == PattnConnectionPhase.NoProfile
+            ? ResUI.PleaseAddAtLeastOneServer : txtCompactConnectBtn.Text ?? string.Empty);
+        txtCompactStatusLabel.Text = statusText;
+        Avalonia.Automation.AutomationProperties.SetHelpText(btnCompactConnect, statusText);
     }
 
     private async void BtnCompactConnect_Click(object? sender, RoutedEventArgs e)
     {
-        var sbVm = ViewModel?.StatusBarViewModel;
-        if (sbVm is null) return;
-
-        btnCompactConnect.IsEnabled = false;
-        try
+        if (_connection.Snapshot.Phase == PattnConnectionPhase.NoProfile)
         {
-            await sbVm.ToggleConnectionAsync();
+            ShowServerConfigurations();
+            return;
         }
-        finally
-        {
-            btnCompactConnect.IsEnabled = true;
-            UpdateCompactConnectVisual(sbVm.SystemProxySelected);
-        }
+        await _connection.ToggleAsync();
     }
 
     private async void BtnCompactUpdateSubs_Click(object? sender, RoutedEventArgs e)
+        => await UpdateSubscriptionsQuickAsync();
+
+    internal async Task UpdateSubscriptionsQuickAsync()
     {
-        if (_isCompactUpdatingSubs || ViewModel is null)
-        {
+        var model = ViewModel;
+        if (_isCompactUpdatingSubs || model is null || model.SubscriptionWorkflowViewModel.IsBusy)
             return;
-        }
+
         _isCompactUpdatingSubs = true;
         btnCompactUpdateSubs.IsEnabled = false;
         try
         {
-            var isConnected = ViewModel.StatusBarViewModel?.SystemProxySelected is (int)ESysProxyType.ForcedChange or (int)ESysProxyType.Pac;
-            var cmd = isConnected ? ViewModel.SubUpdateViaProxyCmd : ViewModel.SubUpdateCmd;
-            if (cmd is not null)
-            {
-                var tcs = new TaskCompletionSource<bool>();
-                cmd.Execute().Subscribe(_ => { }, ex => tcs.TrySetException(ex), () => tcs.TrySetResult(true));
-                await tcs.Task;
-            }
+            var state = _connection.Snapshot;
+            var useProxy = state.IsRunning && (state.ProxyMode is ESysProxyType.ForcedChange or ESysProxyType.Pac);
+            var cmd = useProxy ? model.SubUpdateViaProxyCmd : model.SubUpdateCmd;
+            var completion = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+            using var operation = cmd.Execute().Subscribe(_ => { }, ex => completion.TrySetException(ex),
+                () => completion.TrySetResult(true));
+            await completion.Task;
         }
-        catch
+        catch (Exception ex)
         {
-            // Handled by VM
+            Logging.SaveLog("UpdateSubscriptionsQuick", ex);
         }
         finally
         {
@@ -731,7 +780,6 @@ public partial class MainWindow : WindowBase<MainWindowViewModel>
         }
     }
 
-
     private void PopulateCompactThemeMenu()
     {
         cMenuThemes.Items.Clear();
@@ -739,12 +787,7 @@ public partial class MainWindow : WindowBase<MainWindowViewModel>
         {
             var mi = new MenuItem { Header = t.DisplayName };
             var key = t.Key;
-            mi.Click += (_, _) =>
-            {
-                _config.UiItem.CurrentTheme = key;
-                ArasThemeManager.ApplyTheme(key);
-                _ = ConfigTextHandler.SaveConfig();
-            };
+            mi.Click += async (_, _) => await ArasThemeManager.SelectAndSaveAsync(key);
             cMenuThemes.Items.Add(mi);
         }
     }
@@ -780,8 +823,11 @@ public partial class MainWindow : WindowBase<MainWindowViewModel>
         }
     }
 
-    private void UpdateLayout(EGirdOrientation orientation, SingleReplaceableDisposable disposable)
+    private void UpdateLayout(EGirdOrientation orientation, SingleReplaceableDisposable disposable, double? requestedWidth = null)
     {
+        var currentWidth = requestedWidth ?? (Bounds.Width > 0 ? Bounds.Width : Width);
+        _preferredOrientation = orientation;
+        if (currentWidth < 860) orientation = EGirdOrientation.Horizontal;
         var currentLayoutDisposables = new MultipleDisposable();
         disposable.Create(currentLayoutDisposables);
         gridMain.IsVisible = true;
@@ -953,7 +999,7 @@ public partial class MainWindow : WindowBase<MainWindowViewModel>
         }
 
         RestoreUI();
-        ApplyResponsiveMode(Bounds.Width > 0 ? Bounds.Width : Width);
+        ApplyResponsiveMode(currentWidth, force: true);
     }
 
     private void AddHelpMenuItem()

@@ -4,6 +4,20 @@ public class BaseFmt
 {
     private static string UrlEncodeSafe(string? value) => Utils.UrlEncode(value ?? string.Empty);
 
+    // PattN: JSON options such as echOutbound travel in share links on one line and are stored
+    // indented, as fm is; text that is not JSON is kept as it is
+    protected static string ToShareJson(string json)
+    {
+        var node = JsonUtils.ParseJson(json);
+        return node != null ? JsonUtils.Serialize(node, indented: false, nullValue: true) : json;
+    }
+
+    protected static string FromShareJson(string json)
+    {
+        var node = JsonUtils.ParseJson(json);
+        return node != null ? JsonUtils.Serialize(node, indented: true, nullValue: true) : json;
+    }
+
     protected static string GetIpv6(string address)
     {
         if (Utils.IsIpv6(address))
@@ -63,10 +77,27 @@ public class BaseFmt
             {
                 dicQuery.Add("alpn", Utils.UrlEncode(item.Alpn));
             }
+            if (item.CipherSuites.IsNotEmpty())
+            {
+                dicQuery.Add("cs", Utils.UrlEncode(item.CipherSuites));
+            }
+            // PattN: curvePreferences (cp), as the profile holds them, and enableSessionResumption (esr) when on
+            if (item.CurvePreferences.IsNotEmpty())
+            {
+                dicQuery.Add("cp", Utils.UrlEncode(item.CurvePreferences));
+            }
+            if (item.EnableSessionResumption)
+            {
+                dicQuery.Add("esr", "1");
+            }
         }
         if (item.EchConfigList.IsNotEmpty())
         {
             dicQuery.Add("ech", Utils.UrlEncode(item.EchConfigList));
+        }
+        if (item.EchOutbound.IsNotEmpty())
+        {
+            dicQuery.Add("echOutbound", Utils.UrlEncode(ToShareJson(item.EchOutbound)));
         }
         if (item.VerifyPeerCertByName.IsNotEmpty())
         {
@@ -83,6 +114,16 @@ public class BaseFmt
                 ? JsonUtils.Serialize(node, indented: false, nullValue: true)
                 : item.Finalmask;
             dicQuery.Add("fm", Utils.UrlEncode(finalmask));
+        }
+
+        if (item.DialMode.IsNotEmpty())
+        {
+            dicQuery.Add("dialMode", Utils.UrlEncode(item.DialMode));
+        }
+        // PattN: tcpUserTimeout (tut), only where the outbound connects over TCP (TcpUserTimeoutRule)
+        if (TcpUserTimeoutRule.ValueOf(item) is { } tcpUserTimeout)
+        {
+            dicQuery.Add("tut", tcpUserTimeout.ToString());
         }
 
         var network = item.GetNetwork();
@@ -180,6 +221,10 @@ public class BaseFmt
         {
             dicQuery.Add("alpn", Utils.UrlEncode(item.Alpn));
         }
+        if (item.DialMode.IsNotEmpty())
+        {
+            dicQuery.Add("dialMode", Utils.UrlEncode(item.DialMode));
+        }
 
         return 0;
     }
@@ -191,14 +236,21 @@ public class BaseFmt
         item.StreamSecurity = GetQueryValue(query, "security");
         item.Sni = GetQueryValue(query, "sni");
         item.Alpn = GetQueryDecoded(query, "alpn");
+        item.CipherSuites = GetQueryDecoded(query, "cs");
+        item.CurvePreferences = GetQueryDecoded(query, "cp");
+        item.EnableSessionResumption = GetQueryValue(query, "esr") == "1";
         item.Fingerprint = GetQueryDecoded(query, "fp");
         item.PublicKey = GetQueryDecoded(query, "pbk");
         item.ShortId = GetQueryDecoded(query, "sid");
         item.SpiderX = GetQueryDecoded(query, "spx");
         item.Mldsa65Verify = GetQueryDecoded(query, "pqv");
         item.EchConfigList = GetQueryDecoded(query, "ech");
+        var echOutboundDecoded = GetQueryDecoded(query, "echOutbound");
+        item.EchOutbound = echOutboundDecoded.IsNotEmpty() ? FromShareJson(echOutboundDecoded) : string.Empty;
         item.VerifyPeerCertByName = GetQueryDecoded(query, "vcn");
         item.CertSha = GetQueryDecoded(query, "pcs");
+        item.DialMode = GetQueryDecoded(query, "dialMode");
+        item.TcpUserTimeout = TcpUserTimeoutRule.Parse(GetQueryValue(query, "tut"));
 
         var finalmaskDecoded = GetQueryDecoded(query, "fm");
         if (finalmaskDecoded.IsNotEmpty())

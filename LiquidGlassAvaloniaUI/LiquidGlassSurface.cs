@@ -18,6 +18,18 @@ namespace LiquidGlassAvaloniaUI
     /// </summary>
     public class LiquidGlassSurface : ContentControl
     {
+        /// <summary>Use one solid rounded fill; do not acquire or sample a glass backdrop.</summary>
+        public static readonly StyledProperty<bool> IsTonalSurfaceProperty =
+            AvaloniaProperty.Register<LiquidGlassSurface, bool>(nameof(IsTonalSurface), false);
+
+        public bool IsTonalSurface
+        {
+            get => GetValue(IsTonalSurfaceProperty);
+            set => SetValue(IsTonalSurfaceProperty, value);
+        }
+
+        private Avalonia.Media.Immutable.ImmutableSolidColorBrush? _tonalFill;
+
         public static readonly StyledProperty<double> BackdropZoomProperty =
             AvaloniaProperty.Register<LiquidGlassSurface, double>(nameof(BackdropZoom), 1.0);
 
@@ -156,6 +168,7 @@ namespace LiquidGlassAvaloniaUI
 
             AffectsRender<LiquidGlassSurface>(
                 CornerRadiusProperty,
+                IsTonalSurfaceProperty,
                 BackdropZoomProperty,
                 BackdropOffsetProperty,
                 RefractionHeightProperty,
@@ -465,6 +478,19 @@ namespace LiquidGlassAvaloniaUI
 
         public override void Render(DrawingContext context)
         {
+            if (IsTonalSurface)
+            {
+                if (Bounds.Width > 0 && Bounds.Height > 0 && SurfaceColor.A != 0)
+                {
+                    if (_tonalFill is null || _tonalFill.Color != SurfaceColor)
+                        _tonalFill = new Avalonia.Media.Immutable.ImmutableSolidColorBrush(SurfaceColor);
+                    Rect bounds = new(Bounds.Size);
+                    using (context.PushClip(new RoundedRect(bounds, CornerRadius)))
+                        context.FillRectangle(_tonalFill, bounds);
+                }
+                return;
+            }
+
             if (LiquidGlassBackdropProvider.IsCapturing)
                 return;
 
@@ -559,13 +585,31 @@ namespace LiquidGlassAvaloniaUI
             base.OnApplyTemplate(e);
             InteractiveOverlay = e.NameScope.Find<LiquidGlassInteractiveOverlay>("PART_InteractiveOverlay");
             FrontOverlay = e.NameScope.Find<LiquidGlassFrontOverlay>("PART_FrontOverlay");
+            if (IsTonalSurface)
+                SetGlassPassesVisible(false);
+        }
+
+        private void SetGlassPassesVisible(bool visible)
+        {
+            if (InteractiveOverlay is not null) InteractiveOverlay.IsVisible = visible;
+            if (FrontOverlay is not null) FrontOverlay.IsVisible = visible;
         }
 
         protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
         {
             base.OnPropertyChanged(change);
 
-            if (IsSubscriberOnlyRenderProperty(change.Property))
+            if (change.Property == IsTonalSurfaceProperty)
+            {
+                SetGlassPassesVisible(!IsTonalSurface);
+                if (IsTonalSurface)
+                    LiquidGlassBackdropProvider.ReleaseSubscriber(this);
+                else
+                    _tonalFill = null;
+                UpdateAdaptiveLuminanceTimer();
+            }
+
+            if (!IsTonalSurface && IsSubscriberOnlyRenderProperty(change.Property))
                 LiquidGlassBackdropProvider.NotifySubscriberOnlyInvalidation(this);
 
             if (change.Property == CornerRadiusProperty)
@@ -662,7 +706,7 @@ namespace LiquidGlassAvaloniaUI
                 return;
             }
 
-            if (AdaptiveLuminanceEnabled)
+            if (!IsTonalSurface && AdaptiveLuminanceEnabled)
                 StartAdaptiveLuminanceTimer();
             else
                 StopAdaptiveLuminanceTimer();

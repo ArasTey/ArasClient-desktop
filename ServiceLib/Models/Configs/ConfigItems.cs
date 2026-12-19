@@ -19,6 +19,10 @@ public class CoreBasicItem
     public bool EnableFinalFragment { get; set; }
 
     public bool EnableCacheFile4Sbox { get; set; } = true;
+
+    // PattN: the loopback port every Aether core listens on (the three after it are the core's as well); read it
+    // through AetherPorts.ListenPortOf, which gives the default for a value that is no such port
+    public int? AetherListenPort { get; set; }
 }
 
 public class InItem
@@ -27,7 +31,8 @@ public class InItem
     public string Protocol { get; set; }
     public bool UdpEnabled { get; set; }
     public bool SniffingEnabled { get; set; } = true;
-    public List<string>? DestOverride { get; set; } = ["http", "tls"];
+    // PattN: quic sniffing is on by default
+    public List<string>? DestOverride { get; set; } = ["http", "tls", "quic"];
     public bool RouteOnly { get; set; }
     public bool AllowLANConn { get; set; }
     public bool NewPort4LAN { get; set; }
@@ -62,13 +67,17 @@ public class GrpcItem
 public class GUIItem
 {
     public bool AutoRun { get; set; }
-    public bool EnableStatistics { get; set; } = true;
-    public bool DisplayRealTimeSpeed { get; set; } = true;
+    public bool EnableStatistics { get; set; }
+    public bool DisplayRealTimeSpeed { get; set; }
     public bool KeepOlderDedupl { get; set; }
+
+    [Obsolete("Use RoutingBasicItem instead.")]
     public int AutoUpdateInterval { get; set; }
+
     public bool EnableHWA { get; set; } = false;
     public bool EnableLog { get; set; } = true;
     public string? RootCertProvider { get; set; }
+    public string? SubConvertUrl { get; set; }
 }
 
 public class MsgUIItem
@@ -89,7 +98,7 @@ public class UIItem
     public string CurrentFontFamily { get; set; }
     public int CurrentFontSize { get; set; }
     public bool EnableDragDropSort { get; set; }
-    public bool DoubleClick2Activate { get; set; } = true;
+    public bool DoubleClick2Activate { get; set; }
     public bool AutoHideStartup { get; set; }
     public bool Hide2TrayWhenClose { get; set; }
     public bool MacOSShowInDock { get; set; }
@@ -99,6 +108,7 @@ public class UIItem
     public int? FrozenColumnCount { get; set; }
 }
 
+[Obsolete("Use RoutingBasicItem instead.")]
 public class ConstItem
 {
     public string? SubConvertUrl { get; set; }
@@ -134,9 +144,11 @@ public class TunModeItem
     public bool StrictRoute { get; set; } = true;
     public string Stack { get; set; }
     public int Mtu { get; set; }
-    public bool EnableIPv6Address { get; set; }
+    // PattN: on by default; a saved config holds the value, so existing installs keep theirs
+    public bool EnableIPv6Address { get; set; } = true;
     public string IcmpRouting { get; set; }
-    public bool EnableLegacyProtect { get; set; } = true;
+    // PattN: default to Xray's native TUN inbound; sing-box legacy protect is opt-in
+    public bool EnableLegacyProtect { get; set; }
     public string? DnsMode { get; set; }
     public List<string>? RouteExcludeAddress { get; set; }
     public string IPv4Address { get; set; }
@@ -159,7 +171,10 @@ public class RoutingBasicItem
 {
     public string DomainStrategy { get; set; }
     public string DomainStrategy4Singbox { get; set; }
-    public string RoutingIndexId { get; set; }
+    public string? GeoSourceUrl { get; set; }
+    public string? SrsSourceUrl { get; set; }
+    public string? RouteRulesTemplateSourceUrl { get; set; }
+    public int AutoUpdateInterval { get; set; }
 }
 
 public class ColumnItem
@@ -278,4 +293,17 @@ public class HappyEyeballs4RayItem
     public bool? PrioritizeIPv6 { get; set; }
     public int? Interleave { get; set; }
     public int? MaxConcurrentTry { get; set; }
+}
+
+public class SubscriptionWorkflowItem
+{
+    public List<string>? SubIds { get; set; }
+
+    public bool UseProxy { get; set; }
+
+    public bool AutoTestAfterUpdateSubscription { get; set; } = true;
+
+    public bool AutoRemoveInvalidAfterTest { get; set; }
+
+    public bool AutoSortAfterTest { get; set; } = true;
 }

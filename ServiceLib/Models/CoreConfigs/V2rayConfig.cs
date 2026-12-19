@@ -2,6 +2,10 @@ namespace ServiceLib.Models.CoreConfigs;
 
 public class V2rayConfig
 {
+    // PattN: the command line of the Aether core the configuration runs on, first, so that an exported configuration
+    // names its core (PattNG dto/V2rayConfig.kt); Xray ignores the key, and a configuration without a core has none
+    public string? aetherCommand { get; set; }
+
     public Log4Ray log { get; set; }
     public JsonObject? dns { get; set; }
     public JsonNode? fakedns { get; set; }
@@ -26,7 +30,16 @@ public class Metrics4Ray
 
 public class Policy4Ray
 {
-    public SystemPolicy4Ray system { get; set; }
+    public Dictionary<string, LevelPolicy4Ray>? levels { get; set; }
+    public SystemPolicy4Ray? system { get; set; }
+}
+
+public class LevelPolicy4Ray
+{
+    public int? handshake { get; set; }
+    public int? connIdle { get; set; }
+    public int? uplinkOnly { get; set; }
+    public int? downlinkOnly { get; set; }
 }
 
 public class SystemPolicy4Ray
@@ -103,6 +116,7 @@ public class Sniffing4Ray
     public bool enabled { get; set; }
     public List<string>? destOverride { get; set; }
     public bool routeOnly { get; set; }
+    public bool? metadataOnly { get; set; }
 }
 
 public class Outbounds4Ray
@@ -214,8 +228,8 @@ public class DnsServer4Ray
     public int? port { get; set; }
     public List<string>? domains { get; set; }
     public bool? skipFallback { get; set; }
-    public List<string>? expectedIPs { get; set; }
     public bool? finalQuery { get; set; }
+    public List<string>? expectedIPs { get; set; }
     public string? tag { get; set; }
 }
 
@@ -230,7 +244,7 @@ public class Routing4Ray
 
 public class RulesItem4Ray
 {
-    public string? type { get; set; }
+    public string? type { get; set; } = "field";
 
     public string? port { get; set; }
     public string? network { get; set; }
@@ -334,6 +348,13 @@ public class TlsSettings4Ray
     public string? serverName { get; set; }
 
     public List<string>? alpn { get; set; }
+
+    public string? cipherSuites { get; set; }
+
+    // PattN: after cipherSuites, as in the editor and the share links
+    public List<string>? curvePreferences { get; set; }
+
+    public bool? enableSessionResumption { get; set; }
 
     public string? fingerprint { get; set; }
 
@@ -563,6 +584,11 @@ public class Sockopt4Ray
     public string? Interface { get; set; }
 
     public HappyEyeballs4Ray? happyEyeballs { get; set; }
+
+    public string? dialMode { get; set; }
+
+    // PattN: milliseconds, after dialMode (TcpUserTimeoutRule)
+    public int? tcpUserTimeout { get; set; }
 }
 
 public class HappyEyeballs4Ray

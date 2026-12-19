@@ -1,16 +1,21 @@
 using System.Text.RegularExpressions;
+using Avalonia.Automation;
+using Avalonia.VisualTree;
 using DialogHostAvalonia;
 using ArasClient.Desktop.Common;
+using ArasClient.Desktop.Motion;
 
 namespace ArasClient.Desktop.Views;
 
 public partial class StatusBarView : ReactiveUserControl<StatusBarViewModel>
 {
     private static Config _config;
-    private bool _isToggling;
-    private bool _isUpdatingSubs;
-    private int _pasteFeedbackVersion;
-    private DateTime? _connectedSinceUtc;
+    private readonly PattnConnectionPresentation _connection = PattnConnectionPresentation.Instance;
+    private long? _trafficEpoch;
+    private bool _attached;
+    private Window? _owner;
+    private readonly List<Visual> _visibilityAncestors = new();
+    private DateTimeOffset? _connectedSinceUtc;
     private readonly DispatcherTimer _sessionTimer;
     private readonly Action<string> _onThemeChanged;
 
@@ -21,9 +26,16 @@ public partial class StatusBarView : ReactiveUserControl<StatusBarViewModel>
         _config = ConfigTextHandler.Config;
 
         brdActiveNode.Tapped += TxtRunningServerDisplay_Tapped;
+        btnMaterialServer.Click += async (_, _) => await HandleServerCardAsync(openConfigsIfEmpty: true);
+        SizeChanged += (_, _) => txtConnectStatus.Classes.Set("narrow", Bounds.Width is > 0 and < 320);
         btnConnectOrb.Clicked += BtnConnectOrb_Click;
         menuQuickPasteConfig.Click += BtnQuickPasteConfig_Click;
         menuQuickUpdateSubs.Click += BtnQuickUpdateSubs_Click;
+        menuQuickSubscriptionWorkflow.Click += async (_, _) =>
+        {
+            if (TopLevel.GetTopLevel(this) is MainWindow main)
+                await main.ShowSubscriptionWorkflowAsync();
+        };
         menuQuickManageSubs.Click += (_, _) =>
         {
             if (TopLevel.GetTopLevel(this) is MainWindow mw)
@@ -34,7 +46,6 @@ public partial class StatusBarView : ReactiveUserControl<StatusBarViewModel>
         menuModeNothing.Click += async (_, _) => await ApplyProxyModeAsync(ESysProxyType.Unchanged);
         menuModePac.Click += async (_, _) => await ApplyProxyModeAsync(ESysProxyType.Pac);
         btnRoutingRow.Click += async (_, _) => await ShowRoutingFlyoutAsync();
-        CoreManager.CoreStateChanged += _ => Dispatcher.UIThread.Post(UpdateConnectOrbVisual);
 
         if (Utils.IsNonWindows())
         {
@@ -44,12 +55,31 @@ public partial class StatusBarView : ReactiveUserControl<StatusBarViewModel>
         _sessionTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
         _sessionTimer.Tick += (_, _) => UpdateSessionTimerText();
 
-        _onThemeChanged = _ => Dispatcher.UIThread.Post(UpdateConnectOrbVisual);
-        ArasThemeManager.ThemeChanged += _onThemeChanged;
+        _onThemeChanged = _ => RequestStatusRefresh();
+        AttachedToVisualTree += (_, _) =>
+        {
+            _attached = true;
+            _owner = TopLevel.GetTopLevel(this) as Window;
+            if (_owner != null) _owner.PropertyChanged += OwnerVisibilityChanged;
+            _visibilityAncestors.Add(this);
+            _visibilityAncestors.AddRange(this.GetVisualAncestors().Where(v => v != _owner));
+            foreach (var v in _visibilityAncestors) v.PropertyChanged += AncestorVisibilityChanged;
+            ArasThemeManager.ThemeChanged += _onThemeChanged;
+            _connection.SnapshotChanged += RequestStatusRefresh;
+            ArasMotionPreferences.Changed += RequestStatusRefresh;
+            UpdateConnectOrbVisual();
+        };
         DetachedFromVisualTree += (_, _) =>
         {
+            _attached = false;
+            if (_owner != null) _owner.PropertyChanged -= OwnerVisibilityChanged;
+            foreach (var v in _visibilityAncestors) v.PropertyChanged -= AncestorVisibilityChanged;
+            _visibilityAncestors.Clear();
+            _owner = null;
             _sessionTimer.Stop();
             ArasThemeManager.ThemeChanged -= _onThemeChanged;
+            _connection.SnapshotChanged -= RequestStatusRefresh;
+            ArasMotionPreferences.Changed -= RequestStatusRefresh;
         };
 
         this.WhenActivated(disposables =>
@@ -70,30 +100,13 @@ public partial class StatusBarView : ReactiveUserControl<StatusBarViewModel>
                 })
                 .DisposeWith(disposables);
             this.OneWayBind(ViewModel, vm => vm.RunningInfoDisplay, v => v.txtRunningInfoDisplay.Text, FormatRunningInfo).DisposeWith(disposables);
-            this.OneWayBind(ViewModel, vm => vm.DownloadSpeedDisplay, v => v.txtSpeedProxyDisplay.Text, s => string.IsNullOrWhiteSpace(s) ? "0 B/s" : s).DisposeWith(disposables);
-            this.OneWayBind(ViewModel, vm => vm.UploadSpeedDisplay, v => v.txtSpeedDirectDisplay.Text, s => string.IsNullOrWhiteSpace(s) ? "0 B/s" : s).DisposeWith(disposables);
-            this.OneWayBind(ViewModel, vm => vm.DownloadTotalDisplay, v => v.txtDownloadLabel.Text, s => string.IsNullOrWhiteSpace(s) ? "Download" : s).DisposeWith(disposables);
-            this.OneWayBind(ViewModel, vm => vm.UploadTotalDisplay, v => v.txtUploadLabel.Text, s => string.IsNullOrWhiteSpace(s) ? "Upload" : s).DisposeWith(disposables);
+            SetTraffic(0, 0, 0, 0);
+            AppEvents.DispatcherStatisticsRequested.AsObservable()
+                .ObserveOn(RxSchedulers.MainThreadScheduler)
+                .Subscribe(UpdateTraffic)
+                .DisposeWith(disposables);
             this.Bind(ViewModel, vm => vm.EnableTun, v => v.togEnableTun.IsChecked).DisposeWith(disposables);
             this.Bind(ViewModel, vm => vm.SelectedRouting, v => v.cmbRoutings2.SelectedItem).DisposeWith(disposables);
-
-            this.WhenAnyValue(x => x.ViewModel!.DownloadSpeedBytes)
-                .ObserveOn(RxSchedulers.MainThreadScheduler)
-                .Subscribe(b => sparkProxy.PushSpeed(b))
-                .DisposeWith(disposables);
-
-            this.WhenAnyValue(x => x.ViewModel!.UploadSpeedBytes)
-                .ObserveOn(RxSchedulers.MainThreadScheduler)
-                .Subscribe(b => sparkDirect.PushSpeed(b))
-                .DisposeWith(disposables);
-
-            this.WhenAnyValue(
-                    x => x.ViewModel!.IsConnected,
-                    x => x.ViewModel!.IsConnecting,
-                    x => x.ViewModel!.ConnectionStatusText)
-                .ObserveOn(RxSchedulers.MainThreadScheduler)
-                .Subscribe(_ => UpdateConnectOrbVisual())
-                .DisposeWith(disposables);
 
             this.WhenAnyValue(x => x.ViewModel!.SelectedRouting)
                 .ObserveOn(RxSchedulers.MainThreadScheduler)
@@ -104,13 +117,7 @@ public partial class StatusBarView : ReactiveUserControl<StatusBarViewModel>
                 })
                 .DisposeWith(disposables);
 
-            this.WhenAnyValue(
-                    x => x.ViewModel!.SystemProxySelected,
-                    x => x.ViewModel!.BlSystemProxySet,
-                    x => x.ViewModel!.BlSystemProxyPac,
-                    x => x.ViewModel!.BlSystemProxyClear)
-                .Subscribe(_ => Dispatcher.UIThread.Post(UpdateConnectOrbVisual))
-                .DisposeWith(disposables);
+
 
             ViewModel.SetClipboardDataInteraction.RegisterHandler(async interaction =>
             {
@@ -189,7 +196,12 @@ public partial class StatusBarView : ReactiveUserControl<StatusBarViewModel>
                     Header = isSelected ? $"✓  {item.Remarks}" : $"    {item.Remarks}"
                 };
                 var captured = item;
-                mi.Click += async (_, _) => await ApplyRoutingSelectionAsync(vm, captured);
+                mi.Click += (_, _) =>
+                {
+                    // PattN's reactive selection writes and reloads. Do not issue a second reload.
+                    if (vm.SelectedRouting?.Id != captured.Id)
+                        vm.SelectedRouting = captured;
+                };
                 mf.Items.Add(mi);
             }
         }
@@ -208,30 +220,6 @@ public partial class StatusBarView : ReactiveUserControl<StatusBarViewModel>
         mf.ShowAt(btnRoutingRow);
     }
 
-    private async Task ApplyRoutingSelectionAsync(StatusBarViewModel vm, RoutingItem selected)
-    {
-        try
-        {
-            var dbItem = await ConfigDbQuery.GetRoutingItem(selected.Id) ?? selected;
-            var res = await ConfigDbHandler.SetDefaultRouting(dbItem);
-            if (res == 0)
-            {
-                await vm.RefreshRoutingsMenu();
-                txtRoutingDisplay.Text = string.IsNullOrWhiteSpace(dbItem.Remarks) ? "Smart Bypass" : dbItem.Remarks.Trim();
-                NoticeManager.Instance.SendMessageEx($"{ResUI.TipChangeRouting}: {dbItem.Remarks}");
-                vm.ReloadRequested.Publish();
-                if (TopLevel.GetTopLevel(this) is MainWindow mw)
-                {
-                    mw.ViewModel?.ReloadCmd?.Execute().Subscribe();
-                }
-            }
-        }
-        catch (Exception ex)
-        {
-            Logging.SaveLog("ApplyRoutingSelection", ex);
-        }
-    }
-
     private static string FormatServerName(string? raw)
     {
         if (string.IsNullOrWhiteSpace(raw) || raw.Contains("Invalid configuration", StringComparison.OrdinalIgnoreCase))
@@ -239,19 +227,44 @@ public partial class StatusBarView : ReactiveUserControl<StatusBarViewModel>
         return raw.Replace("📊", "").Trim();
     }
 
-    private static double ParseSpeedBytes(string? raw)
+    private void UpdateTraffic(ServerSpeedItem update)
     {
-        if (string.IsNullOrWhiteSpace(raw)) return 0;
-        var m = Regex.Match(raw, @"([\d.]+)\s*([KMG]?B)", RegexOptions.IgnoreCase);
-        if (!m.Success || !double.TryParse(m.Groups[1].Value, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var val))
-            return 0;
-        return m.Groups[2].Value.ToUpperInvariant() switch
-        {
-            "GB" => val * 1024 * 1024 * 1024,
-            "MB" => val * 1024 * 1024,
-            "KB" => val * 1024,
-            _ => val
-        };
+        var state = _connection.Snapshot;
+        if (!state.IsRunning || string.IsNullOrEmpty(state.ProfileId) || update.IndexId != state.ProfileId)
+            return;
+
+        // The PattN event carries integer decimal kilobytes per second, not raw bytes.
+        // Use that original typed signal; do not parse localized labels or invent precision.
+        SetTraffic(ToObservedBytes(update.ProxyDown, update.DirectDown),
+            ToObservedBytes(update.ProxyUp, update.DirectUp),
+            Math.Max(0, update.TodayDown), Math.Max(0, update.TodayUp));
+    }
+
+    private static long ToObservedBytes(long proxy, long direct)
+    {
+        const long limit = long.MaxValue / 1000;
+        var sum = Math.Clamp(proxy, 0, limit) + Math.Clamp(direct, 0, limit);
+        return Math.Min(sum, limit) * 1000;
+    }
+
+    private void SetTraffic(long download, long upload, long totalDownKb, long totalUpKb)
+    {
+        txtSpeedProxyDisplay.Text = FormatSpeed(download);
+        txtSpeedDirectDisplay.Text = FormatSpeed(upload);
+        txtDownloadLabel.Text = totalDownKb > 0 ? $"Download · {Utils.HumanFy(totalDownKb)}" : "Download";
+        txtUploadLabel.Text = totalUpKb > 0 ? $"Upload · {Utils.HumanFy(totalUpKb)}" : "Upload";
+        sparkProxy.PushSpeed(download);
+        sparkDirect.PushSpeed(upload);
+    }
+
+    private static string FormatSpeed(long bytes)
+    {
+        if (bytes < 1024) return $"{bytes} B/s";
+        var kb = bytes / 1024.0;
+        if (kb < 1024) return $"{kb:F1} KB/s";
+        var mb = kb / 1024;
+        if (mb < 1024) return $"{mb:F2} MB/s";
+        return $"{mb / 1024:F2} GB/s";
     }
 
     private void UpdateSessionTimerText()
@@ -261,149 +274,68 @@ public partial class StatusBarView : ReactiveUserControl<StatusBarViewModel>
             brdSessionTimer.IsVisible = false;
             return;
         }
-        var elapsed = DateTime.UtcNow - _connectedSinceUtc.Value;
+        var elapsed = DateTimeOffset.UtcNow - _connectedSinceUtc.Value;
         if (elapsed < TimeSpan.Zero) elapsed = TimeSpan.Zero;
         txtSessionTimer.Text = $"{(int)elapsed.TotalHours:D2}:{elapsed.Minutes:D2}:{elapsed.Seconds:D2}";
         brdSessionTimer.IsVisible = true;
     }
 
-    private async void BtnQuickPasteConfig_Click(object? sender, RoutedEventArgs e)
+    private void RequestStatusRefresh()
     {
-        AppEvents.AddServerViaClipboardRequested.Publish();
-        var version = ++_pasteFeedbackVersion;
-        txtSubscriptionSubtitle.Text = "Imported from clipboard";
-        await Task.Delay(1400);
-        if (_pasteFeedbackVersion == version)
+        Dispatcher.UIThread.Post(() =>
         {
-            txtSubscriptionSubtitle.Text = "Update subs · Paste config";
-        }
+            if (!_attached) return;
+            UpdateConnectOrbVisual();
+            UpdatePortsSummary(ViewModel?.InboundDisplay, ViewModel?.InboundLanDisplay);
+        });
+    }
+
+    private void AncestorVisibilityChanged(object? sender, AvaloniaPropertyChangedEventArgs change)
+    {
+        if (change.Property == Visual.IsVisibleProperty) RequestStatusRefresh();
+    }
+
+    private void OwnerVisibilityChanged(object? sender, AvaloniaPropertyChangedEventArgs change)
+    {
+        if (change.Property == BoundsProperty)
+            SetMaterialHomeDensity();
+        if (change.Property == IsVisibleProperty || change.Property == Window.WindowStateProperty)
+            UpdateConnectOrbVisual();
+    }
+
+    private void BtnQuickPasteConfig_Click(object? sender, RoutedEventArgs e)
+    {
+        // This requests an import; only the real importer can report success.
+        AppEvents.AddServerViaClipboardRequested.Publish();
     }
 
     private async void BtnQuickUpdateSubs_Click(object? sender, RoutedEventArgs e)
     {
-        if (_isUpdatingSubs) return;
-        var vm = ViewModel ?? DataContext as StatusBarViewModel ?? StatusBarViewModel.Instance;
-        if (vm is null) return;
-
+        if (TopLevel.GetTopLevel(this) is not MainWindow main) return;
+        txtSubscriptionSubtitle.Text = "Updating subscriptions...";
         try
         {
-            _isUpdatingSubs = true;
-            txtSubscriptionSubtitle.Text = "Updating subscriptions...";
-            var useProxy = _config.SystemProxyItem.SysProxyType is ESysProxyType.ForcedChange or ESysProxyType.Pac;
-            var cmd = useProxy ? vm.SubUpdateViaProxyCmd : vm.SubUpdateCmd;
-
-            var tcs = new TaskCompletionSource<bool>();
-            using var sub = cmd.Execute(RxVoid.Default).Subscribe(
-                _ => { },
-                ex => tcs.TrySetException(ex),
-                () => tcs.TrySetResult(true));
-            await tcs.Task;
-        }
-        catch (Exception ex)
-        {
-            Logging.SaveLog("QuickUpdateSubs", ex);
+            await main.UpdateSubscriptionsQuickAsync();
         }
         finally
         {
             txtSubscriptionSubtitle.Text = "Update subs · Paste config";
-            _isUpdatingSubs = false;
         }
     }
 
     private async void BtnConnectOrb_Click(object? sender, EventArgs e)
     {
-        if (_isToggling) return;
-        var vm = ViewModel ?? DataContext as StatusBarViewModel ?? StatusBarViewModel.Instance;
-        if (vm is null) return;
-
-        try
+        if (_connection.Snapshot.Phase == PattnConnectionPhase.NoProfile &&
+            TopLevel.GetTopLevel(this) is MainWindow main)
         {
-            _isToggling = true;
-            btnConnectOrb.IsEnabled = false;
-            await vm.ToggleConnectionAsync();
+            main.ShowServerConfigurations();
+            return;
         }
-        finally
-        {
-            btnConnectOrb.IsEnabled = true;
-            _isToggling = false;
-            UpdateConnectOrbVisual();
-        }
+        await _connection.ToggleAsync();
     }
 
-    private async Task ApplyProxyModeAsync(ESysProxyType mode)
-    {
-        if (_isToggling) return;
-        var vm = ViewModel ?? DataContext as StatusBarViewModel ?? StatusBarViewModel.Instance;
-        if (vm is null) return;
-
-        try
-        {
-            _isToggling = true;
-            btnConnectOrb.IsEnabled = false;
-            var connecting = mode is ESysProxyType.ForcedChange or ESysProxyType.Pac;
-            if (connecting)
-            {
-                var hasServer = !string.IsNullOrWhiteSpace(_config?.IndexId)
-                    && !string.IsNullOrWhiteSpace(vm.RunningServerDisplay)
-                    && !vm.RunningServerDisplay.Contains("Invalid configuration", StringComparison.OrdinalIgnoreCase);
-                if (!hasServer)
-                {
-                    NoticeManager.Instance.Enqueue("Please select a valid server in Configs first");
-                    UpdateConnectOrbVisual();
-                    return;
-                }
-                btnConnectOrb.IsConnecting = true;
-                txtConnectStatus.Text = "Connecting...";
-                SetStatusDot("ArasStatusConnectingBrush");
-                if (!CoreManager.Instance.IsCoreRunning && TopLevel.GetTopLevel(this) is MainWindow mw)
-                {
-                    mw.ViewModel?.ReloadCmd?.Execute().Subscribe();
-                    for (int w = 0; w < 10 && !CoreManager.Instance.IsCoreRunning; w++)
-                    {
-                        await Task.Delay(150);
-                    }
-                }
-                if (!CoreManager.Instance.IsCoreRunning)
-                {
-                    NoticeManager.Instance.Enqueue("Core failed to start — check server config or logs");
-                    btnConnectOrb.IsConnecting = false;
-                    UpdateConnectOrbVisual();
-                    return;
-                }
-            }
-            var startedAt = DateTime.UtcNow;
-            var cmd = mode switch
-            {
-                ESysProxyType.ForcedChange => vm.SystemProxySetCmd,
-                ESysProxyType.Pac => vm.SystemProxyPacCmd,
-                ESysProxyType.Unchanged => vm.SystemProxyNothingCmd,
-                _ => vm.SystemProxyClearCmd
-            };
-            var tcs = new TaskCompletionSource<bool>();
-            using var sub = cmd.Execute(RxVoid.Default).Subscribe(
-                _ => { },
-                ex => tcs.TrySetException(ex),
-                () => tcs.TrySetResult(true));
-            await tcs.Task;
-            if (connecting)
-            {
-                var elapsed = (DateTime.UtcNow - startedAt).TotalMilliseconds;
-                if (elapsed < 850) await Task.Delay((int)(850 - elapsed));
-            }
-            btnConnectOrb.IsConnecting = false;
-            UpdateConnectOrbVisual();
-        }
-        catch (Exception ex)
-        {
-            Logging.SaveLog("ConnectOrb_Toggle", ex);
-        }
-        finally
-        {
-            btnConnectOrb.IsConnecting = false;
-            btnConnectOrb.IsEnabled = true;
-            _isToggling = false;
-        }
-    }
+    private Task ApplyProxyModeAsync(ESysProxyType mode)
+        => _connection.SetProxyModeAsync(mode);
 
     private void SetStatusDot(string resourceKey)
     {
@@ -425,6 +357,9 @@ public partial class StatusBarView : ReactiveUserControl<StatusBarViewModel>
 
     private static string FormatRunningInfo(string? raw)
     {
+        if (ArasThemeManager.IsMaterialActive &&
+            string.IsNullOrWhiteSpace(PattnConnectionPresentation.Instance.Snapshot.SelectedProfileId))
+            return MaterialHomeText("openConfigs");
         if (string.IsNullOrWhiteSpace(raw)) return "Tap to test latency";
         var s = raw.Trim()
             .Replace("The delay:", "", StringComparison.OrdinalIgnoreCase)
@@ -453,11 +388,11 @@ public partial class StatusBarView : ReactiveUserControl<StatusBarViewModel>
         }
         txtPortsSummary.Text = $"Local: {localPort}  ·  LAN: {lanPart}";
         icoLanStatus.Opacity = lanOff ? 0.32 : 1.0;
-        if (!lanOff && Application.Current?.Resources.TryGetValue("ArasStatusConnectedBrush", out var cb) == true && cb is Avalonia.Media.IBrush cBrush)
+        if (!lanOff && Application.Current?.TryFindResource("ArasStatusConnectedBrush", Application.Current.ActualThemeVariant, out var cb) == true && cb is Avalonia.Media.IBrush cBrush)
         {
             icoLanStatus.Foreground = cBrush;
         }
-        else if (Application.Current?.Resources.TryGetValue("ArasTextSecondaryBrush", out var sb) == true && sb is Avalonia.Media.IBrush sBrush)
+        else if (Application.Current?.TryFindResource("ArasTextSecondaryBrush", Application.Current.ActualThemeVariant, out var sb) == true && sb is Avalonia.Media.IBrush sBrush)
         {
             icoLanStatus.Foreground = sBrush;
         }
@@ -467,10 +402,41 @@ public partial class StatusBarView : ReactiveUserControl<StatusBarViewModel>
     private void UpdateConnectOrbVisual()
     {
         var vm = ViewModel ?? DataContext as StatusBarViewModel ?? StatusBarViewModel.Instance;
-        var current = _config.SystemProxyItem.SysProxyType;
-        var isConnecting = vm?.IsConnecting == true;
-        var isConnected = vm?.IsConnected == true;
+        var state = _connection.Snapshot;
+        var current = state.ProxyMode;
+        var isConnecting = state.Phase is PattnConnectionPhase.Initializing or PattnConnectionPhase.Starting
+            or PattnConnectionPhase.Connecting or PattnConnectionPhase.Restarting or PattnConnectionPhase.Disconnecting;
+        var isConnected = state.IsVerified;
+        var failed = state.Phase is PattnConnectionPhase.Failed or PattnConnectionPhase.DependencyUnavailable;
+        var hasProfile = !string.IsNullOrWhiteSpace(state.SelectedProfileId);
+        var material = ArasThemeManager.IsMaterialActive;
+        homeDashboard.Classes.Set("m3Home", material);
+        SetMaterialHomeDensity();
+        MaterialActionLabels.Apply(togEnableTun, MaterialAction.Tun, material);
+        heroSurface.Classes.Set("tonalMotion", material && ArasMotionPreferences.CanAnimate(this));
+        heroSurface.Classes.Set("connecting", material && isConnecting);
+        heroSurface.Classes.Set("connected", material && isConnected && !isConnecting);
+        heroSurface.Classes.Set("failed", material && failed);
+        btnConnectOrb.MaterialError = material && failed;
+        // The slot is only reserved in Material. Legacy horizontal rows keep their original
+        // collapsed-child spacing when there is no live session.
+        timerSlot.Height = material ? 21 : double.NaN;
+        timerSlot.IsVisible = material || state.RunningSinceUtc is not null;
+        materialServerGlobe.IsVisible = btnMaterialServer.IsVisible = material;
+        // Re-evaluate the empty-state hint even when a theme or server changes
+        // without emitting a new latency reading.
+        txtRunningInfoDisplay.Text = FormatRunningInfo(vm?.RunningInfoDisplay);
+        ToolTip.SetTip(brdActiveNode, material && !hasProfile
+            ? MaterialHomeText("select") : "Tap to test server latency");
+        if (material)
+            AutomationProperties.SetName(btnMaterialServer,
+                !hasProfile ? MaterialHomeText("select") :
+                MaterialHomeText("latency") + ": " + txtRunningServerDisplay.Text);
 
+        btnProxyModeMore.IsEnabled = !state.IsBusy;
+        btnRoutingRow.IsEnabled = !state.IsBusy;
+        togEnableTun.IsEnabled = !state.IsBusy;
+        btnConnectOrb.IsEnabled = vm is not null && state.CanToggle;
         btnConnectOrb.IsConnecting = isConnecting;
         btnConnectOrb.IsConnected = isConnected;
         orbPulseRing.Classes.Set("connected", isConnected);
@@ -482,22 +448,36 @@ public partial class StatusBarView : ReactiveUserControl<StatusBarViewModel>
             ? "ArasStatusConnectingBrush"
             : (isConnected ? "ArasStatusConnectedBrush" : "ArasStatusDisconnectedBrush"));
 
-        if (isConnected)
+        long? trafficEpoch = state.IsRunning ? state.CoreEpoch : null;
+        if (_trafficEpoch != trafficEpoch)
         {
-            _connectedSinceUtc ??= DateTime.UtcNow;
+            _trafficEpoch = trafficEpoch;
+            sparkProxy.ResetHistory();
+            sparkDirect.ResetHistory();
+            SetTraffic(0, 0, 0, 0);
+        }
+
+        _connectedSinceUtc = state.RunningSinceUtc;
+        var drawTimer = _connectedSinceUtc is not null && _attached && IsEffectivelyVisible &&
+            _owner is { IsVisible: true, WindowState: not WindowState.Minimized };
+        if (drawTimer)
+        {
             if (!_sessionTimer.IsEnabled) _sessionTimer.Start();
             UpdateSessionTimerText();
         }
         else
         {
-            _connectedSinceUtc = null;
             _sessionTimer.Stop();
             brdSessionTimer.IsVisible = false;
         }
 
-        txtConnectStatus.Text = !string.IsNullOrWhiteSpace(vm?.ConnectionStatusText)
-            ? vm!.ConnectionStatusText
-            : (isConnected ? "Connected" : "Disconnected");
+        // Mode selection and process liveness do not imply verified network availability.
+        // The status is the only live region; traffic counters and the elapsed timer stay quiet.
+        AutomationProperties.SetLiveSetting(txtConnectStatus, material ? AutomationLiveSetting.Polite : AutomationLiveSetting.Off);
+        txtConnectStatus.Text = PattnConnectionLabels.Status(state.StatusTextKey);
+        AutomationProperties.SetName(btnConnectOrb, state.Phase == PattnConnectionPhase.NoProfile
+            ? MaterialHomeText("select") : NavigationStrings.Get(state.IsRunning ? "disconnect" : "connect"));
+        AutomationProperties.SetHelpText(btnConnectOrb, txtConnectStatus.Text ?? string.Empty);
 
         txtProxyModePill.Text = current switch
         {
@@ -542,9 +522,43 @@ public partial class StatusBarView : ReactiveUserControl<StatusBarViewModel>
         return password;
     }
 
-    private void TxtRunningServerDisplay_Tapped(object? sender, Avalonia.Input.TappedEventArgs e)
+    private void SetMaterialHomeDensity()
     {
-        var vm = ViewModel ?? DataContext as StatusBarViewModel ?? StatusBarViewModel.Instance;
-        vm?.TestServerAvailability();
+        var b = _owner?.Bounds;
+        homeDashboard.Classes.Set("roomy", ArasThemeManager.IsMaterialActive &&
+            b is { Height: >= 750, Width: > 0 and < 860 });
     }
+
+    private static string MaterialHomeText(string key)
+    {
+        var fa = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "fa";
+        return key switch
+        {
+            "select" => fa ? "انتخاب سرور" : "Select a server",
+            "openConfigs" => fa ? "باز کردن فهرست پیکربندی‌ها" : "Open configurations",
+            "latency" => fa ? "آزمایش تأخیر" : "Test latency",
+            "failed" => fa ? "اتصال ناموفق" : "Couldn’t connect",
+            "connecting" => fa ? "در حال اتصال…" : "Connecting…",
+            "connected" => fa ? "متصل" : "Connected",
+            _ => fa ? "قطع" : "Disconnected"
+        };
+    }
+
+    private async void TxtRunningServerDisplay_Tapped(object? sender, Avalonia.Input.TappedEventArgs e)
+    {
+        if (ArasThemeManager.IsMaterialActive) return; // The Material-native button owns focus, input and automation.
+        await HandleServerCardAsync(openConfigsIfEmpty: false);
+    }
+
+    private async Task HandleServerCardAsync(bool openConfigsIfEmpty)
+    {
+        if (openConfigsIfEmpty && string.IsNullOrWhiteSpace(_connection.Snapshot.SelectedProfileId) &&
+            TopLevel.GetTopLevel(this) is MainWindow main)
+        {
+            main.ShowServerConfigurations();
+            return;
+        }
+        await _connection.VerifyAsync();
+    }
+
 }

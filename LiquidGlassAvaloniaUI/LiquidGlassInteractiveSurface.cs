@@ -107,7 +107,7 @@ namespace LiquidGlassAvaloniaUI
 
         private void OnSelfPointerPressed(object? sender, PointerPressedEventArgs e)
         {
-            if (!IsInteractive)
+            if (IsTonalSurface || !IsInteractive)
                 return;
 
             if (!e.GetCurrentPoint(this).Properties.IsLeftButtonPressed)
@@ -274,6 +274,17 @@ namespace LiquidGlassAvaloniaUI
         protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
         {
             base.OnPropertyChanged(change);
+
+            if (change.Property == IsTonalSurfaceProperty && IsTonalSurface)
+            {
+                _activePointerId = null;
+                UnhookTopLevel();
+                _animationTimer?.Stop();
+                _pressProgress.Target = 0;
+                _pressProgress.SnapTo(0);
+                RenderTransform = null;
+                return;
+            }
 
             if (change.Property == IsInteractiveProperty
                 || change.Property == InteractiveHighlightEnabledProperty

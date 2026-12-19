@@ -174,7 +174,7 @@
             <!-- Clean Activity Stream Container -->
             <Border
                 Background="{DynamicResource ArasInputBgBrush}"
-                BorderBrush="#10FFFFFF"
+                BorderBrush="{DynamicResource ArasHairlineBrush}"
                 BorderThickness="1"
                 CornerRadius="14"
                 Padding="9,7">

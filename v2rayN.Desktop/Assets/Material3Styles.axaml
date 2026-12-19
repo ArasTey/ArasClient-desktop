@@ -1,0 +1,204 @@
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:lg="using:LiquidGlassAvaloniaUI"
+        xmlns:m3="using:ArasClient.Desktop.Controls">
+    <!-- Only class-qualified Material setters activate. Existing templates stay mounted while switching.
+         The native controls, command bindings and keyboard templates are retained. -->
+    <Styles.Resources>
+        <FontFamily x:Key="M3Family">avares://ArasClient/Assets/Material3Fonts#Roboto Flex, avares://ArasClient/Assets/Fonts#Vazirmatn, avares://ArasClient/Assets/Fonts#Inter, Segoe UI, sans-serif</FontFamily>
+    </Styles.Resources>
+    <!-- A real setter group, not a dynamic stylesheet: class changes do not recreate templates. -->
+    <Style Selector="Border, Button, CheckBox, ComboBox, ComboBoxItem, DataGrid, DataGridCell, HeaderedContentControl, ListBox, ListBoxItem, MenuItem, SelectableTextBlock, TabItem, TabStripItem, TextBlock, TextBox, ToggleButton, Window, lg|LiquidGlassInteractiveSurface, lg|LiquidGlassSurface">
+        <Setter Property="m3:ArasStyleScope.Material" Value="{DynamicResource ArasScopeMaterial}" />
+    </Style>
+
+    <Style Selector="Window.ArasMaterial">
+        <Setter Property="FontFamily" Value="{DynamicResource M3Family}" />
+    </Style>
+    <Style Selector="TextBlock.ArasMaterial">
+        <Setter Property="FontFamily" Value="{DynamicResource M3Family}" />
+    </Style>
+    <Style Selector="TextBox.ArasMaterial">
+        <Setter Property="FontFamily" Value="{DynamicResource M3Family}" />
+    </Style>
+    <Style Selector="SelectableTextBlock.ArasMaterial">
+        <Setter Property="FontFamily" Value="{DynamicResource M3Family}" />
+    </Style>
+    <Style Selector="Button.ArasMaterial">
+        <Setter Property="FontFamily" Value="{DynamicResource M3Family}" />
+    </Style>
+    <Style Selector="ToggleButton.ArasMaterial">
+        <Setter Property="FontFamily" Value="{DynamicResource M3Family}" />
+    </Style>
+    <Style Selector="ListBoxItem.ArasMaterial">
+        <Setter Property="FontFamily" Value="{DynamicResource M3Family}" />
+    </Style>
+    <Style Selector="MenuItem.ArasMaterial">
+        <Setter Property="FontFamily" Value="{DynamicResource M3Family}" />
+    </Style>
+    <Style Selector="ComboBoxItem.ArasMaterial">
+        <Setter Property="FontFamily" Value="{DynamicResource M3Family}" />
+    </Style>
+    <Style Selector="TabItem.ArasMaterial">
+        <Setter Property="FontFamily" Value="{DynamicResource M3Family}" />
+    </Style>
+    <Style Selector="TabStripItem.ArasMaterial">
+        <Setter Property="FontFamily" Value="{DynamicResource M3Family}" />
+    </Style>
+    <Style Selector="DataGridCell.ArasMaterial">
+        <Setter Property="FontFamily" Value="{DynamicResource M3Family}" />
+    </Style>
+    <Style Selector="HeaderedContentControl.ArasMaterial">
+        <Setter Property="FontFamily" Value="{DynamicResource M3Family}" />
+    </Style>
+    <Style Selector="TextBlock.ArasMaterial.ArasLargeTitle">
+        <Setter Property="FontSize" Value="28" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="LetterSpacing" Value="-0.4" />
+    </Style>
+    <Style Selector="TextBlock.ArasMaterial.ArasSectionTitle, Border.ArasMaterial.ArasIosSettings TextBlock.ArasSettingsSectionHeader">
+        <Setter Property="FontSize" Value="14" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="Foreground" Value="{DynamicResource M3PrimaryBrush}" />
+        <Setter Property="LetterSpacing" Value="0.12" />
+    </Style>
+    <Style Selector="TextBlock.ArasMaterial.ArasCaption">
+        <Setter Property="FontSize" Value="12" />
+        <Setter Property="LetterSpacing" Value="0.16" />
+    </Style>
+
+    <!-- Tonal elevations replace glass shaders. No backdrop, filter or highlight at rest. -->
+    <Style Selector="lg|LiquidGlassSurface.ArasMaterial.IosGlassChrome, lg|LiquidGlassSurface.ArasMaterial.IosGlassTabBar, lg|LiquidGlassSurface.ArasMaterial.IosGlassCard, lg|LiquidGlassInteractiveSurface.ArasMaterial.IosGlassPill, lg|LiquidGlassInteractiveSurface.ArasMaterial.IosGlassConnectBar, lg|LiquidGlassInteractiveSurface.ArasMaterial.IosGlassOrb">
+        <Setter Property="IsTonalSurface" Value="True" />
+        <Setter Property="SurfaceColor" Value="{DynamicResource M3SurfaceContainerColor}" />
+        <Setter Property="HighlightEnabled" Value="False" />
+        <Setter Property="ShadowEnabled" Value="False" />
+    </Style>
+    <Style Selector="lg|LiquidGlassInteractiveSurface.ArasMaterial.IosGlassConnectBar.connected">
+        <Setter Property="SurfaceColor" Value="{DynamicResource M3ConnectedContainerColor}" />
+    </Style>
+    <Style Selector="Border.ArasMaterial.ArasSettingsGroup, Border.ArasMaterial.ArasIosSettings Border.ArasSettingsGroup, Border.ArasMaterial.ArasCard, Border.ArasMaterial.ArasPanel, Border.ArasMaterial.ArasActivityPanel, Border.ArasMaterial.ArasEmptyState">
+        <Setter Property="Background" Value="{DynamicResource M3SurfaceContainerBrush}" />
+        <Setter Property="CornerRadius" Value="22" />
+        <Setter Property="BorderThickness" Value="0" />
+    </Style>
+    <Style Selector="Border.ArasMaterial.ArasSubCard, Border.ArasMaterial.ArasServerBubble, ListBox.ArasMaterial.ArasCompactList ListBoxItem Border.ArasV2BoxRow">
+        <Setter Property="Background" Value="{DynamicResource M3SurfaceContainerBrush}" />
+        <Setter Property="CornerRadius" Value="16" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="BorderBrush" Value="Transparent" />
+    </Style>
+    <Style Selector="ListBox.ArasMaterial.ArasCompactList ListBoxItem:selected Border.ArasV2BoxRow, ListBox.ArasMaterial.ArasBubbleGrid ListBoxItem:selected Border.ArasServerBubble">
+        <Setter Property="BorderBrush" Value="{DynamicResource M3PrimaryBrush}" />
+        <Setter Property="Background" Value="{DynamicResource M3PrimaryContainerBrush}" />
+    </Style>
+    <Style Selector="Border.ArasMaterial.ArasActionCapsule, Border.ArasMaterial.ArasGlassBar">
+        <Setter Property="Background" Value="{DynamicResource M3SurfaceContainerBrush}" />
+        <Setter Property="CornerRadius" Value="18" />
+        <Setter Property="BorderThickness" Value="0" />
+    </Style>
+    <Style Selector="Border.ArasMaterial.ArasPillRail">
+        <Setter Property="Background" Value="{DynamicResource M3SurfaceContainerHighBrush}" />
+        <Setter Property="CornerRadius" Value="16" />
+        <Setter Property="BorderThickness" Value="0" />
+    </Style>
+    <Style Selector="Border.ArasMaterial.ArasPillIndicator">
+        <Setter Property="CornerRadius" Value="12" />
+        <Setter Property="Background" Value="{DynamicResource M3PrimaryContainerBrush}" />
+    </Style>
+    <Style Selector="Button.ArasMaterial.ArasSecondaryButton, Border.ArasMaterial.ArasIosSettings Button.ArasSettingsSecondary">
+        <Setter Property="CornerRadius" Value="22" />
+        <Setter Property="Background" Value="{DynamicResource M3PrimaryContainerBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource M3OnPrimaryContainerBrush}" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+    <Style Selector="Button.ArasMaterial.ArasAccentButton, Border.ArasMaterial.ArasIosSettings Button.ArasSettingsPrimary">
+        <Setter Property="CornerRadius" Value="22" />
+        <Setter Property="Background" Value="{DynamicResource M3PrimaryBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource M3OnPrimaryBrush}" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+    <Style Selector="Button.ArasMaterial.ArasThemeCard">
+        <Setter Property="CornerRadius" Value="18" />
+        <Setter Property="Background" Value="{DynamicResource M3SurfaceContainerBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource M3OutlineVariantBrush}" />
+    </Style>
+    <Style Selector="Button.ArasMaterial.ArasThemeCard.active">
+        <Setter Property="Background" Value="{DynamicResource M3PrimaryContainerBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource M3PrimaryBrush}" />
+    </Style>
+    <Style Selector="TextBox.ArasMaterial, ComboBox.ArasMaterial, Border.ArasMaterial.ArasIosSettings TextBox, Border.ArasMaterial.ArasIosSettings ComboBox">
+        <Setter Property="Background" Value="{DynamicResource M3SurfaceContainerHighBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource M3OutlineBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="12" />
+        <Setter Property="FontSize" Value="14" />
+    </Style>
+    <Style Selector="TextBox.ArasMaterial">
+        <Setter Property="SelectionBrush" Value="{DynamicResource M3PrimaryContainerBrush}" />
+        <Setter Property="SelectionForegroundBrush" Value="{DynamicResource M3OnPrimaryContainerBrush}" />
+    </Style>
+    <Style Selector="TextBox.ArasMaterial.ArasSearchInput">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="0" />
+    </Style>
+    <Style Selector="Border.ArasMaterial.ArasSearchBox">
+        <Setter Property="CornerRadius" Value="20" />
+        <Setter Property="Background" Value="{DynamicResource M3SurfaceContainerHighBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource M3OutlineVariantBrush}" />
+    </Style>
+    <Style Selector="Border.ArasMaterial.ArasIosSettings Border.ArasSettingRow">
+        <Setter Property="Padding" Value="16,8" />
+        <Setter Property="MinHeight" Value="52" />
+    </Style>
+    <Style Selector="Border.ArasMaterial.ArasIosSettings Border.ArasSettingRowTall">
+        <Setter Property="Padding" Value="16,12" />
+    </Style>
+    <Style Selector="Border.ArasMaterial.ArasIosSettings Border.ArasSettingDivider">
+        <Setter Property="Margin" Value="16,0" />
+        <Setter Property="Background" Value="{DynamicResource M3OutlineVariantBrush}" />
+    </Style>
+    <Style Selector="Border.ArasMaterial.ArasIosSettings TextBlock.ArasSettingLabel">
+        <Setter Property="FontSize" Value="14" />
+        <Setter Property="FontWeight" Value="Medium" />
+    </Style>
+    <Style Selector="DataGrid.ArasMaterial">
+        <Setter Property="CornerRadius" Value="16" />
+        <Setter Property="BorderThickness" Value="0" />
+    </Style>
+    <Style Selector="CheckBox.ArasMaterial /template/ Border#PART_Box">
+        <Setter Property="CornerRadius" Value="5" />
+        <Setter Property="BorderBrush" Value="{DynamicResource M3OutlineBrush}" />
+        <Setter Property="BorderThickness" Value="1.5" />
+    </Style>
+    <Style Selector="CheckBox.ArasMaterial:checked /template/ Border#PART_Box">
+        <Setter Property="BorderBrush" Value="{DynamicResource M3PrimaryBrush}" />
+        <Setter Property="Background" Value="{DynamicResource M3PrimaryBrush}" />
+    </Style>
+    <Style Selector="CheckBox.ArasMaterial:checked /template/ PathIcon#PART_Check">
+        <Setter Property="Foreground" Value="{DynamicResource M3OnPrimaryBrush}" />
+    </Style>
+    <Style Selector="Button.ArasMaterial:focus-visible">
+        <Setter Property="BorderBrush" Value="{DynamicResource M3PrimaryBrush}" />
+        <Setter Property="BorderThickness" Value="2" />
+    </Style>
+    <Style Selector="TextBox.ArasMaterial:focus-visible">
+        <Setter Property="BorderBrush" Value="{DynamicResource M3PrimaryBrush}" />
+        <Setter Property="BorderThickness" Value="2" />
+    </Style>
+    <Style Selector="ComboBox.ArasMaterial:focus-visible">
+        <Setter Property="BorderBrush" Value="{DynamicResource M3PrimaryBrush}" />
+        <Setter Property="BorderThickness" Value="2" />
+    </Style>
+    <Style Selector="CheckBox.ArasMaterial:focus-visible /template/ Border#PART_Box">
+        <Setter Property="BorderBrush" Value="{DynamicResource M3PrimaryBrush}" />
+        <Setter Property="BorderThickness" Value="2" />
+    </Style>
+    <!-- Observe native routed presses without intercepting, capturing or delaying them. -->
+    <Style Selector="Button.ArasMaterial.ArasBottomNavItem, Button.ArasMaterial.ArasAccentButton, Button.ArasMaterial.ArasSecondaryButton, Button.ArasMaterial.ArasIosRowBtn, Button.ArasMaterial.ArasModePill, Button.ArasMaterial.ArasSettingsPrimary, Button.ArasMaterial.ArasSettingsSecondary, Button.ArasMaterial.ArasThemeCard">
+        <Setter Property="m3:MaterialButtonInk.Enabled" Value="True" />
+    </Style>
+    <StyleInclude Source="avares://ArasClient/Assets/Material3Overlays.axaml" />
+</Styles>

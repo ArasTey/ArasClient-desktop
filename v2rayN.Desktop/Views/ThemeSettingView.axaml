@@ -4,6 +4,7 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:dd="clr-namespace:ArasClient.Desktop.DesignData"
+    xmlns:common="clr-namespace:ArasClient.Desktop.Common"
     xmlns:dto="clr-namespace:ServiceLib.Models.Dto;assembly=ServiceLib"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:resx="clr-namespace:ServiceLib.Resx;assembly=ServiceLib"
@@ -62,6 +63,8 @@
                                     Text="{x:Static resx:ResUI.TbSettingsTheme}" />
                                 <ComboBox
                                     x:Name="cmbCurrentTheme"
+                                    DisplayMemberBinding="{CompiledBinding SelectorLabel, x:DataType=common:ArasThemeInfo}"
+                                    SelectedValueBinding="{CompiledBinding Key, x:DataType=common:ArasThemeInfo}"
                                     Grid.Column="1"
                                     Classes="FlyoutCombo" />
                             </Grid>

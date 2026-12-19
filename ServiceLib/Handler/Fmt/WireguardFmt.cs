@@ -2,6 +2,9 @@ namespace ServiceLib.Handler.Fmt;
 
 public class WireguardFmt : BaseFmt
 {
+    // wg-quick lets these keys appear more than once, each line adding to the list.
+    private static readonly HashSet<string> _repeatableKeys = new(StringComparer.OrdinalIgnoreCase) { "Address", "DNS" };
+
     public static ProfileItem? Resolve(string str, out string msg)
     {
         msg = ResUI.ConfigurationFormatIncorrect;
@@ -47,6 +50,9 @@ public class WireguardFmt : BaseFmt
             WgDns = GetQueryDecoded(query, "dns"),
         });
 
+        // PattN: WireGuard reads its query by hand, so dialMode is not inherited from BaseFmt.ResolveUriQuery
+        item.DialMode = GetQueryDecoded(query, "dialMode");
+
         return item;
     }
 
@@ -65,6 +71,11 @@ public class WireguardFmt : BaseFmt
 
         var protoExtra = item.GetProtocolExtra();
         var dicQuery = new Dictionary<string, string>();
+        // PattN: WireGuard builds its query by hand, so dialMode is not inherited from BaseFmt.ToUriQuery
+        if (item.DialMode.IsNotEmpty())
+        {
+            dicQuery.Add("dialMode", Utils.UrlEncode(item.DialMode));
+        }
         if (!protoExtra.WgPublicKey.IsNullOrEmpty())
         {
             dicQuery.Add("publickey", Utils.UrlEncode(protoExtra.WgPublicKey));
@@ -146,6 +157,13 @@ public class WireguardFmt : BaseFmt
                 if (commentPos >= 0)
                 {
                     value = value[..commentPos].TrimEnd();
+                }
+
+                if (_repeatableKeys.Contains(key)
+                    && currentDicRef.TryGetValue(key, out var previous)
+                    && previous.IsNotEmpty())
+                {
+                    value = value.IsNullOrEmpty() ? previous : $"{previous}, {value}";
                 }
 
                 currentDicRef[key] = value;

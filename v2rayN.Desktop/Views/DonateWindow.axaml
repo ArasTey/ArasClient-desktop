@@ -1,0 +1,32 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:resx="clr-namespace:ServiceLib.Resx;assembly=ServiceLib"
+        x:Class="ArasClient.Desktop.Views.DonateWindow"
+        Title="{x:Static resx:ResUI.menuDonate}"
+        Width="430" Height="470" MinWidth="320" MinHeight="330"
+        WindowStartupLocation="CenterOwner" ShowInTaskbar="False"
+        Background="{DynamicResource ArasWindowBgBrush}">
+    <Window.Styles>
+        <Style Selector="TextBlock.pattn-wallet-heading">
+            <Setter Property="Foreground" Value="{DynamicResource ArasTextPrimaryBrush}"/>
+        </Style>
+    </Window.Styles>
+    <Border Classes="ArasCard" Margin="12" Padding="14">
+        <DockPanel>
+            <StackPanel DockPanel.Dock="Top" Margin="0,0,0,12" Spacing="5">
+                <TextBlock Classes="ArasLargeTitle" Text="{x:Static resx:ResUI.menuDonate}"
+                           Foreground="{DynamicResource ArasTextPrimaryBrush}" TextWrapping="Wrap"
+                           FontWeight="SemiBold" AutomationProperties.HeadingLevel="1"/>
+                <TextBlock Foreground="{DynamicResource ArasTextSecondaryBrush}" Text="PattN" FontWeight="Medium"/>
+            </StackPanel>
+            <Grid DockPanel.Dock="Bottom" ColumnDefinitions="*,Auto" ColumnSpacing="8" Margin="0,10,0,0">
+                <HyperlinkButton Name="lnkAuthor" MinHeight="38" VerticalAlignment="Center"/>
+                <Button Name="btnOk" Grid.Column="1" Classes="ArasAccentButton" IsCancel="True" IsDefault="True"
+                        Content="{x:Static resx:ResUI.TbOk}" MinWidth="90"/>
+            </Grid>
+            <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                <StackPanel Name="walletRows" Spacing="8"/>
+            </ScrollViewer>
+        </DockPanel>
+    </Border>
+</Window>

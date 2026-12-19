@@ -1,0 +1,86 @@
+<Styles xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:c="using:ArasClient.Desktop.Controls" xmlns:lg="using:LiquidGlassAvaloniaUI">
+    <!-- These are the original local presentation values. The optional mode overrides only its subtree. -->
+    <Style Selector="Border.brandTile">
+        <Setter Property="Width" Value="34" />
+        <Setter Property="Height" Value="34" />
+        <Setter Property="Background" Value="{DynamicResource ArasCardBgBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="10" />
+    </Style>
+    <Style Selector="Image.brandMark">
+        <Setter Property="Margin" Value="5" />
+    </Style>
+    <Style Selector="TextBlock.brandWord">
+        <Setter Property="FontSize" Value="15.5" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="LetterSpacing" Value="-0.2" />
+    </Style>
+    <Style Selector="TextBlock.brandVersion">
+        <Setter Property="FontSize" Value="11" />
+    </Style>
+    <Style Selector="StackPanel.navStack">
+        <Setter Property="Margin" Value="12,0,12,12" />
+        <Setter Property="Spacing" Value="8" />
+    </Style>
+    <Style Selector="Grid.navTrack">
+        <Setter Property="Margin" Value="5,4" />
+    </Style>
+    <Style Selector="Button.tabItem">
+        <Setter Property="CornerRadius" Value="22" />
+    </Style>
+    <Style Selector="PathIcon.tabSymbol">
+        <Setter Property="Height" Value="17" />
+        <Setter Property="Width" Value="17" />
+    </Style>
+
+    <!-- Expressive: a tonal surface hierarchy, generous targets and a fixed connection-stage footprint. -->
+    <Style Selector="Grid.m3Chrome Border.brandTile">
+        <Setter Property="Width" Value="31" />
+        <Setter Property="Height" Value="31" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="CornerRadius" Value="0" />
+    </Style>
+    <Style Selector="Grid.m3Chrome Image.brandMark">
+        <Setter Property="Margin" Value="0" />
+    </Style>
+    <Style Selector="Grid.m3Chrome TextBlock.brandWord">
+        <Setter Property="FontSize" Value="18" />
+        <Setter Property="FontWeight" Value="Bold" />
+        <Setter Property="LetterSpacing" Value="-0.55" />
+    </Style>
+    <Style Selector="Grid.m3Chrome TextBlock.brandVersion">
+        <Setter Property="FontSize" Value="10" />
+    </Style>
+    <Style Selector="Grid.m3Chrome Border.actionCapsule">
+        <Setter Property="Background" Value="{DynamicResource M3SurfaceContainerBrush}" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="BoxShadow" Value="0 0 0 0 Transparent" />
+        <Setter Property="CornerRadius" Value="18" />
+        <Setter Property="Height" Value="36" />
+        <Setter Property="Padding" Value="4,0" />
+    </Style>
+    <Style Selector="Grid.m3Chrome StackPanel.navStack">
+        <Setter Property="Margin" Value="0,0,0,0" />
+        <Setter Property="Spacing" Value="6" />
+    </Style>
+    <Style Selector="Grid.m3Chrome Grid.navTrack">
+        <Setter Property="Margin" Value="8,5" />
+        <Setter Property="MinHeight" Value="50" />
+    </Style>
+    <Style Selector="Grid.m3Chrome Button.tabItem">
+        <Setter Property="CornerRadius" Value="18" />
+        <Setter Property="Padding" Value="6,5" />
+    </Style>
+    <Style Selector="Grid.m3Chrome PathIcon.tabSymbol">
+        <Setter Property="Height" Value="20" />
+        <Setter Property="Width" Value="20" />
+    </Style>
+    <Style Selector="Grid.m3Chrome TextBlock.tabLabel">
+        <Setter Property="FontSize" Value="12" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+    <Style Selector="Grid.m3Chrome lg|LiquidGlassSurface.lowerRail">
+        <Setter Property="CornerRadius" Value="20,20,0,0" />
+    </Style>
+</Styles>

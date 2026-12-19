@@ -59,7 +59,14 @@ public partial class CoreConfigV2rayService
             return outbound;
         }
         FillOutbound(outbound);
+        // PattN: per-profile targetStrategy, set on the outbound itself (not in sockopt)
+        outbound.targetStrategy = _node.GetTargetStrategy();
         outbound.tag = baseTagName;
+        // PattN: an Aether outbound's targetStrategy defaults by where its traffic leaves, and GenAether reads it
+        if (_node.ConfigType == EConfigType.Aether)
+        {
+            RecordAetherOutbound(outbound);
+        }
         return outbound;
     }
 
@@ -101,7 +108,6 @@ public partial class CoreConfigV2rayService
                         outboundSettings.uot = protocolExtra.Uot == true ? true : null;
 
                         outboundSettings.ota = false;
-                        outboundSettings.level = 1;
 
                         FillOutboundMux(outbound);
                         break;
@@ -115,7 +121,6 @@ public partial class CoreConfigV2rayService
                         {
                             outboundSettings.user = _node.Username;
                             outboundSettings.pass = _node.Password;
-                            outboundSettings.level = 1;
                             outboundSettings.email = Global.UserEMail;
                         }
 
@@ -137,7 +142,6 @@ public partial class CoreConfigV2rayService
                         {
                             outboundSettings.user = _node.Username;
                             outboundSettings.pass = _node.Password;
-                            outboundSettings.level = 1;
                             outboundSettings.email = Global.UserEMail;
                         }
 
@@ -170,7 +174,6 @@ public partial class CoreConfigV2rayService
                         outboundSettings.password = _node.Password;
 
                         outboundSettings.ota = false;
-                        outboundSettings.level = 1;
 
                         FillOutboundMux(outbound);
                         break;
@@ -212,6 +215,12 @@ public partial class CoreConfigV2rayService
                         };
                         outbound.settings = setting;
                         break;
+                    }
+                // PattN: a SOCKS outbound to the Aether core on the loopback address, with no stream settings of its own
+                case EConfigType.Aether:
+                    {
+                        FillAetherOutbound(outbound);
+                        return;
                     }
             }
 
@@ -257,6 +266,7 @@ public partial class CoreConfigV2rayService
     {
         try
         {
+            outbound.streamSettings ??= new();
             var streamSettings = outbound.streamSettings;
             var network = _node.GetNetwork();
             if (_node.ConfigType == EConfigType.Hysteria2)
@@ -268,6 +278,18 @@ public partial class CoreConfigV2rayService
                 network = "masque";
             }
             streamSettings.network = network;
+            if (_node.DialMode.IsNotEmpty())
+            {
+                // Only dialMode is set here so sockopt options added later (dialerProxy, domainStrategy, ...) are kept.
+                streamSettings.sockopt ??= new();
+                streamSettings.sockopt.dialMode = _node.DialMode;
+            }
+            // PattN: tcpUserTimeout, the same way, only where the outbound connects over TCP (TcpUserTimeoutRule)
+            if (TcpUserTimeoutRule.ValueOf(_node) is { } tcpUserTimeout)
+            {
+                streamSettings.sockopt ??= new();
+                streamSettings.sockopt.tcpUserTimeout = tcpUserTimeout;
+            }
             var transport = _node.GetTransportExtra();
             var protocolExtra = _node.GetProtocolExtra();
             var host = string.Empty;
@@ -322,10 +344,16 @@ public partial class CoreConfigV2rayService
             {
                 streamSettings.security = _node.StreamSecurity;
 
+                // PattN: MASQUE over HTTP/3 takes no fingerprint and no cipherSuites (TlsSettingsCheck.IsMasqueOverHttp3)
+                var quic = TlsSettingsCheck.IsMasqueOverHttp3(_node);
                 TlsSettings4Ray tlsSettings = new()
                 {
                     alpn = _node.GetAlpn(),
-                    fingerprint = _node.Fingerprint.IsNullOrEmpty() ? _config.CoreBasicItem.DefFingerprint : _node.Fingerprint,
+                    cipherSuites = quic || _node.CipherSuites.IsNullOrEmpty() ? null : _node.CipherSuites,
+                    // PattN: curvePreferences as a list, and enableSessionResumption only when it is on
+                    curvePreferences = _node.GetCurvePreferences(),
+                    enableSessionResumption = _node.EnableSessionResumption ? true : null,
+                    fingerprint = quic ? null : _node.Fingerprint.IsNullOrEmpty() ? _config.CoreBasicItem.DefFingerprint : _node.Fingerprint,
                     echConfigList = _node.EchConfigList.NullIfEmpty(),
                     verifyPeerCertByName = _node.VerifyPeerCertByName.NullIfEmpty(),
                 };
@@ -336,6 +364,12 @@ public partial class CoreConfigV2rayService
                 else if (host.IsNotEmpty())
                 {
                     tlsSettings.serverName = Utils.String2List(host)?.First();
+                }
+                // PattN: the ECH config query goes through the profile's ECH outbound, which is
+                // appended to the config after every other outbound (AppendEchOutbounds)
+                if (NodeValidator.ValidateEchOutbound(_node, out var echOutbound) == null && echOutbound != null)
+                {
+                    tlsSettings.echSockopt = new Sockopt4Ray { dialerProxy = AddEchOutbound(echOutbound) };
                 }
                 var certs = CertPemManager.ParsePemChain(_node.Cert);
                 if (certs.Count > 0)
@@ -784,15 +818,21 @@ public partial class CoreConfigV2rayService
         }
         // Based on actual network flow instead of data packets
         var nodesReverse = nodes.AsEnumerable().Reverse().ToList();
+        // PattN: an Aether hop dials through no hop, and the hop on its entry side is the exit-node (V2rayAetherService.cs)
+        var aetherChain = new AetherChainLayout(context, _node, nodesReverse, baseTagName);
         var resultOutbounds = new List<Outbounds4Ray>();
         for (var i = 0; i < nodesReverse.Count; i++)
         {
             var node = nodesReverse[i];
             var currentTag = i == 0 ? baseTagName : $"chain-{baseTagName}-{i}-{node.Remarks}";
             var dialerProxyTag = i != nodesReverse.Count - 1 ? $"chain-{baseTagName}-{i + 1}-{nodesReverse[i + 1].Remarks}" : null;
+            // PattN: the hop the Aether hop dials out through is tagged exit-node, and the Aether hop dials through none
+            (currentTag, dialerProxyTag) = aetherChain.Tags(i, currentTag, dialerProxyTag);
             if (node.ConfigType.IsGroupType())
             {
                 var childProfiles = new CoreConfigV2rayService(context with { Node = node, }).BuildGroupProxyOutbounds(currentTag);
+                // PattN: an Aether profile inside a group or a chain that is a hop
+                RefuseAetherInGroupHop(node, childProfiles);
                 if (!dialerProxyTag.IsNullOrEmpty())
                 {
                     var chainEndNodes =
@@ -852,6 +892,8 @@ public partial class CoreConfigV2rayService
             {
                 FillDialerProxy(outbound, dialerProxyTag);
             }
+            // PattN: the Aether hop learns its chain and its way out
+            aetherChain.Settle(i, outbound);
 
             resultOutbounds.Add(outbound);
         }
@@ -881,7 +923,12 @@ public partial class CoreConfigV2rayService
 
     private static Outbounds4Ray BuildDnsOutbound()
     {
-        var outbound = new Outbounds4Ray { tag = Global.DnsOutboundTag, protocol = "dns", };
+        var outbound = new Outbounds4Ray
+        {
+            tag = Global.DnsOutboundTag,
+            protocol = "dns",
+            settings = new Outboundsettings4Ray { userLevel = 12 },
+        };
         return outbound;
     }
 
@@ -999,6 +1046,8 @@ public partial class CoreConfigV2rayService
             {
                 context.CustomOutboundMap[clonedOutbound] = context.CustomOutboundMap[outbound];
             }
+            // PattN: a copy of an Aether outbound is one too
+            context.Aether.AddCopy(outbound, clonedOutbound);
         }
         return clonedOutbounds;
     }

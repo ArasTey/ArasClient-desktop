@@ -39,6 +39,15 @@ public class ProfileItem
                 > 1 => $"***{arrAddr.Last()}",
                 _ => Address
             };
+            // PattN: an Aether profile is named by its tunnel from the outside in, as PattNG's list names it, and by the
+            // endpoint it is pinned to, if any; one that scans has none. The path is the same on every listen port, so
+            // the default one stands in for the setting.
+            if (ConfigType == EConfigType.Aether)
+            {
+                var path = AetherCore.Of(this, AetherPorts.DefaultListenPort).PathLabel();
+                summary += Address.IsNullOrEmpty() || Port <= 0 ? $"{Remarks}({path})" : $"{Remarks}({path}, {addr}:{Port})";
+                return summary;
+            }
             summary += $"{Remarks}({addr}:{Port})";
         }
         return summary;
@@ -47,6 +56,16 @@ public class ProfileItem
     public List<string>? GetAlpn()
     {
         return Alpn.IsNullOrEmpty() ? null : Utils.String2List(Alpn);
+    }
+
+    /// <summary>
+    /// PattN: the TLS curvePreferences the outbound offers (PattNG CoreOutboundBuilder.curvePreferenceNames): split on ',',
+    /// each name trimmed, empty ones skipped; null when there are none.
+    /// </summary>
+    public List<string>? GetCurvePreferences()
+    {
+        var names = (CurvePreferences ?? string.Empty).Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        return names.Length == 0 ? null : [.. names];
     }
 
     public string GetNetwork()
@@ -58,6 +77,16 @@ public class ProfileItem
         return Network.TrimEx();
     }
 
+    /// <summary>
+    /// PattN: the Xray outbound targetStrategy chosen for this profile, or null when it is blank or
+    /// AsIs (Xray's default), so that such a profile stores nothing and its outbound carries no field.
+    /// </summary>
+    public string? GetTargetStrategy()
+    {
+        var value = TargetStrategy?.Trim();
+        return value.IsNullOrEmpty() || value.Equals(Global.AsIs, StringComparison.OrdinalIgnoreCase) ? null : value;
+    }
+
     public bool IsComplex()
     {
         return ConfigType.IsComplexType();
@@ -66,6 +95,13 @@ public class ProfileItem
     public bool IsValid()
     {
         if (IsComplex() || ConfigType == EConfigType.Outbound)
+        {
+            return true;
+        }
+
+        // PattN: an Aether profile needs no endpoint of its own (PattNG LauncherManager): its core finds one, and the
+        // outbound built for it points at that core
+        if (ConfigType == EConfigType.Aether)
         {
             return true;
         }
@@ -182,6 +218,19 @@ public class ProfileItem
     public string AllowInsecure { get; set; }
     public string Sni { get; set; }
     public string Alpn { get; set; } = string.Empty;
+    public string CipherSuites { get; set; } = string.Empty;
+
+    // PattN: TLS curvePreferences, the names joined by ',' as Alpn's are, and enableSessionResumption, after cipherSuites
+    public string CurvePreferences { get; set; } = string.Empty;
+
+    public bool EnableSessionResumption { get; set; }
+
+    public string DialMode { get; set; } = string.Empty;
+
+    // PattN: sockopt.tcpUserTimeout in milliseconds, after dialMode; null when unset (TcpUserTimeoutRule)
+    public int? TcpUserTimeout { get; set; }
+
+    public string TargetStrategy { get; set; } = string.Empty;
     public string Fingerprint { get; set; }
     public string PublicKey { get; set; }
     public string ShortId { get; set; }
@@ -195,6 +244,7 @@ public class ProfileItem
     public string Cert { get; set; }
     public string CertSha { get; set; }
     public string EchConfigList { get; set; }
+    public string EchOutbound { get; set; }
     public string VerifyPeerCertByName { get; set; }
     public string Finalmask { get; set; }
 

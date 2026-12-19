@@ -1,6 +1,7 @@
 using ArasClient.Desktop.Base;
 using ArasClient.Desktop.Common;
 using Avalonia.LogicalTree;
+using ArasClient.Desktop.Motion;
 
 namespace ArasClient.Desktop.Views;
 
@@ -9,11 +10,24 @@ public partial class OptionSettingWindow : WindowBase<OptionSettingViewModel>
     public static event Action<bool>? SettingsOpenChanged;
     private static Config _config;
     private readonly Action<string> _onThemeChanged;
+    private readonly SurfaceEntrance _sheetEntrance;
+    private readonly Dictionary<Control, SurfaceEntrance> _sectionEntrances = new();
 
     public OptionSettingWindow()
     {
         InitializeComponent();
 
+        _sheetEntrance = new(sheetBody);
+        reduceMotionLabel.Text = NavigationStrings.Get("reduce");
+        Avalonia.Automation.AutomationProperties.SetName(togReduceMotion, reduceMotionLabel.Text);
+        togReduceMotion.IsChecked = ArasMotionPreferences.UserReduced;
+        ToolTip.SetTip(togReduceMotion, NavigationStrings.Get("immediate"));
+        togReduceMotion.IsCheckedChanged += (_, _) =>
+        {
+            if (!ArasMotionPreferences.SetUserReduced(togReduceMotion.IsChecked == true))
+                NoticeManager.Instance.Enqueue(NavigationStrings.Get("saveError"));
+        };
+        settingsTabs.SelectionChanged += SettingsSectionChanged;
         Loaded += Window_Loaded;
         Opened += (_, _) => SettingsOpenChanged?.Invoke(true);
         Closed += (_, _) => SettingsOpenChanged?.Invoke(false);
@@ -75,7 +89,7 @@ public partial class OptionSettingWindow : WindowBase<OptionSettingViewModel>
         _ = InitSettingFont();
         InitArasThemeCards();
 
-        _onThemeChanged = key => Dispatcher.UIThread.Post(() => { RefreshArasThemeCardSelection(ArasThemeManager.NormalizeThemeKey(key)); UpdateOptBackdrop(); });
+        _onThemeChanged = _ => Dispatcher.UIThread.Post(() => { RefreshArasThemeCardSelection(ArasThemeManager.NormalizeThemeKey(_config.UiItem.CurrentTheme)); UpdateOptBackdrop(); });
         ArasThemeManager.ThemeChanged += _onThemeChanged;
 
         this.WhenActivated(disposables =>
@@ -252,9 +266,29 @@ public partial class OptionSettingWindow : WindowBase<OptionSettingViewModel>
     private void Window_Loaded(object? sender, RoutedEventArgs e)
     {
         btnCancel.Focus();
+        _sheetEntrance.Play(14, true, ArasMotionTokens.Dialog);
+    }
+
+    private void SettingsSectionChanged(object? sender, SelectionChangedEventArgs e)
+    {
+        // Ignore bubbled combo/list changes. Tab contents, focus, edits and scroll positions stay intact.
+        if (!ReferenceEquals(e.Source, settingsTabs) || !IsLoaded ||
+            settingsTabs.SelectedItem is not TabItem { Content: Control section }) return;
+        if (!_sectionEntrances.TryGetValue(section, out var entrance))
+            _sectionEntrances.Add(section, entrance = new SurfaceEntrance(section));
+        entrance.Play(5, true, ArasMotionTokens.Page);
     }
 
     private readonly Dictionary<string, (Button Card, Border ActivePill)> _themeCardMap = new();
+
+    private string? _legacyCatalogDescription;
+    private void UpdateThemeCatalogDescription(string key)
+    {
+        _legacyCatalogDescription ??= themeCatalogDescription.Text;
+        themeCatalogDescription.Text = key == ArasThemeManager.MaterialKey
+            ? "Choose a design system. Changes apply immediately across all windows."
+            : _legacyCatalogDescription;
+    }
 
     private void InitArasThemeCards()
     {
@@ -272,6 +306,7 @@ public partial class OptionSettingWindow : WindowBase<OptionSettingViewModel>
         }
 
         var activeKey = ArasThemeManager.NormalizeThemeKey(_config.UiItem.CurrentTheme);
+        UpdateThemeCatalogDescription(activeKey);
 
         foreach (var theme in ArasThemeManager.Themes)
         {
@@ -390,6 +425,8 @@ public partial class OptionSettingWindow : WindowBase<OptionSettingViewModel>
             titleRow.Children.Add(new TextBlock
             {
                 Text = theme.DisplayName,
+                TextWrapping = theme.Key == ArasThemeManager.MaterialKey
+                    ? Avalonia.Media.TextWrapping.Wrap : Avalonia.Media.TextWrapping.NoWrap,
                 FontWeight = Avalonia.Media.FontWeight.Bold,
                 FontSize = 14,
                 Foreground = textPriBrush,
@@ -421,6 +458,8 @@ public partial class OptionSettingWindow : WindowBase<OptionSettingViewModel>
                 Background = bgBrush,
                 BorderBrush = borderBrush
             };
+            Avalonia.Automation.AutomationProperties.SetName(card, theme.DisplayName);
+            Avalonia.Automation.AutomationProperties.SetHelpText(card, theme.Tagline);
             card.Classes.Add("ArasThemeCard");
             if (theme.Key == activeKey)
             {
@@ -430,10 +469,11 @@ public partial class OptionSettingWindow : WindowBase<OptionSettingViewModel>
             var capturedKey = theme.Key;
             card.Click += async (_, _) =>
             {
-                _config.UiItem.CurrentTheme = capturedKey;
-                ArasThemeManager.ApplyTheme(capturedKey);
-                await ConfigTextHandler.SaveConfig();
-                RefreshArasThemeCardSelection(capturedKey);
+                // Show the selection immediately without resizing/reparenting card contents
+                // while another pointer gesture is in flight.
+                foreach (var (choice, entry) in _themeCardMap)
+                    entry.Card.Classes.Set("active", choice == capturedKey);
+                await ArasThemeManager.SelectAndSaveAsync(capturedKey);
             };
 
             _themeCardMap[theme.Key] = (card, activePill);
@@ -443,6 +483,7 @@ public partial class OptionSettingWindow : WindowBase<OptionSettingViewModel>
 
     private void RefreshArasThemeCardSelection(string selectedKey)
     {
+        UpdateThemeCatalogDescription(selectedKey);
         foreach (var (key, pair) in _themeCardMap)
         {
             var isSelected = key == selectedKey;
@@ -453,6 +494,9 @@ public partial class OptionSettingWindow : WindowBase<OptionSettingViewModel>
 
     protected override void OnClosed(EventArgs e)
     {
+        settingsTabs.SelectionChanged -= SettingsSectionChanged;
+        _sheetEntrance.Dispose();
+        foreach (var entrance in _sectionEntrances.Values) entrance.Dispose();
         ArasThemeManager.ThemeChanged -= _onThemeChanged;
         base.OnClosed(e);
     }

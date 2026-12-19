@@ -14,9 +14,9 @@
     Design.DataContext="{x:Static dd:DesignData.RoutingRuleSetting}"
     ShowInTaskbar="False"
     WindowStartupLocation="CenterScreen"
-    Background="#E0141E32"
+    Background="{DynamicResource ArasWindowBgBrush}"
     TransparencyLevelHint="AcrylicBlur"
-    TransparencyBackgroundFallback="#E6141E32"
+    TransparencyBackgroundFallback="{DynamicResource ArasWindowBgBrush}"
     mc:Ignorable="d">
     <DockPanel>
         <Menu Margin="{StaticResource Margin4}" DockPanel.Dock="Top">

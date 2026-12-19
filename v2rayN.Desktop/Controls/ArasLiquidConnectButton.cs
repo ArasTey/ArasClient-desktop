@@ -1,6 +1,9 @@
 using System.Diagnostics;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Automation;
+using Avalonia.VisualTree;
+using ArasClient.Desktop.Motion;
 using Avalonia.Input;
 using Avalonia.Media;
 using Avalonia.Platform;
@@ -8,17 +11,15 @@ using Avalonia.Rendering.SceneGraph;
 using Avalonia.Skia;
 using Avalonia.Threading;
 using ArasClient.Desktop.Common;
-using ServiceLib.Enums;
 using SkiaSharp;
 
 namespace ArasClient.Desktop.Controls;
 
 /// <summary>
-/// Native 60fps SkiaSharp Liquid Glass Connect Orb ported 1:1 from aron_vpn_liquid_glass_all_9_themes.html.
-/// Includes all 9 harmonized themes, glass bevel/rim/dome optical rendering, 3D-projected orbital ribbon,
-/// rim spinner arc, shimmer sweep, spring scale + magnetic pointer drag, and real VPN state sync.
+/// Button-backed, state-driven Skia rendering of the Aras mark. Only visual properties
+/// are animated. Button owns pointer, keyboard and automation activation semantics.
 /// </summary>
-public sealed class ArasLiquidConnectButton : Control
+public sealed partial class ArasLiquidConnectButton : Button
 {
     public static readonly StyledProperty<bool> IsConnectedProperty =
         AvaloniaProperty.Register<ArasLiquidConnectButton, bool>(nameof(IsConnected));
@@ -40,7 +41,7 @@ public sealed class ArasLiquidConnectButton : Control
 
     public event EventHandler? Clicked;
 
-    private sealed record LogoPal(
+    private readonly record struct LogoPal(
         SKColor A1, SKColor A2, SKColor A3,
         SKColor S1, SKColor S2,
         SKColor W1, SKColor W2, SKColor W3,
@@ -104,16 +105,9 @@ public sealed class ArasLiquidConnectButton : Control
         H("#042F2E"), H("#115E59"), H("#02201F"),
         0.16f, 0.88f, 0.76f);
 
-    private static readonly LogoPal DisconnectHoverPal = new(
-        H("#FDA4AF"), H("#F43F5E"), H("#9F1239"),
-        H("#881337"), H("#4C0519"),
-        H("#FFE4E6"), H("#FB7185"), H("#E11D48"),
-        H("#4C0519"), H("#881337"), H("#3B0414"),
-        0.95f, 0.25f, 0.37f);
-
     private static readonly Dictionary<string, OrbTheme> ThemeMap = new(StringComparer.OrdinalIgnoreCase)
     {
-        [nameof(ETheme.CrystalGlass)] = new OrbTheme(
+        [nameof(ArasThemeKey.CrystalGlass)] = new OrbTheme(
             false, false,
             F(0.105f, 0.115f, 0.145f, 235), F(0.060f, 0.066f, 0.086f, 240),
             F(0.90f, 0.94f, 1.0f), F(0.0f, 0.02f, 0.06f),
@@ -122,7 +116,7 @@ public sealed class ArasLiquidConnectButton : Control
                 H("#BFE0FF"), H("#5EB0FF"), H("#0A84FF"), H("#082B55"), H("#0A5FB8"), H("#052655"),
                 0.28f, 0.62f, 0.98f)),
 
-        [nameof(ETheme.OledBlack)] = new OrbTheme(
+        [nameof(ArasThemeKey.OledBlack)] = new OrbTheme(
             false, false,
             F(0.052f, 0.058f, 0.068f), F(0.024f, 0.027f, 0.033f),
             F(0.95f, 0.97f, 1.0f), F(0.0f, 0.02f, 0.08f),
@@ -131,7 +125,7 @@ public sealed class ArasLiquidConnectButton : Control
                 H("#00F6FF"), H("#00A3FF"), H("#0B4BFF"), H("#062A8A"), H("#0A45B8"), H("#041E66"),
                 0.0f, 0.68f, 1.0f)),
 
-        [nameof(ETheme.MidnightViolet)] = new OrbTheme(
+        [nameof(ArasThemeKey.MidnightViolet)] = new OrbTheme(
             false, false,
             F(0.115f, 0.062f, 0.195f), F(0.068f, 0.032f, 0.130f),
             F(0.92f, 0.86f, 1.0f), F(0.06f, 0.01f, 0.12f),
@@ -140,7 +134,7 @@ public sealed class ArasLiquidConnectButton : Control
                 H("#E9D5FF"), H("#A855F7"), H("#6D28D9"), H("#2E1065"), H("#4C1D95"), H("#1B073D"),
                 0.62f, 0.30f, 0.96f)),
 
-        [nameof(ETheme.ObsidianSlate)] = new OrbTheme(
+        [nameof(ArasThemeKey.ObsidianSlate)] = new OrbTheme(
             false, false,
             F(0.095f, 0.118f, 0.165f), F(0.058f, 0.074f, 0.108f),
             F(0.88f, 0.92f, 0.98f), F(0.02f, 0.03f, 0.08f),
@@ -149,7 +143,7 @@ public sealed class ArasLiquidConnectButton : Control
                 H("#DBEAFE"), H("#60A5FA"), H("#2563EB"), H("#172554"), H("#1E40AF"), H("#0F172A"),
                 0.32f, 0.56f, 0.96f)),
 
-        [nameof(ETheme.EmeraldNoir)] = new OrbTheme(
+        [nameof(ArasThemeKey.EmeraldNoir)] = new OrbTheme(
             false, true,
             F(0.044f, 0.135f, 0.102f), F(0.022f, 0.082f, 0.060f),
             F(0.84f, 0.98f, 0.92f), F(0.01f, 0.07f, 0.04f),
@@ -158,7 +152,7 @@ public sealed class ArasLiquidConnectButton : Control
                 H("#A7F3D0"), H("#34D399"), H("#059669"), H("#022C22"), H("#065F46"), H("#011C15"),
                 0.12f, 0.78f, 0.54f)),
 
-        [nameof(ETheme.CrimsonNoir)] = new OrbTheme(
+        [nameof(ArasThemeKey.CrimsonNoir)] = new OrbTheme(
             false, false,
             F(0.155f, 0.044f, 0.072f), F(0.092f, 0.024f, 0.042f),
             F(1.0f, 0.88f, 0.90f), F(0.08f, 0.01f, 0.03f),
@@ -167,7 +161,7 @@ public sealed class ArasLiquidConnectButton : Control
                 H("#FFE4E6"), H("#FB7185"), H("#BE123C"), H("#4C0519"), H("#881337"), H("#2E0310"),
                 0.90f, 0.18f, 0.34f)),
 
-        [nameof(ETheme.PureWhite)] = new OrbTheme(
+        [nameof(ArasThemeKey.PureWhite)] = new OrbTheme(
             true, false,
             F(0.994f, 0.996f, 1.0f), F(0.924f, 0.938f, 0.962f),
             F(0.76f, 0.80f, 0.86f), F(0.11f, 0.13f, 0.18f),
@@ -176,7 +170,7 @@ public sealed class ArasLiquidConnectButton : Control
                 H("#38BDF8"), H("#0EA5E9"), H("#1D4ED8"), H("#1E3A8A"), H("#2563EB"), H("#172554"),
                 0.05f, 0.56f, 0.95f)),
 
-        [nameof(ETheme.WarmCream)] = new OrbTheme(
+        [nameof(ArasThemeKey.WarmCream)] = new OrbTheme(
             true, false,
             F(0.996f, 0.986f, 0.966f), F(0.934f, 0.900f, 0.844f),
             F(0.80f, 0.74f, 0.66f), F(0.22f, 0.16f, 0.10f),
@@ -185,7 +179,7 @@ public sealed class ArasLiquidConnectButton : Control
                 H("#FDE68A"), H("#F59E0B"), H("#B45309"), H("#78350F"), H("#B45309"), H("#451A03"),
                 0.85f, 0.52f, 0.08f)),
 
-        [nameof(ETheme.SoftVanilla)] = new OrbTheme(
+        [nameof(ArasThemeKey.SoftVanilla)] = new OrbTheme(
             true, false,
             F(1.0f, 0.995f, 0.976f), F(0.954f, 0.928f, 0.858f),
             F(0.82f, 0.78f, 0.68f), F(0.20f, 0.17f, 0.10f),
@@ -195,196 +189,317 @@ public sealed class ArasLiquidConnectButton : Control
                 0.34f, 0.32f, 0.88f)),
     };
 
-    // Real-time spring & orbital animation state
-    private readonly DispatcherTimer _timer;
-    private readonly Stopwatch _clock = Stopwatch.StartNew();
-    private double _lastSec;
+    // All interaction springs share one demand-driven render callback. The decorative
+    // progress phase has no operational meaning: it runs only while the VM reports busy.
+    private ArasSpring _scale = new(1), _dx = new(0), _dy = new(0);
+    private ArasSpring _active = new(0), _busy = new(0), _online = new(0), _glassBlend = new(1);
     private OrbTheme _theme;
-    private LogoPal _curPal;
-    private bool _isHover;
-    private bool _isDown;
-    private float _dragX, _dragY;
-    private float _s = 1f, _vs;
-    private float _ox, _vox, _oy, _voy;
-    private float _headAngle = 0.22f;
-    private float _orbitBlend;
-    private float _angVel;
-    private float _ringAngle = -90f;
-    private float _ringLen;
-    private bool _wasConnected;
+    private LogoPal _idleFrom;
+    private float _pointerX, _pointerY;
+    private float _heading = .22f, _ringAngle = -90f;
+    private double _sweep = 1;
+    private const double SweepSeconds = .30;
+    private TopLevel? _top;
+    private long _lastSample;
+    private bool _confirmed, _hasMouse, _focusRing, _enterHeld;
+    private ArasFrameLease? _frame;
+    private readonly List<Visual> _ancestors = new();
 
     public ArasLiquidConnectButton()
     {
         Cursor = new Cursor(StandardCursorType.Hand);
+        Focusable = true;
         ClipToBounds = false;
+        // Native Button supplies its automation peer and click semantics; the entire
+        // visible surface is rendered below, not by the platform's rectangular template.
+        Template = null;
         _theme = ResolveTheme();
-        _curPal = _theme.Idle;
-
-        _timer = new DispatcherTimer(DispatcherPriority.Render)
-        {
-            Interval = TimeSpan.FromMilliseconds(16)
-        };
-        _timer.Tick += OnTick;
+        _idleFrom = _theme.Idle;
+        AutomationProperties.SetName(this, "Connection");
     }
 
     protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
     {
         base.OnAttachedToVisualTree(e);
+        _top = TopLevel.GetTopLevel(this);
+        _frame = new ArasFrameLease(OnFrame);
+        foreach (var ancestor in this.GetVisualAncestors())
+        {
+            ancestor.PropertyChanged += OnAncestorChanged;
+            _ancestors.Add(ancestor);
+        }
         ArasThemeManager.ThemeChanged += OnThemeChanged;
+        ArasMotionPreferences.Changed += PreferencesChanged;
         _theme = ResolveTheme();
-        _curPal = GetTargetPal();
-        _lastSec = _clock.Elapsed.TotalSeconds;
-        _timer.Start();
+        _idleFrom = _theme.Idle;
+        _materialActive = ArasThemeManager.IsMaterialActive;
+        _materialPalette = null;
+        _materialRipple = 1;
+        _confirmed = IsConnected && !IsConnecting;
+        Sync(true);
     }
 
     protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
     {
-        _timer.Stop();
         ArasThemeManager.ThemeChanged -= OnThemeChanged;
+        ArasMotionPreferences.Changed -= PreferencesChanged;
+        foreach (var ancestor in _ancestors) ancestor.PropertyChanged -= OnAncestorChanged;
+        _ancestors.Clear();
+        _frame?.Cancel();
+        _top = null;
+        _frame = null;
+        _hasMouse = _focusRing = _enterHeld = false;
+        _lastSample = 0;
+        _pointerX = _pointerY = 0;
+        _sweep = 1;
         base.OnDetachedFromVisualTree(e);
     }
 
-    private void OnThemeChanged(string _)
+    private void OnAncestorChanged(object? sender, AvaloniaPropertyChangedEventArgs e)
     {
-        Dispatcher.UIThread.Post(() => _theme = ResolveTheme());
+        if (e.Property == IsVisibleProperty || e.Property == Window.WindowStateProperty)
+            Sync(true);
+    }
+
+    private void PreferencesChanged()
+    {
+        if (Dispatcher.UIThread.CheckAccess()) Sync(true);
+        else Dispatcher.UIThread.Post(() => Sync(true));
+    }
+
+    private void OnThemeChanged(string key)
+    {
+        if (!Dispatcher.UIThread.CheckAccess())
+        {
+            Dispatcher.UIThread.Post(() => OnThemeChanged(key));
+            return;
+        }
+        if (_top is null) return;
+        var wasMaterial = _materialActive;
+        _materialPalette = null;
+        _materialActive = string.Equals(key, ArasThemeManager.MaterialKey, StringComparison.OrdinalIgnoreCase);
+        if (_materialActive != wasMaterial)
+        {
+            _materialRipple = 1;
+            Sync(true);
+        }
+        var normalized = ArasThemeManager.NormalizeThemeKey(key);
+        var next = ThemeMap.GetValueOrDefault(normalized) ?? ThemeMap[nameof(ArasThemeKey.CrystalGlass)];
+        if (ReferenceEquals(next, _theme)) return;
+        SampleElapsed();
+        _idleFrom = Blend(_idleFrom, _theme.Idle, Unit(_glassBlend.Value));
+        _theme = next;
+        _glassBlend.Snap(0);
+        Sync();
     }
 
     private static OrbTheme ResolveTheme()
     {
         var key = ArasThemeManager.NormalizeThemeKey(ConfigTextHandler.Config?.UiItem?.CurrentTheme);
-        return ThemeMap.TryGetValue(key, out var t) ? t : ThemeMap[nameof(ETheme.CrystalGlass)];
+        return ThemeMap.GetValueOrDefault(key) ?? ThemeMap[nameof(ArasThemeKey.CrystalGlass)];
     }
 
     protected override void OnPointerEntered(PointerEventArgs e)
     {
         base.OnPointerEntered(e);
-        _isHover = true;
+        _hasMouse = e.Pointer.Type == PointerType.Mouse;
+        Sync();
     }
 
     protected override void OnPointerExited(PointerEventArgs e)
     {
         base.OnPointerExited(e);
-        _isHover = false;
-        _isDown = false;
-        _dragX = 0;
-        _dragY = 0;
+        _hasMouse = false;
+        _pointerX = _pointerY = 0;
+        Sync();
     }
 
     protected override void OnPointerMoved(PointerEventArgs e)
     {
         base.OnPointerMoved(e);
-        if (Bounds.Width <= 1 || Bounds.Height <= 1) return;
-        var pt = e.GetPosition(this);
-        var dx = (float)((pt.X - Bounds.Width * 0.5) / (Bounds.Width * 0.5));
-        var dy = (float)((pt.Y - Bounds.Height * 0.5) / (Bounds.Height * 0.5));
-        var pull = _isDown ? 5.0f : 2.2f;
-        _dragX = Math.Clamp(dx, -1f, 1f) * pull;
-        _dragY = Math.Clamp(dy, -1f, 1f) * pull;
+        if (!_hasMouse || Bounds.Width < 1 || Bounds.Height < 1) return;
+        var p = e.GetPosition(this);
+        _pointerX = (float)Math.Clamp(2 * p.X / Bounds.Width - 1, -1, 1);
+        _pointerY = (float)Math.Clamp(2 * p.Y / Bounds.Height - 1, -1, 1);
+        // Material's flat monogram has no cursor parallax. Storing the tap
+        // location does not warrant additional renders as the pointer moves.
+        if (!_materialActive) Sync();
     }
 
     protected override void OnPointerPressed(PointerPressedEventArgs e)
     {
+        if (_materialActive && Bounds.Width >= 1 && Bounds.Height >= 1)
+        {
+            var p = e.GetPosition(this);
+            _materialHitX = (float)Math.Clamp(2 * p.X / Bounds.Width - 1, -1, 1);
+            _materialHitY = (float)Math.Clamp(2 * p.Y / Bounds.Height - 1, -1, 1);
+        }
         base.OnPointerPressed(e);
-        if (e.GetCurrentPoint(this).Properties.IsLeftButtonPressed)
-        {
-            _isDown = true;
-            e.Handled = true;
-        }
     }
 
-    protected override void OnPointerReleased(PointerReleasedEventArgs e)
+    protected override void OnKeyDown(KeyEventArgs e)
     {
-        base.OnPointerReleased(e);
-        if (_isDown)
-        {
-            _isDown = false;
-            var pt = e.GetPosition(this);
-            if (pt.X >= -8 && pt.Y >= -8 && pt.X <= Bounds.Width + 8 && pt.Y <= Bounds.Height + 8)
-            {
-                _vs += 1.25f;
-                if (!IsConnected && !IsConnecting)
-                {
-                    _headAngle = 0.22f;
-                }
-                Clicked?.Invoke(this, EventArgs.Empty);
-            }
-            e.Handled = true;
-        }
+        if (_materialActive && e.Key is Key.Enter or Key.Space) _materialHitX = _materialHitY = 0;
+        if (e.Key == Key.Enter && _enterHeld) { e.Handled = true; return; }
+        if (e.Key == Key.Enter) _enterHeld = true;
+        base.OnKeyDown(e);
     }
 
-    private LogoPal GetTargetPal()
+    protected override void OnKeyUp(KeyEventArgs e)
     {
-        if (IsConnecting) return ConnectingPal;
-        if (IsConnected && _isHover) return DisconnectHoverPal;
-        if (IsConnected) return _theme.IsEmerald ? ConnectedAquaPal : ConnectedPal;
-        return _theme.Idle;
+        if (e.Key == Key.Enter) _enterHeld = false;
+        base.OnKeyUp(e);
     }
 
+    protected override void OnGotFocus(FocusChangedEventArgs e)
+    {
+        base.OnGotFocus(e);
+        _focusRing = e.NavigationMethod is NavigationMethod.Tab or NavigationMethod.Directional;
+        InvalidateVisual();
+    }
+
+    protected override void OnLostFocus(FocusChangedEventArgs e)
+    {
+        base.OnLostFocus(e);
+        _enterHeld = _focusRing = false;
+        InvalidateVisual();
+    }
+
+    protected override void OnClick()
+    {
+        if (!IsEffectivelyEnabled || IsConnecting) return;
+        base.OnClick();
+        Clicked?.Invoke(this, EventArgs.Empty);
+    }
+
+    protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
+    {
+        base.OnPropertyChanged(change);
+        if (_top is null) return;
+        if (change.Property == IsPressedProperty && _materialActive && IsPressed && IsEffectivelyEnabled)
+            _materialRipple = ArasMotionPreferences.CanAnimate(this) ? 0 : 1;
+        if (change.Property == IsConnectedProperty || change.Property == IsConnectingProperty)
+        {
+            bool confirmed = IsConnected && !IsConnecting;
+            if (confirmed != _confirmed) { _sweep = confirmed ? 0 : 1; _confirmed = confirmed; }
+            Sync();
+        }
+        else if (change.Property == IsPressedProperty || change.Property == IsEffectivelyEnabledProperty
+                 || change.Property == IsVisibleProperty)
+            Sync();
+    }
+
+    private static float Unit(double value) => (float)Math.Clamp(value, 0, 1);
     private static float Lerp(float a, float b, float t) => a + (b - a) * t;
-
     private static SKColor LerpCol(SKColor a, SKColor b, float t) =>
         new((byte)Math.Round(a.Red + (b.Red - a.Red) * t),
             (byte)Math.Round(a.Green + (b.Green - a.Green) * t),
             (byte)Math.Round(a.Blue + (b.Blue - a.Blue) * t),
             (byte)Math.Round(a.Alpha + (b.Alpha - a.Alpha) * t));
 
-    private void OnTick(object? sender, EventArgs e)
+    // Always interpolate from endpoints, never from already quantized RGB channels.
+    private static LogoPal Blend(LogoPal a, LogoPal b, float t)
     {
-        var now = _clock.Elapsed.TotalSeconds;
-        var dt = (float)Math.Clamp(now - _lastSec, 0.001, 0.04);
-        _lastSec = now;
+        if (t <= 0) return a;
+        if (t >= 1) return b;
+        return new(
+            LerpCol(a.A1,b.A1,t), LerpCol(a.A2,b.A2,t), LerpCol(a.A3,b.A3,t),
+            LerpCol(a.S1,b.S1,t), LerpCol(a.S2,b.S2,t),
+            LerpCol(a.W1,b.W1,t), LerpCol(a.W2,b.W2,t), LerpCol(a.W3,b.W3,t),
+            LerpCol(a.Ob1,b.Ob1,t), LerpCol(a.Ob2,b.Ob2,t), LerpCol(a.Ob3,b.Ob3,t),
+            Lerp(a.AccR,b.AccR,t), Lerp(a.AccG,b.AccG,t), Lerp(a.AccB,b.AccB,t));
+    }
 
-        if (IsConnected && !_wasConnected)
-        {
-            _vs += 1.4f;
-        }
-        _wasConnected = IsConnected;
+    private static void Aim(ref ArasSpring spring, double target, MotionSpec spec, bool snap)
+    {
+        if (snap) spring.Snap(target);
+        else if (spring.Target != target) spring.To(target, spec);
+    }
 
-        // Spring scale + magnetic pointer drag
-        var targetS = _isDown ? 0.962f : (_isHover ? 1.018f : 1.0f);
-        _vs += ((targetS - _s) * 320f - _vs * 26f) * dt;
-        _s += _vs * dt;
-
-        _vox += ((_dragX - _ox) * 220f - _vox * 22f) * dt;
-        _voy += ((_dragY - _oy) * 220f - _voy * 22f) * dt;
-        _ox += _vox * dt;
-        _oy += _voy * dt;
-
-        // Smooth palette interpolation
-        var tp = GetTargetPal();
-        var ce = Math.Min(1f, dt * 5.5f);
-        _curPal = new LogoPal(
-            LerpCol(_curPal.A1, tp.A1, ce), LerpCol(_curPal.A2, tp.A2, ce), LerpCol(_curPal.A3, tp.A3, ce),
-            LerpCol(_curPal.S1, tp.S1, ce), LerpCol(_curPal.S2, tp.S2, ce),
-            LerpCol(_curPal.W1, tp.W1, ce), LerpCol(_curPal.W2, tp.W2, ce), LerpCol(_curPal.W3, tp.W3, ce),
-            LerpCol(_curPal.Ob1, tp.Ob1, ce), LerpCol(_curPal.Ob2, tp.Ob2, ce), LerpCol(_curPal.Ob3, tp.Ob3, ce),
-            Lerp(_curPal.AccR, tp.AccR, ce), Lerp(_curPal.AccG, tp.AccG, ce), Lerp(_curPal.AccB, tp.AccB, ce));
-
-        // 3D orbital ribbon kinematics
-        var isActive = IsConnecting || IsConnected;
-        _orbitBlend = Lerp(_orbitBlend, isActive ? 1f : 0f, Math.Min(1f, dt * 6.0f));
-        var targetVel = IsConnecting ? -6.2f : (IsConnected ? -2.2f : 0f);
-        _angVel = Lerp(_angVel, targetVel, Math.Min(1f, dt * 3.6f));
-        _headAngle += _angVel * dt;
-
-        // Rim spinner arc kinematics
-        var targetRingLen = IsConnecting ? 145f : (IsConnected ? 506f : 0f);
-        _ringLen = Lerp(_ringLen, targetRingLen, Math.Min(1f, dt * 4.5f));
-        _ringAngle = (_ringAngle + (IsConnecting ? 240f : 28f) * dt) % 360f;
-
+    private void Sync(bool reset = false)
+    {
+        if (_top is null) return;
+        var animate = ArasMotionPreferences.CanAnimate(this);
+        if (animate && !reset) SampleElapsed();
+        bool snap = reset || !animate;
+        bool hover = _hasMouse && IsEffectivelyEnabled;
+        bool down = IsPressed && IsEffectivelyEnabled;
+        var pull = down ? 2.2 : 1.3;
+        Aim(ref _scale, !animate ? 1 : down ? .968 : hover ? 1.014 : 1,
+            down ? ArasMotionTokens.Press : ArasMotionTokens.Release, snap);
+        Aim(ref _dx, !_materialActive && hover && animate ? _pointerX * pull : 0, ArasMotionTokens.Hover, snap);
+        Aim(ref _dy, !_materialActive && hover && animate ? _pointerY * pull : 0, ArasMotionTokens.Hover, snap);
+        Aim(ref _active, IsConnecting || IsConnected ? 1 : 0, ArasMotionTokens.Connection, snap);
+        var shapeSpec = _materialActive ? MaterialMorphSpec : ArasMotionTokens.Connection;
+        Aim(ref _online, IsConnected && !IsConnecting ? 1 : 0, shapeSpec, snap);
+        Aim(ref _busy, IsConnecting ? 1 : 0, shapeSpec, snap);
+        if (_materialActive)
+            Aim(ref _materialRejected, _materialError && !IsConnected && !IsConnecting ? 1 : 0, shapeSpec, snap);
+        else if (_materialRejected.Value != 0 || _materialRejected.IsRunning)
+            _materialRejected.Snap(0);
+        Aim(ref _glassBlend, 1, ArasMotionTokens.Theme, snap);
+        if (snap) { _sweep = 1; _materialRipple = 1; _lastSample = 0; }
+        if (snap && !animate) { _heading = .22f; _ringAngle = -90; }
         InvalidateVisual();
+        if (animate && NeedsFrames) QueueFrame();
+    }
+
+    private bool NeedsFrames => IsConnecting || _scale.IsRunning || _dx.IsRunning ||
+        _dy.IsRunning || _active.IsRunning || _online.IsRunning || _busy.IsRunning || _glassBlend.IsRunning || _sweep < 1 || (_materialActive && (_materialRipple < 1 || _materialRejected.IsRunning));
+
+    private void QueueFrame()
+    {
+        if (_top is null || _frame is not { } lease || !lease.TryQueue()) return;
+        if (_lastSample == 0) _lastSample = Stopwatch.GetTimestamp();
+        _top.RequestAnimationFrame(lease.Deliver);
+    }
+
+    private void SampleElapsed()
+    {
+        var now = Stopwatch.GetTimestamp();
+        if (_lastSample == 0) return;
+        var dt = Stopwatch.GetElapsedTime(_lastSample, now).TotalSeconds;
+        _lastSample = now;
+        _scale.Step(dt); _dx.Step(dt); _dy.Step(dt);
+        _active.Step(dt); _online.Step(dt); _busy.Step(dt); _glassBlend.Step(dt);
+        // A long compositor stall may settle a spring; don't visually jump a ribbon revolution.
+        var phaseDt = (float)Math.Min(dt, .05);
+        var speed = Unit(_busy.Value);
+        _heading = (_heading - (1.85f * speed * phaseDt)) % (MathF.PI * 2);
+        _ringAngle = (_ringAngle + 78 * speed * phaseDt) % 360;
+        _sweep = Math.Min(1, _sweep + dt / SweepSeconds);
+        if (_materialActive)
+        {
+            _materialRipple = Math.Min(1, _materialRipple + dt / .28);
+            _materialRejected.Step(dt);
+        }
+    }
+
+    private void OnFrame()
+    {
+        if (!ArasMotionPreferences.CanAnimate(this)) { Sync(true); return; }
+        SampleElapsed();
+        InvalidateVisual();
+        if (NeedsFrames) QueueFrame();
+        else _lastSample = 0;
     }
 
     public override void Render(DrawingContext context)
     {
         if (Bounds.Width <= 2 || Bounds.Height <= 2) return;
+        if (_materialActive) { DrawMaterial(context); return; }
+        var active = Unit(_active.Value);
+        var busy = Unit(_busy.Value);
+        var idle = Blend(_idleFrom, _theme.Idle, Unit(_glassBlend.Value));
+        var connected = _theme.IsEmerald ? ConnectedAquaPal : ConnectedPal;
+        var pal = Blend(Blend(idle, connected, Unit(_online.Value)), ConnectingPal, busy);
         var snapshot = new DrawSnapshot(
-            Bounds, _theme, _curPal,
-            _s, _ox, _oy,
-            _orbitBlend, _headAngle,
-            IsConnecting, IsConnected,
-            _ringAngle, _ringLen,
-            (float)(_clock.Elapsed.TotalMilliseconds));
+            new Rect(Bounds.Size), _theme, pal,
+            (float)_scale.Value, (float)_dx.Value, (float)_dy.Value,
+            active, _heading,
+            busy, _focusRing,
+            _ringAngle, active * Lerp(506, 145, busy),
+            IsConnected && !IsConnecting ? (float)_sweep : 1);
         context.Custom(new OrbDrawOp(snapshot));
     }
 
@@ -397,11 +512,11 @@ public sealed class ArasLiquidConnectButton : Control
         float Oy,
         float OrbitBlend,
         float HeadAngle,
-        bool IsConnecting,
-        bool IsConnected,
+        float Busy,
+        bool FocusRing,
         float RingAngle,
         float RingLen,
-        float ElapsedMs);
+        float Sweep);
 
     private sealed class OrbDrawOp(DrawSnapshot s) : ICustomDrawOperation
     {
@@ -411,7 +526,8 @@ public sealed class ArasLiquidConnectButton : Control
 
         public Rect Bounds => s.Bounds.Inflate(24);
         public void Dispose() { }
-        public bool Equals(ICustomDrawOperation? other) => false;
+        private DrawSnapshot Snapshot => s;
+        public bool Equals(ICustomDrawOperation? other) => other is OrbDrawOp op && Snapshot == op.Snapshot;
         public bool HitTest(Point p) => s.Bounds.Contains(p);
 
         public void Render(ImmediateDrawingContext context)
@@ -434,39 +550,43 @@ public sealed class ArasLiquidConnectButton : Control
             // 1. OUTER SHADOW / AMBIENT GLOW
             if (s.Theme.IsLight)
             {
+                using var shPaintMaskFilter = SKMaskFilter.CreateBlur(SKBlurStyle.Normal, rad * 0.16f);
                 using var shPaint = new SKPaint
                 {
                     IsAntialias = true,
                     Color = s.Theme.ShadowTint.WithAlpha(34),
-                    MaskFilter = SKMaskFilter.CreateBlur(SKBlurStyle.Normal, rad * 0.16f)
+                    MaskFilter = shPaintMaskFilter
                 };
                 canvas.DrawCircle(cx, cy + rad * 0.12f, rad * 0.96f, shPaint);
 
+                using var accGlowMaskFilter = SKMaskFilter.CreateBlur(SKBlurStyle.Normal, rad * 0.22f);
                 using var accGlow = new SKPaint
                 {
                     IsAntialias = true,
                     Color = accent.WithAlpha((byte)(22 + 32 * active)),
-                    MaskFilter = SKMaskFilter.CreateBlur(SKBlurStyle.Normal, rad * 0.22f)
+                    MaskFilter = accGlowMaskFilter
                 };
                 canvas.DrawCircle(cx, cy + rad * 0.16f, rad * 0.88f, accGlow);
             }
             else
             {
+                using var darkShadowMaskFilter = SKMaskFilter.CreateBlur(SKBlurStyle.Normal, rad * 0.18f);
                 using var darkShadow = new SKPaint
                 {
                     IsAntialias = true,
                     Color = new SKColor(0, 0, 0, 110),
-                    MaskFilter = SKMaskFilter.CreateBlur(SKBlurStyle.Normal, rad * 0.18f)
+                    MaskFilter = darkShadowMaskFilter
                 };
                 canvas.DrawCircle(cx, cy + rad * 0.10f, rad * 0.95f, darkShadow);
 
                 if (active > 0.02f)
                 {
+                    using var accHaloMaskFilter = SKMaskFilter.CreateBlur(SKBlurStyle.Normal, rad * 0.28f);
                     using var accHalo = new SKPaint
                     {
                         IsAntialias = true,
                         Color = accent.WithAlpha((byte)(42 * active)),
-                        MaskFilter = SKMaskFilter.CreateBlur(SKBlurStyle.Normal, rad * 0.28f)
+                        MaskFilter = accHaloMaskFilter
                     };
                     canvas.DrawCircle(cx, cy, rad * 1.02f, accHalo);
                 }
@@ -480,26 +600,28 @@ public sealed class ArasLiquidConnectButton : Control
                 canvas.ClipPath(orbClip, SKClipOperation.Intersect, true);
 
                 // Core radial gradient
+                using var corePaintShader = SKShader.CreateRadialGradient(
+                        new SKPoint(cx, cy), rad,
+                        [s.Theme.CoreLight, s.Theme.CoreDark],
+                        [0f, 1f], SKShaderTileMode.Clamp);
                 using (var corePaint = new SKPaint
                 {
                     IsAntialias = true,
-                    Shader = SKShader.CreateRadialGradient(
-                        new SKPoint(cx, cy), rad,
-                        [s.Theme.CoreLight, s.Theme.CoreDark],
-                        [0f, 1f], SKShaderTileMode.Clamp)
+                    Shader = corePaintShader
                 })
                 {
                     canvas.DrawCircle(cx, cy, rad, corePaint);
                 }
 
                 // Bottom internal caustic bounce
+                using var bouncePaintShader = SKShader.CreateRadialGradient(
+                        new SKPoint(cx, cy + rad * 0.72f), rad * 0.78f,
+                        [accent.WithAlpha((byte)(s.Theme.IsLight ? (32 + 34 * active) : (26 + 34 * active))), accent.WithAlpha(0)],
+                        [0f, 1f], SKShaderTileMode.Clamp);
                 using (var bouncePaint = new SKPaint
                 {
                     IsAntialias = true,
-                    Shader = SKShader.CreateRadialGradient(
-                        new SKPoint(cx, cy + rad * 0.72f), rad * 0.78f,
-                        [accent.WithAlpha((byte)(s.Theme.IsLight ? (32 + 34 * active) : (26 + 34 * active))), accent.WithAlpha(0)],
-                        [0f, 1f], SKShaderTileMode.Clamp)
+                    Shader = bouncePaintShader
                 })
                 {
                     canvas.DrawCircle(cx, cy, rad, bouncePaint);
@@ -509,13 +631,14 @@ public sealed class ArasLiquidConnectButton : Control
                 canvas.Save();
                 canvas.Translate(cx - rad * 0.08f, cy - rad * 0.52f);
                 canvas.Scale(1.0f, 0.52f);
+                using var domePaintShader = SKShader.CreateRadialGradient(
+                        new SKPoint(s.Ox * .8f, s.Oy * .6f), rad * 0.68f,
+                        [s.Theme.RimBase.WithAlpha(s.Theme.IsLight ? (byte)64 : (byte)28), s.Theme.RimBase.WithAlpha(0)],
+                        [0f, 1f], SKShaderTileMode.Clamp);
                 using (var domePaint = new SKPaint
                 {
                     IsAntialias = true,
-                    Shader = SKShader.CreateRadialGradient(
-                        new SKPoint(0, 0), rad * 0.68f,
-                        [s.Theme.RimBase.WithAlpha(s.Theme.IsLight ? (byte)64 : (byte)28), s.Theme.RimBase.WithAlpha(0)],
-                        [0f, 1f], SKShaderTileMode.Clamp)
+                    Shader = domePaintShader
                 })
                 {
                     canvas.DrawCircle(0, 0, rad * 0.68f, domePaint);
@@ -523,12 +646,7 @@ public sealed class ArasLiquidConnectButton : Control
                 canvas.Restore();
 
                 // Inner specular bevel ring
-                using (var bevelPaint = new SKPaint
-                {
-                    IsAntialias = true,
-                    Style = SKPaintStyle.Stroke,
-                    StrokeWidth = Math.Max(4f, rad * 0.14f),
-                    Shader = SKShader.CreateLinearGradient(
+                using var bevelPaintShader = SKShader.CreateLinearGradient(
                         new SKPoint(cx - rad * 0.6f, cy - rad * 0.85f),
                         new SKPoint(cx + rad * 0.55f, cy + rad * 0.85f),
                         [
@@ -536,7 +654,13 @@ public sealed class ArasLiquidConnectButton : Control
                             SKColors.Transparent,
                             accent.WithAlpha((byte)(s.Theme.IsLight ? 24 : (22 + 30 * active)))
                         ],
-                        [0f, 0.52f, 1f], SKShaderTileMode.Clamp)
+                        [0f, 0.52f, 1f], SKShaderTileMode.Clamp);
+                using (var bevelPaint = new SKPaint
+                {
+                    IsAntialias = true,
+                    Style = SKPaintStyle.Stroke,
+                    StrokeWidth = Math.Max(4f, rad * 0.14f),
+                    Shader = bevelPaintShader
                 })
                 {
                     canvas.DrawCircle(cx, cy, rad - bevelPaint.StrokeWidth * 0.45f, bevelPaint);
@@ -558,12 +682,7 @@ public sealed class ArasLiquidConnectButton : Control
             }
 
             // Crisp directional glass specular rim line
-            using (var rimPaint = new SKPaint
-            {
-                IsAntialias = true,
-                Style = SKPaintStyle.Stroke,
-                StrokeWidth = 1.35f,
-                Shader = SKShader.CreateLinearGradient(
+            using var rimPaintShader = SKShader.CreateLinearGradient(
                     new SKPoint(cx - rad * 0.65f, cy - rad * 0.85f),
                     new SKPoint(cx + rad * 0.65f, cy + rad * 0.85f),
                     [
@@ -571,10 +690,23 @@ public sealed class ArasLiquidConnectButton : Control
                         s.Theme.RimBase.WithAlpha(s.Theme.IsLight ? (byte)90 : (byte)45),
                         accent.WithAlpha((byte)(70 + 85 * active))
                     ],
-                    [0f, 0.48f, 1f], SKShaderTileMode.Clamp)
+                    [0f, 0.48f, 1f], SKShaderTileMode.Clamp);
+            using (var rimPaint = new SKPaint
+            {
+                IsAntialias = true,
+                Style = SKPaintStyle.Stroke,
+                StrokeWidth = 1.35f,
+                Shader = rimPaintShader
             })
             {
                 canvas.DrawCircle(cx, cy, rad - 0.7f, rimPaint);
+            }
+
+            if (s.FocusRing)
+            {
+                using var focus = new SKPaint { IsAntialias = true, Style = SKPaintStyle.Stroke,
+                    StrokeWidth = 2, Color = s.Theme.IsLight ? new SKColor(24, 43, 67) : new SKColor(224, 237, 252) };
+                canvas.DrawCircle(cx, cy, rad + 3.2f, focus);
             }
 
             // 3. RIM SPINNER ARC (r = 80.5/86)
@@ -582,17 +714,18 @@ public sealed class ArasLiquidConnectButton : Control
             {
                 var ringRad = rad * (80.5f / 86f);
                 var sweepDeg = Math.Clamp((s.RingLen / 506f) * 360f, 1f, 360f);
-                var arcAlpha = (byte)Math.Clamp(Math.Round(active * (s.IsConnecting ? 230 : 108)), 0, 255);
+                var arcAlpha = (byte)Math.Clamp(Math.Round(active * Lerp(108, 190, s.Busy)), 0, 255);
+                using var arcPaintShader = SKShader.CreateSweepGradient(
+                        new SKPoint(cx, cy),
+                        [s.Pal.W1.WithAlpha(arcAlpha), s.Pal.A2.WithAlpha((byte)(arcAlpha * 0.3f)), s.Pal.A2.WithAlpha(0)],
+                        [0f, 0.55f, 1f]);
                 using var arcPaint = new SKPaint
                 {
                     IsAntialias = true,
                     Style = SKPaintStyle.Stroke,
                     StrokeWidth = 1.6f,
                     StrokeCap = SKStrokeCap.Round,
-                    Shader = SKShader.CreateSweepGradient(
-                        new SKPoint(cx, cy),
-                        [s.Pal.W1.WithAlpha(arcAlpha), s.Pal.A2.WithAlpha((byte)(arcAlpha * 0.3f)), s.Pal.A2.WithAlpha(0)],
-                        [0f, 0.55f, 1f])
+                    Shader = arcPaintShader
                 };
                 canvas.Save();
                 canvas.RotateDegrees(s.RingAngle, cx, cy);
@@ -611,7 +744,7 @@ public sealed class ArasLiquidConnectButton : Control
             SKPath? orbitFrontFill = null, orbitFrontSpec = null, orbitBackFill = null, orbitBackSpec = null;
             if (active > 0.01f)
             {
-                var arcSpan = s.IsConnecting ? 3.55f : 3.15f;
+                var arcSpan = Lerp(3.15f, 3.55f, s.Busy);
                 BuildRibbonPaths(s.HeadAngle, arcSpan, out orbitFrontFill, out orbitFrontSpec, out orbitBackFill, out orbitBackSpec);
             }
 
@@ -621,13 +754,14 @@ public sealed class ArasLiquidConnectButton : Control
                 if (orbitBackFill is not null && active > 0.01f)
                 {
                     var backAlpha = (byte)Math.Clamp(Math.Round(active * 0.88f * 255f), 0, 255);
+                    using var obPaintShader = SKShader.CreateLinearGradient(
+                            new SKPoint(76f, 128f), new SKPoint(435f, 384f),
+                            [s.Pal.Ob1.WithAlpha(backAlpha), s.Pal.Ob2.WithAlpha(backAlpha), s.Pal.Ob3.WithAlpha(backAlpha)],
+                            [0f, 0.55f, 1f], SKShaderTileMode.Clamp);
                     using var obPaint = new SKPaint
                     {
                         IsAntialias = true,
-                        Shader = SKShader.CreateLinearGradient(
-                            new SKPoint(76f, 128f), new SKPoint(435f, 384f),
-                            [s.Pal.Ob1.WithAlpha(backAlpha), s.Pal.Ob2.WithAlpha(backAlpha), s.Pal.Ob3.WithAlpha(backAlpha)],
-                            [0f, 0.55f, 1f], SKShaderTileMode.Clamp)
+                        Shader = obPaintShader
                     };
                     canvas.DrawPath(orbitBackFill, obPaint);
 
@@ -646,15 +780,17 @@ public sealed class ArasLiquidConnectButton : Control
                 }
 
                 // 4b. 'A' Body + Shadow Facet + Top Highlight
+                using var aPaintShader = SKShader.CreateLinearGradient(
+                        new SKPoint(348f, 72f), new SKPoint(133f, 450f),
+                        [s.Pal.A1, s.Pal.A2, s.Pal.A3],
+                        [0f, 0.46f, 1f], SKShaderTileMode.Clamp);
+                using var aPaintImageFilter = SKImageFilter.CreateDropShadow(0, 12, 10, 10,
+                        s.Theme.IsLight ? new SKColor(15, 23, 42, 36) : new SKColor(0, 0, 0, 145));
                 using (var aPaint = new SKPaint
                 {
                     IsAntialias = true,
-                    Shader = SKShader.CreateLinearGradient(
-                        new SKPoint(348f, 72f), new SKPoint(133f, 450f),
-                        [s.Pal.A1, s.Pal.A2, s.Pal.A3],
-                        [0f, 0.46f, 1f], SKShaderTileMode.Clamp),
-                    ImageFilter = SKImageFilter.CreateDropShadow(0, 12, 10, 10,
-                        s.Theme.IsLight ? new SKColor(15, 23, 42, 36) : new SKColor(0, 0, 0, 145))
+                    Shader = aPaintShader,
+                    ImageFilter = aPaintImageFilter
                 })
                 {
                     canvas.DrawPath(CachedAPath, aPaint);
@@ -663,13 +799,14 @@ public sealed class ArasLiquidConnectButton : Control
                 canvas.Save();
                 canvas.ClipPath(CachedAPath, SKClipOperation.Intersect, true);
 
+                using var sfPaintShader = SKShader.CreateLinearGradient(
+                        new SKPoint(333f, 164f), new SKPoint(102f, 384f),
+                        [s.Pal.S1.WithAlpha(184), s.Pal.S2.WithAlpha(118), s.Pal.S2.WithAlpha(0)],
+                        [0f, 0.60f, 1f], SKShaderTileMode.Clamp);
                 using (var sfPaint = new SKPaint
                 {
                     IsAntialias = true,
-                    Shader = SKShader.CreateLinearGradient(
-                        new SKPoint(333f, 164f), new SKPoint(102f, 384f),
-                        [s.Pal.S1.WithAlpha(184), s.Pal.S2.WithAlpha(118), s.Pal.S2.WithAlpha(0)],
-                        [0f, 0.60f, 1f], SKShaderTileMode.Clamp)
+                    Shader = sfPaintShader
                 })
                 {
                     canvas.DrawPath(CachedShadowFacetPath, sfPaint);
@@ -708,15 +845,17 @@ public sealed class ArasLiquidConnectButton : Control
                 if (dockedAlpha > 0.01f)
                 {
                     var dByte = (byte)Math.Round(dockedAlpha * 255f);
+                    using var swPaintShader = SKShader.CreateLinearGradient(
+                            new SKPoint(450f, 154f), new SKPoint(51f, 420f),
+                            [s.Pal.W1.WithAlpha(dByte), s.Pal.W2.WithAlpha(dByte), s.Pal.W3.WithAlpha(dByte)],
+                            [0f, 0.52f, 1f], SKShaderTileMode.Clamp);
+                    using var swPaintImageFilter = SKImageFilter.CreateDropShadow(0, 8, 5.5f, 5.5f,
+                            s.Theme.ShadowColor.WithAlpha((byte)(s.Theme.ShadowAlpha * dockedAlpha)));
                     using (var swPaint = new SKPaint
                     {
                         IsAntialias = true,
-                        Shader = SKShader.CreateLinearGradient(
-                            new SKPoint(450f, 154f), new SKPoint(51f, 420f),
-                            [s.Pal.W1.WithAlpha(dByte), s.Pal.W2.WithAlpha(dByte), s.Pal.W3.WithAlpha(dByte)],
-                            [0f, 0.52f, 1f], SKShaderTileMode.Clamp),
-                        ImageFilter = SKImageFilter.CreateDropShadow(0, 8, 5.5f, 5.5f,
-                            s.Theme.ShadowColor.WithAlpha((byte)(s.Theme.ShadowAlpha * dockedAlpha)))
+                        Shader = swPaintShader,
+                        ImageFilter = swPaintImageFilter
                     })
                     {
                         canvas.DrawPath(CachedSwooshPath, swPaint);
@@ -734,24 +873,29 @@ public sealed class ArasLiquidConnectButton : Control
                         canvas.DrawPath(CachedSwooshHighlightPath, swhPaint);
                     }
 
-                    // Shimmer sweep clipped to swoosh
-                    var shimmerX = ((s.ElapsedMs * 0.11f) % 980f) - 260f;
+                }
+
+                // One short specular pass after a real connected edge; settled states are still.
+                if (s.Sweep > 0 && s.Sweep < 1)
+                {
+                    var shimmerX = -230f + s.Sweep * 1000f;
                     canvas.Save();
-                    canvas.ClipPath(CachedSwooshPath, SKClipOperation.Intersect, true);
+                    canvas.ClipPath(CachedAPath, SKClipOperation.Intersect, true);
                     canvas.Skew(-0.404f, 0f);
-                    using var shimPaint = new SKPaint
-                    {
-                        IsAntialias = true,
-                        Shader = SKShader.CreateLinearGradient(
+                    using var shimPaintShader = SKShader.CreateLinearGradient(
                             new SKPoint(shimmerX, 0f), new SKPoint(shimmerX + 200f, 0f),
                             [
                                 new SKColor(255, 255, 255, 0),
-                                new SKColor(255, 255, 255, (byte)(178 * dockedAlpha)),
+                                new SKColor(255, 255, 255, (byte)(100 * MathF.Sin(s.Sweep * MathF.PI))),
                                 new SKColor(255, 255, 255, 0)
                             ],
-                            [0.42f, 0.50f, 0.58f], SKShaderTileMode.Clamp)
+                            [0.42f, 0.50f, 0.58f], SKShaderTileMode.Clamp);
+                    using var shimPaint = new SKPaint
+                    {
+                        IsAntialias = true,
+                        Shader = shimPaintShader
                     };
-                    canvas.DrawRect(shimmerX, 150f, 200f, 280f, shimPaint);
+                    canvas.DrawRect(shimmerX, 80f, 200f, 355f, shimPaint);
                     canvas.Restore();
                 }
 
@@ -759,15 +903,17 @@ public sealed class ArasLiquidConnectButton : Control
                 if (orbitFrontFill is not null && active > 0.01f)
                 {
                     var fAlpha = (byte)Math.Clamp(Math.Round(active * 255f), 0, 255);
+                    using var ofPaintShader = SKShader.CreateLinearGradient(
+                            new SKPoint(440f, 113f), new SKPoint(61f, 399f),
+                            [s.Pal.W1.WithAlpha(fAlpha), s.Pal.W2.WithAlpha(fAlpha), s.Pal.W3.WithAlpha(fAlpha)],
+                            [0f, 0.48f, 1f], SKShaderTileMode.Clamp);
+                    using var ofPaintImageFilter = SKImageFilter.CreateDropShadow(0, 8, 5.5f, 5.5f,
+                            s.Theme.ShadowColor.WithAlpha((byte)(s.Theme.ShadowAlpha * active)));
                     using var ofPaint = new SKPaint
                     {
                         IsAntialias = true,
-                        Shader = SKShader.CreateLinearGradient(
-                            new SKPoint(440f, 113f), new SKPoint(61f, 399f),
-                            [s.Pal.W1.WithAlpha(fAlpha), s.Pal.W2.WithAlpha(fAlpha), s.Pal.W3.WithAlpha(fAlpha)],
-                            [0f, 0.48f, 1f], SKShaderTileMode.Clamp),
-                        ImageFilter = SKImageFilter.CreateDropShadow(0, 8, 5.5f, 5.5f,
-                            s.Theme.ShadowColor.WithAlpha((byte)(s.Theme.ShadowAlpha * active)))
+                        Shader = ofPaintShader,
+                        ImageFilter = ofPaintImageFilter
                     };
                     canvas.DrawPath(orbitFrontFill, ofPaint);
 
@@ -816,12 +962,12 @@ public sealed class ArasLiquidConnectButton : Control
             out SKPath backFill, out SKPath backSpec)
         {
             const int n = 48;
-            var samples = new SamplePt[n + 1];
+            Span<SamplePt> samples = stackalloc SamplePt[n + 1];
             for (var i = 0; i <= n; i++)
             {
                 var u = (float)i / n;
                 var ang = headAngle - arcSpan * (1f - u);
-                var taper = MathF.Pow(MathF.Sin(u * MathF.PI), 0.72f);
+                var taper = MathF.Pow(Math.Max(0, MathF.Sin(u * MathF.PI)), 0.72f);
                 var dNotch = (u - 0.62f) / 0.075f;
                 var notch = MathF.Exp(-(dNotch * dNotch)) * 9.0f;
                 var pC = Project3D(ang, notch * 0.35f);
@@ -840,7 +986,7 @@ public sealed class ArasLiquidConnectButton : Control
             BuildSeg(samples, p => p.Z < 0.04f, out backFill, out backSpec);
         }
 
-        private static void BuildSeg(SamplePt[] samples, Func<SamplePt, bool> pred, out SKPath fill, out SKPath spec)
+        private static void BuildSeg(ReadOnlySpan<SamplePt> samples, Func<SamplePt, bool> pred, out SKPath fill, out SKPath spec)
         {
             fill = new SKPath();
             spec = new SKPath();

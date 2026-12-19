@@ -14,7 +14,7 @@
     Design.DataContext="{x:Static dd:DesignData.ClashProxies}"
     mc:Ignorable="d">
     <UserControl.Resources>
-        <conv:DelayColorConverter x:Key="DelayColorConverter" />
+        <conv:LatencyBandConverter x:Key="LatencyBandConverter" />
     </UserControl.Resources>
 
     <DockPanel Margin="4">
@@ -196,7 +196,8 @@
                                                 DockPanel.Dock="Right"
                                                 FontSize="11.5"
                                                 FontWeight="SemiBold"
-                                                Foreground="{Binding Path=Delay, Converter={StaticResource DelayColorConverter}}"
+                                                Classes="ArasLatency"
+                                                Tag="{Binding Delay, Converter={StaticResource LatencyBandConverter}}"
                                                 Text="{Binding DelayName}" />
                                             <TextBlock
                                                 FontSize="11.5"

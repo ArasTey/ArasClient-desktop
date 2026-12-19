@@ -51,11 +51,9 @@ public partial class ThemeSettingViewModel : MyReactiveObject
             .SubscribeAsync(async _ =>
             {
                 var validKey = ArasThemeManager.NormalizeThemeKey(CurrentTheme);
-                if (_config.UiItem.CurrentTheme != validKey)
+                if (ArasThemeManager.SelectedOrPendingKey != validKey)
                 {
-                    _config.UiItem.CurrentTheme = validKey;
-                    ModifyTheme();
-                    await ConfigTextHandler.SaveConfig();
+                    await ArasThemeManager.SelectAndSaveAsync(validKey);
                 }
             });
 

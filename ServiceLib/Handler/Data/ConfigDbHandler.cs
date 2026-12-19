@@ -44,6 +44,12 @@ public static class ConfigDbHandler
             item.AllowInsecure = profileItem.AllowInsecure;
             item.Fingerprint = profileItem.Fingerprint;
             item.Alpn = profileItem.Alpn;
+            item.CipherSuites = profileItem.CipherSuites;
+            item.CurvePreferences = profileItem.CurvePreferences;
+            item.EnableSessionResumption = profileItem.EnableSessionResumption;
+            item.DialMode = profileItem.DialMode;
+            item.TcpUserTimeout = profileItem.TcpUserTimeout;
+            item.TargetStrategy = profileItem.TargetStrategy;
 
             item.PublicKey = profileItem.PublicKey;
             item.ShortId = profileItem.ShortId;
@@ -53,6 +59,7 @@ public static class ConfigDbHandler
             item.Cert = profileItem.Cert;
             item.CertSha = profileItem.CertSha;
             item.EchConfigList = profileItem.EchConfigList;
+            item.EchOutbound = profileItem.EchOutbound;
             item.VerifyPeerCertByName = profileItem.VerifyPeerCertByName;
             item.Finalmask = profileItem.Finalmask;
             item.ProtoExtra = profileItem.ProtoExtra;
@@ -73,6 +80,8 @@ public static class ConfigDbHandler
             EConfigType.Anytls => await AddAnytlsServer(item),
             EConfigType.Naive => await AddNaiveServer(item),
             EConfigType.MASQUE => await AddMasqueServer(item),
+            // PattN: the fork's Aether profiles
+            EConfigType.Aether => await AddAetherServer(item),
             _ => -1,
         };
         return ret;
@@ -549,6 +558,9 @@ public static class ConfigDbHandler
         profileItem.Fingerprint = string.Empty;
         profileItem.Alpn = string.Empty;
         //profileItem.Alpn = "h3";
+        profileItem.CipherSuites = string.Empty;
+        profileItem.CurvePreferences = string.Empty;
+        profileItem.EnableSessionResumption = false;
         profileItem.Network = string.Empty;
 
         if (profileItem.StreamSecurity.IsNullOrEmpty())
@@ -752,6 +764,9 @@ public static class ConfigDbHandler
         profileItem.Password = profileItem.Password.TrimEx();
         profileItem.Fingerprint = string.Empty;
         profileItem.Alpn = string.Empty;
+        profileItem.CipherSuites = string.Empty;
+        profileItem.CurvePreferences = string.Empty;
+        profileItem.EnableSessionResumption = false;
         profileItem.Network = string.Empty;
         profileItem.AllowInsecure = string.Empty;
         if (profileItem.StreamSecurity.IsNullOrEmpty())
@@ -777,6 +792,50 @@ public static class ConfigDbHandler
         {
             profileItem.StreamSecurity = Global.StreamSecurity;
         }
+        await AddServerCommon(profileItem, toFile);
+        return 0;
+    }
+
+    /// <summary>
+    /// PattN: add or edit an Aether profile. Xray alone runs it. Its settings are the Aether fields of its protocol
+    /// extra; besides them it keeps only its pinned endpoint (Address/Port; none for a profile that scans) and the
+    /// finalMask, dialMode, tcpUserTimeout and targetStrategy of its outbounds. Every other column is cleared, so that an imported
+    /// profile and an edited one with the same settings are the same profile to the duplicate check. As in PattNG, a
+    /// profile is stored as it comes and never refused: the Aether editor refuses a profile with a problem on its next
+    /// save, and normalizes it before it calls this.
+    /// </summary>
+    /// <param name="profileItem">Aether profile to add</param>
+    /// <param name="toFile">Whether to save to file</param>
+    /// <returns>0</returns>
+    public static async Task<int> AddAetherServer(ProfileItem profileItem, bool toFile = true)
+    {
+        profileItem.ConfigType = EConfigType.Aether;
+        profileItem.CoreType = ECoreType.Xray;
+
+        profileItem.Address = profileItem.Address.TrimEx();
+        profileItem.Password = string.Empty;
+        profileItem.Username = string.Empty;
+        profileItem.Network = Global.DefaultNetwork;
+        profileItem.StreamSecurity = string.Empty;
+        profileItem.Sni = string.Empty;
+        profileItem.Alpn = string.Empty;
+        profileItem.Fingerprint = string.Empty;
+        profileItem.CipherSuites = string.Empty;
+        profileItem.CurvePreferences = string.Empty;
+        profileItem.EnableSessionResumption = false;
+        profileItem.AllowInsecure = string.Empty;
+        profileItem.PublicKey = string.Empty;
+        profileItem.ShortId = string.Empty;
+        profileItem.SpiderX = string.Empty;
+        profileItem.Mldsa65Verify = string.Empty;
+        profileItem.Cert = string.Empty;
+        profileItem.CertSha = string.Empty;
+        profileItem.EchConfigList = string.Empty;
+        profileItem.EchOutbound = string.Empty;
+        profileItem.VerifyPeerCertByName = string.Empty;
+        profileItem.MuxEnabled = null;
+        profileItem.SetTransportExtra(new TransportExtraItem());
+
         await AddServerCommon(profileItem, toFile);
         return 0;
     }
@@ -980,6 +1039,30 @@ public static class ConfigDbHandler
     }
 
     /// <summary>
+    /// Remove insecure profiles in a group, or all groups when subId is empty.
+    /// </summary>
+    /// <returns>Number of removed profiles, or -1 if the operation fails.</returns>
+    public static async Task<int> RemoveInsecureServers(string subId)
+    {
+        var profiles = await ConfigDbQuery.ProfileItems(subId);
+        if (profiles is null)
+        {
+            return -1;
+        }
+
+        var matches = profiles
+            .Where(item => InsecureNodeChecker.IsInsecure(
+                item, AppManager.Instance.GetCoreType(item, item.ConfigType)))
+            .ToList();
+
+        if (matches.Count > 0 && await RemoveServers(matches) != 0)
+        {
+            return -1;
+        }
+        return matches.Count;
+    }
+
+    /// <summary>
     /// Common server addition logic used by all server types
     /// Sets common properties and handles sorting and persistence
     /// </summary>
@@ -1084,6 +1167,15 @@ public static class ConfigDbHandler
                && AreEqual(o.PublicKey, n.PublicKey)
                && AreEqual(o.ShortId, n.ShortId)
                && AreEqual(o.Finalmask, n.Finalmask)
+               && AreEqual(o.EchOutbound, n.EchOutbound)
+               // PattN: two Aether profiles are the same only with every setting alike (PattNG duplicateIdentity): the
+               // whole protocol extra, which holds their Aether settings and is a record compared field by field, and
+               // the dialMode, tcpUserTimeout and targetStrategy of their outbounds
+               && (o.ConfigType != EConfigType.Aether
+                   || (oProtocolExtra == nProtocolExtra
+                       && AreEqual(o.DialMode, n.DialMode)
+                       && (o.TcpUserTimeout is > 0 ? o.TcpUserTimeout : null) == (n.TcpUserTimeout is > 0 ? n.TcpUserTimeout : null)
+                       && AreEqual(o.TargetStrategy, n.TargetStrategy)))
                && (!remarks || o.Remarks == n.Remarks);
 
         static bool AreEqual(string? a, string? b)
@@ -1379,13 +1471,9 @@ public static class ConfigDbHandler
             return -1;
         }
 
-        var subFilter = string.Empty;
-        var preResolver = string.Empty;
-        if (isSub && subid.IsNotEmpty())
-        {
-            subFilter = (await ConfigDbQuery.GetSubItem(subid))?.Filter ?? "";
-            preResolver = (await ConfigDbQuery.GetSubItem(subid))?.PreResolver ?? "";
-        }
+        var subItem = await GetSubItemForImport(subid, isSub);
+        var subFilter = subItem?.Filter ?? "";
+        var preResolver = subItem?.PreResolver ?? "";
 
         var dnsClient = preResolver.IsNullOrEmpty() ? null : EndpointResolveManager.BuildDnsClient(preResolver);
         var dnsCache = new ConcurrentDictionary<string, Lazy<Task<string>>>();
@@ -1439,6 +1527,9 @@ public static class ConfigDbHandler
                 }
                 profileItem.Subid = subid;
                 profileItem.IsSub = isSub;
+                ApplySubOverrides(profileItem, subItem);
+                // PattN: WebSocket and HTTPUpgrade connect only with alpn http/1.1 or none, which shared links often lack (PattNG)
+                TlsSettingsCheck.FixImportedAlpn(profileItem);
 
                 if (dnsClient is not null && profileItem.Address.IsNotEmpty() && !Utils.IsIpAddress(profileItem.Address))
                 {
@@ -1450,30 +1541,10 @@ public static class ConfigDbHandler
                             var ipList = await dnsClient.TryResolveIpv46Async(key, cancellationToken);
                             return ipList.FirstOrDefault()?.ToString() ?? key;
                         })).Value;
-                    if (!string.IsNullOrEmpty(resolvedAddress))
+                    if (!string.IsNullOrEmpty(resolvedAddress) && resolvedAddress != address)
                     {
                         profileItem.Address = resolvedAddress;
-                    }
-                    // host -> serverName -> address
-                    if (!profileItem.StreamSecurity.IsNullOrEmpty()
-                        && profileItem.Sni.IsNullOrEmpty())
-                    {
-                        profileItem.Sni = profileItem.Address;
-                    }
-                    var requestHostTransport = new HashSet<string>
-                    {
-                        nameof(ETransport.ws),
-                        nameof(ETransport.httpupgrade),
-                        nameof(ETransport.xhttp),
-                        //nameof(ETransport.grpc),
-                    };
-                    if (requestHostTransport.Contains(profileItem.GetNetwork())
-                        && profileItem.GetTransportExtra().Host.IsNullOrEmpty())
-                    {
-                        profileItem.SetTransportExtra(profileItem.GetTransportExtra() with
-                        {
-                            Host = profileItem.Sni,
-                        });
+                        KeepDomainForSniAndHost(profileItem, address);
                     }
                 }
 
@@ -1501,6 +1572,8 @@ public static class ConfigDbHandler
                 EConfigType.Anytls => await AddAnytlsServer(profileItem, false),
                 EConfigType.Naive => await AddNaiveServer(profileItem, false),
                 EConfigType.MASQUE => await AddMasqueServer(profileItem, false),
+                // PattN: aether:// links, a subscription's overrides applied as they are, as PattNG applies them
+                EConfigType.Aether => await AddAetherServer(profileItem, false),
                 _ => -1,
             };
 
@@ -1518,6 +1591,41 @@ public static class ConfigDbHandler
 
         await SaveConfig();
         return countServers;
+    }
+
+    /// <summary>
+    /// After the pre-resolver replaces the address with an IP, keep TLS SNI and the HTTP Host header
+    /// on the original domain, the same values the core would have derived from the domain
+    /// (sni -> transport host -> address).
+    /// </summary>
+    private static void KeepDomainForSniAndHost(ProfileItem profileItem, string domain)
+    {
+        var transport = profileItem.GetTransportExtra();
+        var network = profileItem.GetNetwork();
+        // These protocols always use TLS; their StreamSecurity is only defaulted later, when the server is added.
+        var useTls = !string.IsNullOrEmpty(profileItem.StreamSecurity)
+            || profileItem.ConfigType is EConfigType.Trojan or EConfigType.Hysteria2 or EConfigType.TUIC
+                or EConfigType.Anytls or EConfigType.Naive or EConfigType.MASQUE;
+        if (useTls && profileItem.Sni.IsNullOrEmpty())
+        {
+            profileItem.Sni = domain;
+        }
+
+        if (network is nameof(ETransport.ws) or nameof(ETransport.httpupgrade) or nameof(ETransport.xhttp)
+            && transport.Host.IsNullOrEmpty())
+        {
+            profileItem.SetTransportExtra(transport with
+            {
+                Host = profileItem.Sni.IsNullOrEmpty() ? domain : profileItem.Sni,
+            });
+        }
+        if (network is nameof(ETransport.grpc) && transport.GrpcAuthority.IsNullOrEmpty())
+        {
+            profileItem.SetTransportExtra(transport with
+            {
+                GrpcAuthority = profileItem.Sni.IsNullOrEmpty() ? domain : profileItem.Sni,
+            });
+        }
     }
 
     /// <summary>
@@ -1742,11 +1850,13 @@ public static class ConfigDbHandler
         var lstSsServer = ShadowsocksFmt.ResolveSip008(strData);
         if (lstSsServer?.Count > 0)
         {
+            var subItem = await GetSubItemForImport(subid, isSub);
             var counter = 0;
             foreach (var ssItem in lstSsServer)
             {
                 ssItem.Subid = subid;
                 ssItem.IsSub = isSub;
+                ApplySubOverrides(ssItem, subItem);
                 if (await AddShadowsocksServer(ssItem) == 0)
                 {
                     counter++;
@@ -1773,11 +1883,13 @@ public static class ConfigDbHandler
         var lstServer = WireguardFmt.ResolveConfig(strData);
         if (lstServer?.Count > 0)
         {
+            var subItem = await GetSubItemForImport(subid, isSub);
             var counter = 0;
             foreach (var item in lstServer)
             {
                 item.Subid = subid;
                 item.IsSub = isSub;
+                ApplySubOverrides(item, subItem);
                 if (await AddWireguardServer(item) == 0)
                 {
                     counter++;
@@ -1799,12 +1911,19 @@ public static class ConfigDbHandler
         var lstServer = InnerFmt.Resolve(strData, subid);
         if (lstServer?.Count > 0)
         {
+            var subItem = await GetSubItemForImport(subid, isSub);
             var counter = 0;
             List<ProfileItem> lstAdd = [];
             foreach (var profileItem in lstServer)
             {
                 profileItem.Subid = subid;
                 profileItem.IsSub = isSub;
+                if (!profileItem.ConfigType.IsComplexType())
+                {
+                    ApplySubOverrides(profileItem, subItem);
+                }
+                // PattN: WebSocket and HTTPUpgrade connect only with alpn http/1.1 or none, which shared links often lack (PattNG)
+                TlsSettingsCheck.FixImportedAlpn(profileItem);
 
                 var addStatus = profileItem.ConfigType switch
                 {
@@ -1839,6 +1958,40 @@ public static class ConfigDbHandler
         }
 
         return -1;
+    }
+
+    /// <summary>
+    /// Get the subscription an import belongs to, or null when the import is not a subscription update
+    /// </summary>
+    private static async Task<SubItem?> GetSubItemForImport(string subid, bool isSub)
+    {
+        if (!isSub || subid.IsNullOrEmpty())
+        {
+            return null;
+        }
+        return await ConfigDbQuery.GetSubItem(subid);
+    }
+
+    /// <summary>
+    /// Replace the address and/or port of a profile imported from a subscription with the
+    /// override values configured on that subscription. Empty override values leave the profile unchanged.
+    /// </summary>
+    /// <param name="profileItem">Profile imported from the subscription</param>
+    /// <param name="subItem">Subscription the profile belongs to, or null</param>
+    public static void ApplySubOverrides(ProfileItem profileItem, SubItem? subItem)
+    {
+        if (subItem is null)
+        {
+            return;
+        }
+        if (subItem.OverrideAddress.IsNotEmpty())
+        {
+            profileItem.Address = subItem.OverrideAddress!.Trim();
+        }
+        if (subItem.OverridePort is > 0 and <= 65535)
+        {
+            profileItem.Port = subItem.OverridePort.Value;
+        }
     }
 
     /// <summary>
@@ -1968,7 +2121,7 @@ public static class ConfigDbHandler
     public static async Task<int> AddSubItem(string url)
     {
         //already exists
-        var count = await SQLiteHelper.Instance.TableAsync<SubItem>().CountAsync(e => e.Url == url);
+        var count = await SQLiteHelper.Instance.TableAsync<SubItem>().CountAsync(e => e.SubItemType == ESubItemType.Subscription && e.Url == url);
         if (count > 0)
         {
             return 0;
@@ -1976,6 +2129,7 @@ public static class ConfigDbHandler
         SubItem subItem = new()
         {
             Id = string.Empty,
+            SubItemType = ESubItemType.Subscription,
             Url = url
         };
 
@@ -2014,6 +2168,7 @@ public static class ConfigDbHandler
         else
         {
             item.Remarks = subItem.Remarks;
+            item.SubItemType = subItem.SubItemType;
             item.Url = subItem.Url;
             item.MoreUrl = subItem.MoreUrl;
             item.Enabled = subItem.Enabled;
@@ -2029,6 +2184,8 @@ public static class ConfigDbHandler
             item.PreSocksPort = subItem.PreSocksPort;
             item.Memo = subItem.Memo;
             item.CustomCoreType = subItem.CustomCoreType;
+            item.OverrideAddress = subItem.OverrideAddress;
+            item.OverridePort = subItem.OverridePort;
             item.PreResolver = subItem.PreResolver;
         }
 
@@ -2073,11 +2230,11 @@ public static class ConfigDbHandler
         var customProfile = await SQLiteHelper.Instance.TableAsync<ProfileItem>().Where(t => t.Subid == subid && (t.ConfigType == EConfigType.Custom || t.ConfigType == EConfigType.Outbound)).ToListAsync();
         if (isSub)
         {
-            await SQLiteHelper.Instance.ExecuteAsync($"delete from ProfileItem where isSub = 1 and subid = '{subid}'");
+            await SQLiteHelper.Instance.ExecuteAsync("delete from ProfileItem where isSub = 1 and subid = ?", subid);
         }
         else
         {
-            await SQLiteHelper.Instance.ExecuteAsync($"delete from ProfileItem where subid = '{subid}'");
+            await SQLiteHelper.Instance.ExecuteAsync("delete from ProfileItem where subid = ?", subid);
         }
         foreach (var item in customProfile)
         {
@@ -2180,8 +2337,17 @@ public static class ConfigDbHandler
         {
             item.Id = Utils.GetGuid(false);
         }
-        routingItem.RuleNum = lstRules.Count;
-        routingItem.RuleSet = JsonUtils.Serialize(lstRules, false);
+
+        var normalized = RoutingRuleUtils.Normalize(lstRules, routingItem.FinalOutboundTag);
+        if (normalized.Changed)
+        {
+            // A catch-all rule is the fallback outbound, not a rule.
+            routingItem.FinalOutboundTag = normalized.FinalOutboundTag;
+            Logging.SaveLog($"AddBatchRoutingRules: {routingItem.Remarks} final={routingItem.FinalOutboundTag}, removed {normalized.RemovedCount} rule(s)");
+        }
+
+        routingItem.RuleNum = normalized.Rules.Count;
+        routingItem.RuleSet = JsonUtils.Serialize(normalized.Rules, false);
 
         if (routingItem.Id.IsNullOrEmpty())
         {
@@ -2335,7 +2501,7 @@ public static class ConfigDbHandler
     /// <returns>0 if successful</returns>
     public static async Task<int> InitRouting(bool blImportAdvancedRules = false)
     {
-        if (CurrentConfig.ConstItem.RouteRulesTemplateSourceUrl.IsNullOrEmpty())
+        if (CurrentConfig.RoutingBasicItem.RouteRulesTemplateSourceUrl.IsNullOrEmpty())
         {
             await InitBuiltinRouting(blImportAdvancedRules);
         }
@@ -2357,7 +2523,7 @@ public static class ConfigDbHandler
     public static async Task<int> InitExternalRouting(bool blImportAdvancedRules = false)
     {
         using var downloadHandle = await DownloadService.CreateDownloadServiceWithCheck();
-        var templateContent = await downloadHandle.TryDownloadString(CurrentConfig.ConstItem.RouteRulesTemplateSourceUrl);
+        var templateContent = await downloadHandle.TryDownloadString(CurrentConfig.RoutingBasicItem.RouteRulesTemplateSourceUrl);
         if (templateContent.IsNullOrEmpty())
         {
             return await InitBuiltinRouting(blImportAdvancedRules); // fallback
@@ -2397,6 +2563,15 @@ public static class ConfigDbHandler
             item.Enabled = true;
             item.Sort = ++maxSort;
             item.Url = string.Empty;
+            item.RuleVersion = RoutingItem.CurrentRuleVersion;
+
+            //PattN: the Iran template still ships what PattN removed from its Iran direct rule-set; clean it before storing
+            if (item.Remarks == IranDirectRoutingRemarks)
+            {
+                item.RuleSet = ruleSetsString;
+                CleanIranDirectRouting(item);
+                ruleSetsString = item.RuleSet;
+            }
 
             await AddBatchRoutingRules(item, ruleSetsString);
 
@@ -2411,6 +2586,124 @@ public static class ConfigDbHandler
     }
 
     /// <summary>
+    /// PattN: rewrite the Iran direct-domain rule from "geosite:ir" (Iran-v2ray-rules only) to
+    /// "domain:ir" + "geosite:category-ir" (present in every geosite source), as custom_routing_white_iran has now
+    /// </summary>
+    /// <param name="rules">Rules of the stored Iran routing</param>
+    /// <returns>true when a rule was changed</returns>
+    public static bool MigrateIranDirectDomains(List<RulesItem> rules)
+    {
+        var changed = false;
+        foreach (var rule in rules)
+        {
+            if (rule.Domain is null || rule.OutboundTag != Global.DirectTag)
+            {
+                continue;
+            }
+            var index = rule.Domain.FindIndex(t => string.Equals(t, "geosite:ir", StringComparison.OrdinalIgnoreCase));
+            if (index < 0)
+            {
+                continue;
+            }
+            rule.Domain.RemoveAt(index);
+            if (!rule.Domain.Contains("geosite:category-ir", StringComparer.OrdinalIgnoreCase))
+            {
+                rule.Domain.Insert(index, "geosite:category-ir");
+            }
+            if (!rule.Domain.Contains("domain:ir", StringComparer.OrdinalIgnoreCase))
+            {
+                rule.Domain.Insert(index, "domain:ir");
+            }
+            changed = true;
+        }
+        return changed;
+    }
+
+    /// <summary>
+    /// PattN: remove the "port 0-65535 -> proxy" rule that custom_routing_white_iran used to end with. It matched every
+    /// connection by its port before an IPIfNonMatch domain strategy could resolve the domain, so the Iran IP rule never
+    /// applied to domains. What no rule matches still goes to the proxy without it: the first outbound, or the final
+    /// balancer rule. A rule that was edited since is left alone.
+    /// </summary>
+    /// <param name="rules">Rules of the stored Iran routing</param>
+    /// <returns>The number of rules removed</returns>
+    public static int RemoveIranProxyCatchAll(List<RulesItem> rules)
+    {
+        return rules.RemoveAll(t => t.Remarks == "سایر موارد - پراکسی"
+            && t.OutboundTag == Global.ProxyTag
+            && t.Port == "0-65535"
+            && string.IsNullOrEmpty(t.Network)
+            && t.InboundTag is null or []
+            && t.Ip is null or []
+            && t.Domain is null or []
+            && t.Protocol is null or []
+            && t.Process is null or []);
+    }
+
+    /// <summary>
+    /// PattN: name of the Iran direct rule-set, which the Iran template (Iran-v2ray-rules) imports under the same name
+    /// </summary>
+    public const string IranDirectRoutingRemarks = "IR-ایران مستقیم، بقیه پراکسی";
+
+    /// <summary>
+    /// PattN: name of the Iran global proxy rule-set
+    /// </summary>
+    public const string IranGlobalProxyRoutingRemarks = "IR-پراکسی سراسری";
+
+    /// <summary>
+    /// PattN: clean an Iran direct rule-set of what custom_routing_white_iran no longer has and the Iran template
+    /// (Iran-v2ray-rules) still ships:
+    /// the IPOnDemand domain strategy, which 7.24.8-P5 stored too, so that the default (AsIs) applies;
+    /// the "8.8.8.8 -> direct" rule for domestic DNS, which the direct-dns routing rule covers now;
+    /// "geosite:ir" (Iran-v2ray-rules only), which releases up to 7.25.1-P24 shipped too (see MigrateIranDirectDomains);
+    /// and the "port 0-65535 -> proxy" rule, which releases up to 7.25.2-P28 ended with too (see RemoveIranProxyCatchAll)
+    /// </summary>
+    /// <param name="item">An Iran direct rule-set, stored or being imported</param>
+    /// <returns>true when the rule-set changed</returns>
+    public static bool CleanIranDirectRouting(RoutingItem item)
+    {
+        var changed = false;
+        if (item.DomainStrategy == Global.IPOnDemand)
+        {
+            item.DomainStrategy = string.Empty;
+            changed = true;
+        }
+
+        var rules = JsonUtils.Deserialize<List<RulesItem>>(item.RuleSet) ?? [];
+        var removedCount = rules.RemoveAll(t => t.Remarks == "تبدیل نام دامنه های ایران - مستقیم"
+            && t.OutboundTag == Global.DirectTag
+            && t.Ip is ["8.8.8.8"]);
+        removedCount += RemoveIranProxyCatchAll(rules);
+        var domainsMigrated = MigrateIranDirectDomains(rules);
+        if (removedCount > 0 || domainsMigrated)
+        {
+            item.RuleNum = rules.Count;
+            item.RuleSet = JsonUtils.Serialize(rules, false);
+            changed = true;
+        }
+        return changed;
+    }
+
+    /// <summary>
+    /// PattN: clean every Iran direct rule-set of items (see CleanIranDirectRouting), not only the first one: "Import Rules"
+    /// adds the one of the Iran template under the same name next to PattN's own
+    /// </summary>
+    /// <param name="items">Stored routing rule-sets</param>
+    /// <returns>The rule-sets that changed, to be saved</returns>
+    public static List<RoutingItem> CleanIranDirectRoutings(IEnumerable<RoutingItem> items)
+    {
+        var changed = new List<RoutingItem>();
+        foreach (var item in items.Where(t => t.Remarks == IranDirectRoutingRemarks))
+        {
+            if (CleanIranDirectRouting(item))
+            {
+                changed.Add(item);
+            }
+        }
+        return changed;
+    }
+
+    /// <summary>
     /// Initialize built-in routing rules
     /// Creates default routing configurations (whitelist, blacklist, global)
     /// </summary>
@@ -2422,28 +2715,15 @@ public static class ConfigDbHandler
         var ver = "V4-";
         var items = await ConfigDbQuery.RoutingItems();
 
-        //TODO Temporary code to be removed later
-        var lockItem = items?.FirstOrDefault(t => t.Locked == true);
-        if (lockItem != null)
+        //PattN TODO Temporary code to be removed later: clean every Iran direct rule-set that an older release stored,
+        //or that "Import Rules" took from the Iran template before it was cleaned on import (see CleanIranDirectRouting)
+        foreach (var iranDirectItem in CleanIranDirectRoutings(items ?? []))
         {
-            await ConfigDbHandler.RemoveRoutingItem(lockItem);
-            items = await ConfigDbQuery.RoutingItems();
+            await SQLiteHelper.Instance.UpdateAsync(iranDirectItem);
         }
 
         if (!blImportAdvancedRules && items.Count() > 0) // items.Count(u => u.Remarks.StartsWith(ver)) > 0)
         {
-            //migrate
-            //TODO Temporary code to be removed later
-            if (CurrentConfig.RoutingBasicItem.RoutingIndexId.IsNotEmpty())
-            {
-                var item = items.FirstOrDefault(t => t.Id == CurrentConfig.RoutingBasicItem.RoutingIndexId);
-                if (item != null)
-                {
-                    await SetDefaultRouting(item);
-                }
-                CurrentConfig.RoutingBasicItem.RoutingIndexId = string.Empty;
-            }
-
             return 0;
         }
 
@@ -2451,33 +2731,56 @@ public static class ConfigDbHandler
         //Bypass the mainland
         var item2 = new RoutingItem()
         {
-            Remarks = "Smart Bypass (Whitelist)",
+            Remarks = $"{ver}绕过大陆(Whitelist)",
             Url = string.Empty,
             Sort = maxSort + 1,
+            RuleVersion = RoutingItem.CurrentRuleVersion,
         };
         await AddBatchRoutingRules(item2, EmbedUtils.GetEmbedText(Global.CustomRoutingFileName + "white"));
 
         //Blacklist
         var item3 = new RoutingItem()
         {
-            Remarks = "Direct Except Blocked (Blacklist)",
+            Remarks = $"{ver}黑名单(Blacklist)",
             Url = string.Empty,
             Sort = maxSort + 2,
+            RuleVersion = RoutingItem.CurrentRuleVersion,
         };
         await AddBatchRoutingRules(item3, EmbedUtils.GetEmbedText(Global.CustomRoutingFileName + "black"));
 
         //Global
         var item1 = new RoutingItem()
         {
-            Remarks = "Global Proxy",
+            Remarks = $"{ver}全局(Global)",
             Url = string.Empty,
             Sort = maxSort + 3,
+            RuleVersion = RoutingItem.CurrentRuleVersion,
         };
         await AddBatchRoutingRules(item1, EmbedUtils.GetEmbedText(Global.CustomRoutingFileName + "global"));
 
+        //PattN: Iran direct, see https://github.com/FDeghy/Iran-v2ray-rules (a fork of Chocolate4U/Iran-v2ray-rules)
+        var item4 = new RoutingItem()
+        {
+            Remarks = IranDirectRoutingRemarks,
+            Url = string.Empty,
+            Sort = maxSort + 4,
+            RuleVersion = RoutingItem.CurrentRuleVersion,
+        };
+        await AddBatchRoutingRules(item4, EmbedUtils.GetEmbedText(Global.CustomRoutingFileName + "white_iran"));
+
+        //PattN: Iran global proxy
+        var item5 = new RoutingItem()
+        {
+            Remarks = IranGlobalProxyRoutingRemarks,
+            Url = string.Empty,
+            Sort = maxSort + 5,
+            RuleVersion = RoutingItem.CurrentRuleVersion,
+        };
+        await AddBatchRoutingRules(item5, EmbedUtils.GetEmbedText(Global.CustomRoutingFileName + "global_iran"));
+
         if (!blImportAdvancedRules)
         {
-            await SetDefaultRouting(item2);
+            await SetDefaultRouting(item4);
         }
         return 0;
     }
@@ -2625,7 +2928,8 @@ public static class ConfigDbHandler
         {
             UseSystemHosts = false,
             AddCommonHosts = true,
-            FakeIP = false,
+            // PattN: FakeIP is on by default
+            FakeIP = true,
             GlobalFakeIp = true,
             BlockBindingQuery = true,
             DirectDNS = Global.DomainDirectDNSAddress.FirstOrDefault(),
@@ -2703,74 +3007,67 @@ public static class ConfigDbHandler
 
     /// <summary>
     /// Apply regional presets for geo-specific configurations
-    /// Sets up geo files, routing rules, and DNS for specific regions
+    /// Sets up geo files and routing rules for specific regions
     /// </summary>
     /// <param name="config">Current configuration</param>
-    /// <param name="type">Type of preset (Default, Russia, Iran)</param>
+    /// <param name="type">Type of preset (Default, China, Russia, Iran)</param>
     /// <returns>True if successful</returns>
     public static async Task<bool> ApplyRegionalPreset(EPresetType type)
     {
+        //PattN: a preset leaves the DNS settings as they are. Default and China used to reset them to the built-in ones,
+        //and Russia and Iran to replace them with the region's DNS templates, or, when the simple DNS template could not
+        //be downloaded, to enable custom DNS in both the Xray and the sing-box settings
         switch (type)
         {
             case EPresetType.Default:
-                CurrentConfig.ConstItem.GeoSourceUrl = "";
-                CurrentConfig.ConstItem.SrsSourceUrl = "";
-                CurrentConfig.ConstItem.RouteRulesTemplateSourceUrl = "";
+                CurrentConfig.RoutingBasicItem.GeoSourceUrl = "";
+                CurrentConfig.RoutingBasicItem.SrsSourceUrl = "";
+                CurrentConfig.RoutingBasicItem.RouteRulesTemplateSourceUrl = "";
+                break;
 
-                await SQLiteHelper.Instance.DeleteAllAsync<DNSItem>();
-                await InitBuiltinDNS();
-
-                CurrentConfig.SimpleDNSItem = InitBuiltinSimpleDNS();
+            case EPresetType.China:
+                CurrentConfig.RoutingBasicItem.GeoSourceUrl = Global.GeoFilesSources[3];
+                CurrentConfig.RoutingBasicItem.SrsSourceUrl = Global.SingboxRulesetSources[3];
+                CurrentConfig.RoutingBasicItem.RouteRulesTemplateSourceUrl = "";
                 break;
 
             case EPresetType.Russia:
-                CurrentConfig.ConstItem.GeoSourceUrl = Global.GeoFilesSources[1];
-                CurrentConfig.ConstItem.SrsSourceUrl = Global.SingboxRulesetSources[1];
-                CurrentConfig.ConstItem.RouteRulesTemplateSourceUrl = Global.RoutingRulesSources[1];
-
-                var xrayDnsRussia = await GetExternalDNSItem(ECoreType.Xray, Global.DNSTemplateSources[1] + "v2ray.json");
-                var singboxDnsRussia = await GetExternalDNSItem(ECoreType.sing_box, Global.DNSTemplateSources[1] + "sing_box.json");
-                var simpleDnsRussia = await GetExternalSimpleDNSItem(Global.DNSTemplateSources[1] + "simple_dns.json");
-
-                if (simpleDnsRussia == null)
-                {
-                    xrayDnsRussia.Enabled = true;
-                    singboxDnsRussia.Enabled = true;
-                    CurrentConfig.SimpleDNSItem = InitBuiltinSimpleDNS();
-                }
-                else
-                {
-                    CurrentConfig.SimpleDNSItem = simpleDnsRussia;
-                }
-                await SaveDNSItems(xrayDnsRussia);
-                await SaveDNSItems(singboxDnsRussia);
+                CurrentConfig.RoutingBasicItem.GeoSourceUrl = Global.GeoFilesSources[1];
+                CurrentConfig.RoutingBasicItem.SrsSourceUrl = Global.SingboxRulesetSources[1];
+                CurrentConfig.RoutingBasicItem.RouteRulesTemplateSourceUrl = Global.RoutingRulesSources[1];
                 break;
 
             case EPresetType.Iran:
-                CurrentConfig.ConstItem.GeoSourceUrl = Global.GeoFilesSources[2];
-                CurrentConfig.ConstItem.SrsSourceUrl = Global.SingboxRulesetSources[2];
-                CurrentConfig.ConstItem.RouteRulesTemplateSourceUrl = Global.RoutingRulesSources[2];
-
-                var xrayDnsIran = await GetExternalDNSItem(ECoreType.Xray, Global.DNSTemplateSources[2] + "v2ray.json");
-                var singboxDnsIran = await GetExternalDNSItem(ECoreType.sing_box, Global.DNSTemplateSources[2] + "sing_box.json");
-                var simpleDnsIran = await GetExternalSimpleDNSItem(Global.DNSTemplateSources[2] + "simple_dns.json");
-
-                if (simpleDnsIran == null)
-                {
-                    xrayDnsIran.Enabled = true;
-                    singboxDnsIran.Enabled = true;
-                    CurrentConfig.SimpleDNSItem = InitBuiltinSimpleDNS();
-                }
-                else
-                {
-                    CurrentConfig.SimpleDNSItem = simpleDnsIran;
-                }
-                await SaveDNSItems(xrayDnsIran);
-                await SaveDNSItems(singboxDnsIran);
+                CurrentConfig.RoutingBasicItem.GeoSourceUrl = Global.GeoFilesSources[2];
+                CurrentConfig.RoutingBasicItem.SrsSourceUrl = Global.SingboxRulesetSources[2];
+                CurrentConfig.RoutingBasicItem.RouteRulesTemplateSourceUrl = Global.RoutingRulesSources[2];
                 break;
         }
 
+        await ActivateRegionalPresetRouting();
+
         return true;
+    }
+
+    /// <summary>
+    /// PattN: activate a routing that matches the geo data of the preset just applied, as ApplyRegionalPreset does after
+    /// setting the sources; the WebAPI sets the sources of its staged presets itself and then calls this
+    /// </summary>
+    public static async Task ActivateRegionalPresetRouting()
+    {
+        // Activate a routing that matches the preset's geo data.
+        // The IR rule-sets need geosite "category-ir" and geoip "ir", and geosite:gfw only exists on Loyalsoldier/runetfreedom;
+        // an active routing with categories missing from the new dats would stop the core from starting.
+        // Derived from the effective geo source so the mapping follows whatever the built-in default is.
+        var effectiveGeoUrl = CurrentConfig.RoutingBasicItem.GeoSourceUrl.IsNullOrEmpty() ? Global.GeoUrl : CurrentConfig.RoutingBasicItem.GeoSourceUrl;
+        var routingPrefix = effectiveGeoUrl.Contains("Iran-v2ray-rules", StringComparison.OrdinalIgnoreCase) ? "IR-"
+            : effectiveGeoUrl.Contains("russia", StringComparison.OrdinalIgnoreCase) ? "RU"
+            : "V4-";
+        var presetRouting = (await ConfigDbQuery.RoutingItems())?.FirstOrDefault(t => t.Remarks.StartsWith(routingPrefix));
+        if (presetRouting != null)
+        {
+            await SetDefaultRouting(presetRouting);
+        }
     }
 
     #endregion Regional Presets
@@ -2786,6 +3083,135 @@ public static class ConfigDbHandler
         await MigrateProfileExtraV2ToV3();
 
         await MigrateProfileTransportV3ToV4();
+    }
+
+    /// <summary>
+    /// Move the legacy catch-all rule of every routing profile into FinalOutboundTag.
+    /// </summary>
+    public static async Task MigrateRoutingRuleFinal()
+    {
+        try
+        {
+            var items = await ConfigDbQuery.RoutingItems();
+            foreach (var item in items ?? [])
+            {
+                if (item.RuleSet.IsNullOrEmpty())
+                {
+                    continue;
+                }
+
+                var rules = JsonUtils.Deserialize<List<RulesItem>>(item.RuleSet);
+                var normalized = RoutingRuleUtils.Normalize(rules, item.FinalOutboundTag);
+                if (!normalized.Changed)
+                {
+                    continue;
+                }
+
+                item.FinalOutboundTag = normalized.FinalOutboundTag;
+                item.RuleNum = normalized.Rules.Count;
+                item.RuleSet = JsonUtils.Serialize(normalized.Rules, false);
+                await SaveRoutingItem(item);
+                Logging.SaveLog($"MigrateRoutingRuleFinal: {item.Remarks} final={item.FinalOutboundTag}, removed {normalized.RemovedCount} rule(s)");
+            }
+        }
+        catch (Exception ex)
+        {
+            Logging.SaveLog("MigrateRoutingRuleFinal", ex);
+        }
+    }
+
+    /// <summary>
+    /// Split legacy routing rules that matched domain, IP, and process conditions as alternatives.
+    /// </summary>
+    public static async Task MigrateRoutingRuleConditions()
+    {
+        try
+        {
+            var items = await ConfigDbQuery.RoutingItems();
+            foreach (var item in items ?? [])
+            {
+                if (item.RuleVersion >= RoutingItem.CurrentRuleVersion)
+                {
+                    continue;
+                }
+
+                var rules = item.RuleSet.IsNullOrEmpty()
+                      ? []
+                      : JsonUtils.Deserialize<List<RulesItem>>(item.RuleSet);
+                if (rules is null)
+                {
+                    Logging.SaveLog("MigrateRoutingRuleConditions", new InvalidDataException($"Routing profile '{item.Remarks}' contains invalid rule data."));
+                    continue;
+                }
+
+                var migratedRules = new List<RulesItem>(rules.Count);
+                var splitCount = 0;
+                foreach (var rule in rules)
+                {
+                    var hasDomain = rule.Domain is { Count: > 0 };
+                    var hasIp = rule.Ip is { Count: > 0 };
+                    var hasProcess = rule.Process is { Count: > 0 };
+                    var conditionCount = (hasDomain ? 1 : 0) + (hasIp ? 1 : 0) + (hasProcess ? 1 : 0);
+
+                    if (rule.RuleType == ERuleType.DNS || conditionCount < 2)
+                    {
+                        migratedRules.Add(rule);
+                        continue;
+                    }
+
+                    var splitRules = new List<RulesItem>(conditionCount);
+                    if (hasDomain)
+                    {
+                        var domainRule = JsonUtils.DeepCopy(rule) ?? throw new InvalidOperationException("A routing rule could not be copied during migration.");
+                        domainRule.Ip = null;
+                        domainRule.Process = null;
+                        splitRules.Add(domainRule);
+                    }
+                    if (hasIp)
+                    {
+                        var ipRule = JsonUtils.DeepCopy(rule) ?? throw new InvalidOperationException("A routing rule could not be copied during migration.");
+                        ipRule.Domain = null;
+                        ipRule.Process = null;
+                        splitRules.Add(ipRule);
+                    }
+                    if (hasProcess)
+                    {
+                        var processRule = JsonUtils.DeepCopy(rule) ?? throw new InvalidOperationException("A routing rule could not be copied during migration.");
+                        processRule.Domain = null;
+                        processRule.Ip = null;
+                        splitRules.Add(processRule);
+                    }
+
+                    for (var index = 1; index < splitRules.Count; index++)
+                    {
+                        splitRules[index].Id = Utils.GetGuid(false);
+                    }
+                    migratedRules.AddRange(splitRules);
+                    splitCount++;
+                }
+
+                if (splitCount > 0)
+                {
+                    item.RuleSet = JsonUtils.Serialize(migratedRules, false);
+                    item.RuleNum = migratedRules.Count;
+                }
+                item.RuleVersion = RoutingItem.CurrentRuleVersion;
+                if (await SaveRoutingItem(item) != 0)
+                {
+                    Logging.SaveLog("MigrateRoutingRuleConditions", new IOException($"Routing profile '{item.Remarks}' could not be saved."));
+                    continue;
+                }
+
+                if (splitCount > 0)
+                {
+                    Logging.SaveLog($"MigrateRoutingRuleConditions: {item.Remarks}, split {splitCount} rule(s)");
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            Logging.SaveLog("MigrateRoutingRuleConditions", ex);
+        }
     }
 
     private static async Task MigrateProfileExtraV2ToV3()
@@ -3092,6 +3518,19 @@ public static class ConfigDbHandler
         return true;
 
         //await ProfileGroupItemManager.Instance.ClearAll();
+    }
+
+    public static async Task MigrateSubItemTypes()
+    {
+        var items = await SQLiteHelper.Instance.QueryAsync<SubItem>("SELECT * FROM SubItem WHERE SubItemType IS NULL OR SubItemType = 0");
+        foreach (var item in items)
+        {
+            item.SubItemType = item.Url.IsNullOrEmpty() ? ESubItemType.Group : ESubItemType.Subscription;
+        }
+        if (items.Count > 0)
+        {
+            await SQLiteHelper.Instance.UpdateAllAsync(items);
+        }
     }
 
 #pragma warning restore CS0618

@@ -1,3 +1,4 @@
+using ArasClient.Desktop.Common;
 using ArasClient.Desktop.ViewModels;
 
 namespace ArasClient.Desktop.Views;
@@ -12,7 +13,7 @@ public partial class ThemeSettingView : ReactiveUserControl<ThemeSettingViewMode
         InitializeComponent();
         ViewModel = new ThemeSettingViewModel();
 
-        cmbCurrentTheme.ItemsSource = Utils.GetEnumNames<ETheme>();
+        cmbCurrentTheme.ItemsSource = ArasThemeManager.Themes;
         cmbCurrentFontSize.ItemsSource = Enumerable.Range(Global.MinFontSize, Global.MinFontSizeCount).ToList();
         cmbCurrentLanguage.ItemsSource = Global.LanguageOptions;
 

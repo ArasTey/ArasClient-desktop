@@ -467,16 +467,40 @@ public partial class CoreConfigSingboxService
                 tls.fragment = true;
                 tls.record_fragment = true;
             }
-            if (_node.Fingerprint.IsNotEmpty())
+            // "unsafe" is an Xray-only fingerprint; sing-box's uTLS rejects it, so fall back to plain TLS
+            if (_node.Fingerprint.IsNotEmpty() && _node.Fingerprint != "unsafe")
             {
                 tls.utls = new Utls4Sbox()
                 {
                     enabled = true,
                     fingerprint = _node.Fingerprint.IsNullOrEmpty() ? _config.CoreBasicItem.DefFingerprint : _node.Fingerprint
                 };
+                // "hellochrome_120" is an Xray-only fingerprint; sing-box's uTLS rejects it, so use sing-box's Chrome
+                if (tls.utls.fingerprint == "hellochrome_120")
+                {
+                    tls.utls.fingerprint = "chrome";
+                }
             }
             if (_node.StreamSecurity == Global.StreamSecurity)
             {
+                if (_node.CipherSuites.IsNotEmpty())
+                {
+                    // Xray stores cipher suites as a colon-separated string; sing-box wants a list of the same Go TLS names
+                    tls.cipher_suites = _node.CipherSuites
+                        .Split([':', ','], StringSplitOptions.RemoveEmptyEntries)
+                        .Select(c => c.Trim())
+                        .Where(c => c.IsNotEmpty())
+                        .ToList();
+                }
+                // PattN: curvePreferences go to sing-box's curve_preferences (sing-box 1.13+) by sing-box's names
+                // (CurveP256 is P256 there), each once; a name sing-box does not know is left out, as it would refuse
+                // the whole config. sing-box has no client setting for enableSessionResumption, which is Xray's alone
+                var curves = _node.GetCurvePreferences()?
+                    .Select(name => Global.SingboxCurveNames.GetValueOrDefault(name))
+                    .OfType<string>()
+                    .Distinct()
+                    .ToList();
+                tls.curve_preferences = curves is { Count: > 0 } ? curves : null;
                 var certs = CertPemManager.ParsePemChain(_node.Cert);
                 if (certs.Count > 0)
                 {

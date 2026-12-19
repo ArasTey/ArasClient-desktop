@@ -21,7 +21,6 @@ internal static class CoreConfigTestFactory
                 {
                     DomainStrategy = Global.AsIs,
                     DomainStrategy4Singbox = string.Empty,
-                    RoutingIndexId = string.Empty,
                 },
             GuiItem = new GUIItem { EnableStatistics = false, DisplayRealTimeSpeed = false, EnableLog = false },
             MsgUIItem = new MsgUIItem(),
@@ -33,7 +32,7 @@ internal static class CoreConfigTestFactory
                     MainColumnItem = [],
                     WindowSizeItem = []
                 },
-            ConstItem = new ConstItem(),
+            ConstItem = new(),
             SpeedTestItem = new SpeedTestItem
             {
                 SpeedPingTestUrl = Global.SpeedPingTestUrls.First(),
@@ -145,6 +144,34 @@ internal static class CoreConfigTestFactory
         };
     }
 
+    public static ProfileItem CreateWireguardNode(ECoreType coreType, string indexId = "node-wg-1",
+        string remarks = "demo-wg")
+    {
+        var node = new ProfileItem
+        {
+            IndexId = indexId,
+            ConfigType = EConfigType.WireGuard,
+            CoreType = coreType,
+            Remarks = remarks,
+            Address = "wg.example.com",
+            Port = 51820,
+            Password = "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
+            Network = nameof(ETransport.raw),
+            StreamSecurity = string.Empty,
+            Subid = string.Empty,
+        };
+
+        node.SetProtocolExtra(node.GetProtocolExtra() with
+        {
+            WgPublicKey = "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
+            WgReserved = "0,0,0",
+            WgInterfaceAddress = "172.16.0.2/32",
+            WgMtu = 1420,
+        });
+
+        return node;
+    }
+
     public static ProfileItem CreateCustomOutboundNode(ECoreType coreType, string indexId = "node-custom-1",
         string remarks = "demo-custom-outbound", string address = "custom_outbound.json")
     {
@@ -160,6 +187,28 @@ internal static class CoreConfigTestFactory
             StreamSecurity = string.Empty,
             Subid = string.Empty,
         };
+    }
+
+    // PattN: an Aether profile as the editor stores it: no endpoint unless given (its core scans), Xray to run it, and
+    // the Aether settings of ProtocolExtraItem; protocol is the stored type (masque, wg, gool, mim, wg-over-masque).
+    public static ProfileItem CreateAetherNode(string indexId, string remarks, string protocol = "masque",
+        Func<ProtocolExtraItem, ProtocolExtraItem>? extra = null, string address = "", int port = 0)
+    {
+        var node = new ProfileItem
+        {
+            IndexId = indexId,
+            ConfigType = EConfigType.Aether,
+            CoreType = ECoreType.Xray,
+            Remarks = remarks,
+            Address = address,
+            Port = port,
+            Network = Global.DefaultNetwork,
+            StreamSecurity = string.Empty,
+            Subid = string.Empty,
+        };
+        var protocolExtra = new ProtocolExtraItem { AetherProtocol = protocol };
+        node.SetProtocolExtra(extra == null ? protocolExtra : extra(protocolExtra));
+        return node;
     }
 
     public static ProfileItem CreatePolicyGroupNode(ECoreType coreType, string indexId, string remarks,
@@ -201,7 +250,7 @@ internal static class CoreConfigTestFactory
     }
 
     public static CoreConfigContext CreateContext(Config config, ProfileItem node, ECoreType runCoreType,
-        bool hasGlobalIPv6Address = true)
+        bool hasGlobalIPv6Address = true, FullConfigTemplateItem? fullConfigTemplate = null)
     {
         return new CoreConfigContext
         {
@@ -219,7 +268,7 @@ internal static class CoreConfigTestFactory
             RawDnsItem = null,
             SimpleDnsItem = config.SimpleDNSItem,
             AllProxiesMap = new Dictionary<string, ProfileItem> { [node.IndexId] = node },
-            FullConfigTemplate = null,
+            FullConfigTemplate = fullConfigTemplate,
             IsTunEnabled = config.TunModeItem.EnableTun,
             ProtectDomainList = [],
             HasGlobalIPv6Address = hasGlobalIPv6Address,
@@ -255,5 +304,37 @@ internal static class CoreConfigTestFactory
         config.TunModeItem.EnableTun = true;
         config.TunModeItem.EnableIPv6Address = enableIPv6Address;
         return config;
+    }
+
+    public static CoreConfigContext CreateFakeIpContext(ECoreType coreType, bool enableIPv6, bool blockAAAA)
+    {
+        var config = CreateConfig(coreType);
+        config.SimpleDNSItem.FakeIP = true;
+        config.SimpleDNSItem.FakeIPRange = "198.18.0.0/15";
+        config.SimpleDNSItem.FakeIPv6 = enableIPv6;
+        config.SimpleDNSItem.FakeIPv6Range = "2001:2::/48";
+        config.SimpleDNSItem.BlockAAAAQuery = blockAAAA;
+        BindAppManagerConfig(config);
+        var node = CreateVmessNode(coreType);
+        return CreateContext(config, node, coreType) with
+        {
+            RoutingItem = new RoutingItem
+            {
+                Id = "fakeip-test",
+                Remarks = "FakeIP test",
+                DomainStrategy = Global.AsIs,
+                DomainStrategy4Singbox = string.Empty,
+                RuleSet = JsonUtils.Serialize(new List<RulesItem>
+                {
+                    new()
+                    {
+                        Enabled = true,
+                        RuleType = ERuleType.DNS,
+                        OutboundTag = Global.ProxyTag,
+                        Domain = ["full:example.com"],
+                    },
+                }),
+            },
+        };
     }
 }

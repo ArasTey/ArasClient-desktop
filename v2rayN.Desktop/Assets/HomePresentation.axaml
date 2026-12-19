@@ -1,0 +1,371 @@
+<Styles xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:c="using:ArasClient.Desktop.Controls" xmlns:lg="using:LiquidGlassAvaloniaUI">
+    <Styles.Resources>
+        <StreamGeometry x:Key="MaterialtunIcon">M12 3a10 10 0 0 0-8.67 15l1.76-1.02a8 8 0 1 1 13.82 0l1.76 1.02A10 10 0 0 0 12 3Zm0 4a6 6 0 0 0-5.2 9l1.74-1a4 4 0 1 1 6.92 0l1.74 1A6 6 0 0 0 12 7Zm0 4a2 2 0 1 0 0 4 2 2 0 0 0 0-4Z</StreamGeometry>
+        <StreamGeometry x:Key="MaterialroutingIcon">M4 3h6v2H7.4l4.6 4.6L16.6 5H14V3h6v6h-2V6.4l-5 5V21h-2v-9.6l-5-5V9H4Z</StreamGeometry>
+        <StreamGeometry x:Key="MaterialsubsIcon">M6 3h2v2h8V3h2v2h1a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h1Zm-1 7v9h14v-9Z</StreamGeometry>
+    </Styles.Resources>
+    <!-- These are the original local presentation values. The optional mode overrides only its subtree. -->
+    <Style Selector="Border.heroSurface">
+        <Setter Property="Padding" Value="16,18,16,16" />
+        <Setter Property="Background" Value="{DynamicResource ArasHeroSurfaceBrush}" />
+        <Setter Property="CornerRadius" Value="22" />
+        <Setter Property="BorderThickness" Value="1" />
+    </Style>
+    <Style Selector="StackPanel.heroFlow">
+        <Setter Property="Spacing" Value="10" />
+    </Style>
+    <Style Selector="Grid.heroGlyphStage">
+        <Setter Property="Width" Value="148" />
+        <Setter Property="Height" Value="148" />
+    </Style>
+    <Style Selector="c|ArasLiquidConnectButton.heroGlyph">
+        <Setter Property="Width" Value="134" />
+        <Setter Property="Height" Value="134" />
+    </Style>
+    <Style Selector="TextBlock.heroStatus">
+        <Setter Property="FontSize" Value="16" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+    <Style Selector="StackPanel.heroAnnotations">
+        <Setter Property="Spacing" Value="7" />
+    </Style>
+    <Style Selector="StackPanel.heroModeStack">
+        <Setter Property="Orientation" Value="Horizontal" />
+        <Setter Property="Spacing" Value="6" />
+    </Style>
+    <Style Selector="Border.heroTimer">
+        <Setter Property="Padding" Value="10,3.5" />
+        <Setter Property="Background" Value="{DynamicResource ArasSuccessSoftBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+    </Style>
+    <Style Selector="TextBlock.heroTimeText">
+        <Setter Property="FontSize" Value="11" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="Foreground" Value="{DynamicResource ArasTimerFgBrush}" />
+    </Style>
+    <Style Selector="Button.heroMode">
+        <Setter Property="Padding" Value="12,4" />
+    </Style>
+    <Style Selector="TextBlock.heroModeText">
+        <Setter Property="FontSize" Value="11.5" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+    <Style Selector="Border.nodeCard">
+        <Setter Property="Padding" Value="13,12" />
+        <Setter Property="CornerRadius" Value="18" />
+    </Style>
+    <Style Selector="TextBlock.nodeName">
+        <Setter Property="FontSize" Value="14" />
+        <Setter Property="FontWeight" Value="Medium" />
+    </Style>
+    <Style Selector="TextBlock.nodeLatency">
+        <Setter Property="FontSize" Value="12" />
+    </Style>
+    <Style Selector="Border.trafficDown">
+        <Setter Property="CornerRadius" Value="18" />
+        <Setter Property="Height" Value="72" />
+    </Style>
+    <Style Selector="Border.trafficUp">
+        <Setter Property="CornerRadius" Value="18" />
+        <Setter Property="Height" Value="72" />
+    </Style>
+    <Style Selector="c|ArasSparklineControl.trafficChart">
+        <Setter Property="Opacity" Value="0.55" />
+    </Style>
+    <Style Selector="Border.trafficPlate0">
+        <Setter Property="Background" Value="{DynamicResource ArasRxSoftBrush}" />
+    </Style>
+    <Style Selector="Border.trafficPlate1">
+        <Setter Property="Background" Value="{DynamicResource ArasTxSoftBrush}" />
+    </Style>
+    <Style Selector="PathIcon.trafficArrow">
+        <Setter Property="Width" Value="14" />
+        <Setter Property="Height" Value="14" />
+    </Style>
+    <Style Selector="TextBlock.trafficValue">
+        <Setter Property="FontSize" Value="14" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+    <Style Selector="TextBlock.trafficLabel">
+        <Setter Property="FontSize" Value="11.5" />
+    </Style>
+    <Style Selector="Border.groupSurface">
+        <Setter Property="Padding" Value="4,6" />
+        <Setter Property="CornerRadius" Value="20" />
+    </Style>
+    <Style Selector="Grid.tunRow">
+        <Setter Property="Margin" Value="10,7" />
+    </Style>
+    <Style Selector="PathIcon.tunIcon">
+        <Setter Property="Width" Value="16" />
+        <Setter Property="Height" Value="16" />
+        <Setter Property="Foreground" Value="{DynamicResource ArasAccentTextBrush}" />
+        <Setter Property="Data" Value="{StaticResource aras_shield}" />
+    </Style>
+    <Style Selector="Border.tunIconPlate">
+        <Setter Property="Background" Value="{DynamicResource ArasAccentSoftBrush}" />
+    </Style>
+    <Style Selector="PathIcon.routingIcon">
+        <Setter Property="Width" Value="16" />
+        <Setter Property="Height" Value="16" />
+        <Setter Property="Foreground" Value="{DynamicResource ArasAccentTextBrush}" />
+        <Setter Property="Data" Value="{StaticResource aras_route}" />
+    </Style>
+    <Style Selector="Border.routingIconPlate">
+        <Setter Property="Background" Value="{DynamicResource ArasAccentSoftBrush}" />
+    </Style>
+    <Style Selector="PathIcon.subsIcon">
+        <Setter Property="Width" Value="16" />
+        <Setter Property="Height" Value="16" />
+        <Setter Property="Foreground" Value="{DynamicResource ArasAccentTextBrush}" />
+        <Setter Property="Data" Value="{StaticResource building_refresh}" />
+    </Style>
+    <Style Selector="Border.subsIconPlate">
+        <Setter Property="Background" Value="{DynamicResource ArasAccentSoftBrush}" />
+    </Style>
+    <Style Selector="TextBlock.groupTitle">
+        <Setter Property="FontSize" Value="13.5" />
+        <Setter Property="FontWeight" Value="Medium" />
+    </Style>
+    <Style Selector="Border.portInfo">
+        <Setter Property="Padding" Value="13,11" />
+        <Setter Property="CornerRadius" Value="18" />
+    </Style>
+    <Style Selector="TextBlock.portDetails">
+        <Setter Property="FontSize" Value="11.5" />
+    </Style>
+
+    <!-- Expressive: a tonal surface hierarchy, generous targets and a fixed connection-stage footprint. -->
+    <Style Selector="StackPanel.m3Home Border.heroSurface">
+        <Setter Property="Padding" Value="12,10,12,12" />
+        <Setter Property="Background" Value="{DynamicResource M3DisconnectedContainerBrush}" />
+        <Setter Property="CornerRadius" Value="28" />
+        <Setter Property="BorderThickness" Value="0" />
+    </Style>
+    <Style Selector="StackPanel.m3Home Border.heroSurface.tonalMotion">
+        <Setter Property="Transitions">
+            <Transitions><BrushTransition Property="Background" Duration="0:0:0.32" Easing="CubicEaseOut" /></Transitions>
+        </Setter>
+    </Style>
+    <Style Selector="StackPanel.m3Home Border.heroSurface.connecting">
+        <Setter Property="Background" Value="{DynamicResource M3ConnectingContainerBrush}" />
+    </Style>
+    <Style Selector="StackPanel.m3Home Border.heroSurface.connected">
+        <Setter Property="Background" Value="{DynamicResource M3ConnectedContainerBrush}" />
+    </Style>
+    <Style Selector="StackPanel.m3Home Border.heroSurface.failed">
+        <Setter Property="Background" Value="{DynamicResource M3ErrorContainerBrush}" />
+    </Style>
+    <Style Selector="StackPanel.m3Home StackPanel.heroFlow">
+        <Setter Property="Spacing" Value="2" />
+    </Style>
+    <Style Selector="StackPanel.m3Home Grid.heroGlyphStage">
+        <Setter Property="Width" Value="152" />
+        <Setter Property="Height" Value="152" />
+    </Style>
+    <Style Selector="StackPanel.m3Home c|ArasLiquidConnectButton.heroGlyph">
+        <Setter Property="Width" Value="152" />
+        <Setter Property="Height" Value="152" />
+    </Style>
+    <Style Selector="StackPanel.m3Home TextBlock.heroStatus">
+        <Setter Property="FontSize" Value="29" />
+        <Setter Property="FontWeight" Value="Bold" />
+        <Setter Property="LetterSpacing" Value="-0.65" />
+        <Setter Property="TextAlignment" Value="Center" />
+        <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+        <Setter Property="MaxWidth" Value="298" />
+    </Style>
+    <Style Selector="StackPanel.m3Home TextBlock.heroStatus.narrow">
+        <Setter Property="FontSize" Value="25" />
+        <Setter Property="MaxWidth" Value="211" />
+    </Style>
+    <Style Selector="StackPanel.m3Home StackPanel.heroAnnotations">
+        <Setter Property="Spacing" Value="0" />
+    </Style>
+    <Style Selector="StackPanel.m3Home StackPanel.heroModeStack">
+        <Setter Property="Orientation" Value="Vertical" />
+        <Setter Property="Spacing" Value="1" />
+    </Style>
+    <Style Selector="StackPanel.m3Home Border.heroTimer">
+        <Setter Property="Padding" Value="0" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="0" />
+    </Style>
+    <Style Selector="StackPanel.m3Home TextBlock.heroTimeText">
+        <Setter Property="HorizontalAlignment" Value="Center" />
+        <Setter Property="TextAlignment" Value="Center" />
+        <Setter Property="FontSize" Value="13" />
+        <Setter Property="FontWeight" Value="Bold" />
+        <Setter Property="Foreground" Value="{DynamicResource M3SuccessBrush}" />
+    </Style>
+    <Style Selector="StackPanel.m3Home Button.heroMode">
+        <Setter Property="Padding" Value="12,3" />
+        <Setter Property="MinHeight" Value="30" />
+        <Setter Property="HorizontalAlignment" Value="Center" />
+        <Setter Property="CornerRadius" Value="15" />
+    </Style>
+    <Style Selector="StackPanel.m3Home TextBlock.heroModeText">
+        <Setter Property="FontSize" Value="12" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+    <Style Selector="StackPanel.m3Home Ellipse.heroDot">
+        <Setter Property="IsVisible" Value="False" />
+    </Style>
+    <Style Selector="StackPanel.m3Home Ellipse.heroPulse">
+        <Setter Property="Opacity" Value="0" />
+    </Style>
+    <Style Selector="StackPanel.m3Home Border.nodeCard">
+        <Setter Property="Padding" Value="14,8" />
+        <Setter Property="MinHeight" Value="54" />
+        <Setter Property="CornerRadius" Value="17" />
+        <Setter Property="Background" Value="{DynamicResource M3SurfaceContainerBrush}" />
+        <Setter Property="BorderThickness" Value="0" />
+    </Style>
+    <Style Selector="StackPanel.m3Home Border.nodeCard:pointerover">
+        <Setter Property="Background" Value="{DynamicResource M3SurfaceContainerHighBrush}" />
+    </Style>
+    <Style Selector="StackPanel.m3Home Border.nodeCard:focus-visible">
+        <Setter Property="BorderThickness" Value="2" />
+        <Setter Property="BorderBrush" Value="{DynamicResource M3PrimaryBrush}" />
+    </Style>
+    <Style Selector="StackPanel.m3Home c|ArasCountryFlagControl.nodeFlag">
+        <Setter Property="IsVisible" Value="False" />
+    </Style>
+    <Style Selector="StackPanel.m3Home TextBlock.nodeName">
+        <Setter Property="FontSize" Value="15" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+    <Style Selector="StackPanel.m3Home TextBlock.nodeLatency">
+        <Setter Property="FontSize" Value="12" />
+    </Style>
+    <Style Selector="StackPanel.m3Home Border.trafficDown">
+        <Setter Property="Background" Value="{DynamicResource M3DownloadContainerBrush}" />
+        <Setter Property="CornerRadius" Value="17" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="Height" Value="66" />
+    </Style>
+    <Style Selector="StackPanel.m3Home Border.trafficUp">
+        <Setter Property="Background" Value="{DynamicResource M3UploadContainerBrush}" />
+        <Setter Property="CornerRadius" Value="17" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="Height" Value="66" />
+    </Style>
+    <Style Selector="StackPanel.m3Home c|ArasSparklineControl.trafficChart">
+        <Setter Property="Opacity" Value="0.19" />
+    </Style>
+    <Style Selector="StackPanel.m3Home Border.trafficPlate0">
+        <Setter Property="Background" Value="Transparent" />
+    </Style>
+    <Style Selector="StackPanel.m3Home Border.trafficPlate1">
+        <Setter Property="Background" Value="Transparent" />
+    </Style>
+    <Style Selector="StackPanel.m3Home PathIcon.trafficArrow">
+        <Setter Property="Width" Value="25" />
+        <Setter Property="Height" Value="25" />
+    </Style>
+    <Style Selector="StackPanel.m3Home TextBlock.trafficValue">
+        <Setter Property="FontSize" Value="19" />
+        <Setter Property="FontWeight" Value="Bold" />
+        <Setter Property="LetterSpacing" Value="-0.35" />
+    </Style>
+    <Style Selector="StackPanel.m3Home TextBlock.trafficLabel">
+        <Setter Property="FontSize" Value="12" />
+    </Style>
+    <Style Selector="StackPanel.m3Home Border.groupSurface">
+        <Setter Property="Padding" Value="2,3" />
+        <Setter Property="CornerRadius" Value="19" />
+        <Setter Property="Background" Value="{DynamicResource M3SurfaceContainerBrush}" />
+        <Setter Property="BorderThickness" Value="0" />
+    </Style>
+    <Style Selector="StackPanel.m3Home Button.groupRow">
+        <Setter Property="Padding" Value="8,3" />
+        <Setter Property="MinHeight" Value="43" />
+    </Style>
+    <Style Selector="StackPanel.m3Home Grid.tunRow">
+        <Setter Property="Margin" Value="8,3" />
+        <Setter Property="MinHeight" Value="42" />
+    </Style>
+    <Style Selector="StackPanel.m3Home Border.groupDiv">
+        <Setter Property="IsVisible" Value="False" />
+    </Style>
+    <Style Selector="StackPanel.m3Home PathIcon.tunIcon">
+        <Setter Property="Width" Value="22" />
+        <Setter Property="Height" Value="22" />
+        <Setter Property="Foreground" Value="{DynamicResource M3SuccessBrush}" />
+        <Setter Property="Data" Value="{StaticResource MaterialtunIcon}" />
+    </Style>
+    <Style Selector="StackPanel.m3Home Border.tunIconPlate">
+        <Setter Property="Background" Value="Transparent" />
+    </Style>
+    <Style Selector="StackPanel.m3Home PathIcon.routingIcon">
+        <Setter Property="Width" Value="22" />
+        <Setter Property="Height" Value="22" />
+        <Setter Property="Foreground" Value="{DynamicResource M3WarningBrush}" />
+        <Setter Property="Data" Value="{StaticResource MaterialroutingIcon}" />
+    </Style>
+    <Style Selector="StackPanel.m3Home Border.routingIconPlate">
+        <Setter Property="Background" Value="Transparent" />
+    </Style>
+    <Style Selector="StackPanel.m3Home PathIcon.subsIcon">
+        <Setter Property="Width" Value="22" />
+        <Setter Property="Height" Value="22" />
+        <Setter Property="Foreground" Value="{DynamicResource M3PrimaryBrush}" />
+        <Setter Property="Data" Value="{StaticResource MaterialsubsIcon}" />
+    </Style>
+    <Style Selector="StackPanel.m3Home Border.subsIconPlate">
+        <Setter Property="Background" Value="Transparent" />
+    </Style>
+    <Style Selector="StackPanel.m3Home TextBlock.groupTitle">
+        <Setter Property="FontSize" Value="14" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+    <Style Selector="StackPanel.m3Home Border.portInfo">
+        <Setter Property="Padding" Value="10,3" />
+        <Setter Property="MinHeight" Value="33" />
+        <Setter Property="CornerRadius" Value="0" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="0" />
+    </Style>
+    <Style Selector="StackPanel.m3Home TextBlock.portDetails">
+        <Setter Property="HorizontalAlignment" Value="Center" />
+        <Setter Property="FontSize" Value="12" />
+    </Style>
+    <Style Selector="StackPanel.m3Home PathIcon.portDecoration">
+        <Setter Property="IsVisible" Value="False" />
+    </Style>
+    <Style Selector="StackPanel.m3Home Button.materialServerTarget:focus-visible /template/ Border#PART_Target">
+        <Setter Property="BorderBrush" Value="{DynamicResource M3PrimaryBrush}" />
+        <Setter Property="BorderThickness" Value="2" />
+    </Style>
+    <Style Selector="StackPanel.m3Home Button.materialServerTarget:pressed /template/ Border#PART_Target">
+        <Setter Property="Background" Value="{DynamicResource M3PressedLayerBrush}" />
+    </Style>
+    <!-- At the reference portrait height, spend spare space on the action and the touch targets,
+         not on an empty strip below the status line. Short screens retain the compact metrics. -->
+    <Style Selector="StackPanel.m3Home.roomy Grid.heroGlyphStage">
+        <Setter Property="Width" Value="166" />
+        <Setter Property="Height" Value="166" />
+    </Style>
+    <Style Selector="StackPanel.m3Home.roomy c|ArasLiquidConnectButton.heroGlyph">
+        <Setter Property="Width" Value="166" />
+        <Setter Property="Height" Value="166" />
+    </Style>
+    <Style Selector="StackPanel.m3Home.roomy TextBlock.heroStatus">
+        <Setter Property="FontSize" Value="31" />
+    </Style>
+    <Style Selector="StackPanel.m3Home.roomy StackPanel.heroFlow">
+        <Setter Property="Spacing" Value="4" />
+    </Style>
+    <Style Selector="StackPanel.m3Home.roomy Border.trafficDown, StackPanel.m3Home.roomy Border.trafficUp">
+        <Setter Property="Height" Value="72" />
+    </Style>
+    <Style Selector="StackPanel.m3Home.roomy Grid.tunRow">
+        <Setter Property="MinHeight" Value="49" />
+    </Style>
+    <Style Selector="StackPanel.m3Home.roomy Button.groupRow">
+        <Setter Property="MinHeight" Value="50" />
+    </Style>
+    <Style Selector="StackPanel.m3Home.roomy TextBlock.groupTitle">
+        <Setter Property="FontSize" Value="15" />
+    </Style>
+</Styles>

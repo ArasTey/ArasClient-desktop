@@ -2,8 +2,7 @@ namespace ServiceLib.Models.Dto;
 
 public partial class ProfileItemModel : ReactiveObject
 {
-    [Reactive]
-    public partial bool IsActive { get; set; }
+    public bool IsActive { get; set; }
     public string IndexId { get; set; }
     public EConfigType ConfigType { get; set; }
     public string Remarks { get; set; }

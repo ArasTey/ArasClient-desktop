@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType><TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings><Nullable>enable</Nullable>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems><PublishSingleFile>false</PublishSingleFile><IsAot>false</IsAot>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="Program.cs;../../v2rayN.Desktop/Motion/*.cs" />
+    <!-- Deliberately use the already-built app's actual runtime instead of a mock or a second NuGet graph. -->
+    <Reference Include="$(AppOutput)/Avalonia*.dll;$(AppOutput)/ServiceLib.dll"><Private>false</Private></Reference>
+  </ItemGroup>
+  <Target Name="RequireBuiltClient" BeforeTargets="ResolveAssemblyReferences" Condition="!Exists('$(AppOutput)/ArasClient.dll')">
+    <Error Text="Pass -p:AppOutput=/absolute/path/to/the/built/ArasClient/runtime directory." />
+  </Target>
+</Project>

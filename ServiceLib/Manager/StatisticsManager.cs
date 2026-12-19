@@ -19,7 +19,7 @@ public class StatisticsManager
     {
         _config = config;
         _updateFunc = updateFunc;
-        if (true)
+        if (config.GuiItem.EnableStatistics || _config.GuiItem.DisplayRealTimeSpeed)
         {
             await InitData();
 

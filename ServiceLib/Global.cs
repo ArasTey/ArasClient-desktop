@@ -2,13 +2,32 @@ namespace ServiceLib;
 
 public class Global
 {
-    public const string AppName = "ArasClient";
+    public const string AppName = "PattN-Aras";
     public const string GithubUrl = "https://github.com";
     public const string GithubApiUrl = "https://api.github.com/repos";
-    public const string GeoUrl = "https://github.com/Loyalsoldier/v2ray-rules-dat/releases/latest/download/{0}.dat";
-    public const string SingboxRulesetUrl = @"https://raw.githubusercontent.com/2dust/sing-box-rules/rule-set-{0}/{1}.srs";
+    public const string GeoUrl = "https://github.com/FDeghy/Iran-v2ray-rules/releases/latest/download/{0}.dat";
+    public const string SingboxRulesetUrl = @"https://raw.githubusercontent.com/chocolate4u/Iran-sing-box-rules/rule-set/{1}.srs";
+    // PattN: Psiphon's signed server list as its client downloads it (the core's SERVER_LIST_URL, double slash as
+    // written), shipped beside the geo files with its publication time in seconds since the epoch
+    public const string PsiphonServersUrl = "https://s3.amazonaws.com//psiphon/web/mjr4-p23r-puwl/server_list_compressed";
+    public const string PsiphonServersFileName = "psiphon_servers.dat";
+    public const string PsiphonServersStampFileName = "psiphon_servers.stamp";
 
-    public const string PromotionUrl = @"aHR0cHM6Ly85LjIzNDQ1Ni54eXovYWJjLmh0bWw=";
+    public const string PromotionUrl = @"aHR0cHM6Ly90Lm1lL3BhdHRfY2hhbm5lbF94";
+
+    // PattN: the wallets the Donate window lists, network and address; an address is copied exactly as written here
+    public static readonly IReadOnlyList<(string Network, string Address)> DonationWallets =
+    [
+        ("USDT (BEP20)", "0x76a768B53Ca77B43086946315f0BDF21156bF424"),
+        ("USDT (TRC20)", "TU5gKvKqcXPn8itp1DouBCwcqGHMemBm8o"),
+        ("TON (TON)", "UQAc-mZB3y7uxWHKiMmq0ORZEYgycWDWZ4V1k73HsXvTJx-i"),
+        ("BTC (BTC)", "bc1q8cptsn497hlfay6ypaaladldlrjalvx2ah233g"),
+    ];
+
+    // PattN: the author's ID the Donate window shows below the wallets, a link to the author's Telegram
+    public const string AuthorId = "@patterniha";
+    public const string AuthorTelegramUrl = "https://t.me/patterniha";
+
     public const string ConfigFileName = "guiNConfig.json";
     public const string CoreConfigFileName = "config.json";
     public const string CorePreConfigFileName = "configPre.json";
@@ -61,6 +80,9 @@ public class Global
     public const string DnsTag = "dns-module";
     public const string DirectDnsTag = "direct-dns";
     public const string BalancerTagSuffix = "-balancer";
+    // PattN: the inbound the Aether core dials out through, and the outbound its traffic leaves Xray by
+    public const string AetherSecondarySocksTag = "secondary-socks";
+    public const string AetherExitNodeTag = "exit-node";
     public const string StreamSecurity = "tls";
     public const string StreamSecurityReality = "reality";
     public const string Loopback = "127.0.0.1";
@@ -78,7 +100,7 @@ public class Global
 
     public const string UserEMail = "t@t.tt";
     public const string AutoRunRegPath = @"Software\Microsoft\Windows\CurrentVersion\Run";
-    public const string AutoRunName = "ArasClientAutoRun";
+    public const string AutoRunName = "v2rayNAutoRun";
     public const string SystemProxyExceptionsWindows = "localhost;127.*;10.*;172.16.*;172.17.*;172.18.*;172.19.*;172.20.*;172.21.*;172.22.*;172.23.*;172.24.*;172.25.*;172.26.*;172.27.*;172.28.*;172.29.*;172.30.*;172.31.*;192.168.*";
     public const string SystemProxyExceptionsLinux = "localhost,127.0.0.0/8,::1";
     public const string RoutingRuleComma = "<COMMA>";
@@ -93,7 +115,7 @@ public class Global
     public const string V2RayLocalAsset = "V2RAY_LOCATION_ASSET";
     public const string XrayLocalAsset = "XRAY_LOCATION_ASSET";
     public const string XrayLocalCert = "XRAY_LOCATION_CERT";
-    public const int SpeedTestPageSize = 1000;
+    public const int SpeedTestPageSize = 16;
     public const int SpeedTestConcurrencyCountMin = 10;
     public const string LinuxBash = "/bin/bash";
     public const string StringTrue = "true";
@@ -188,28 +210,30 @@ public class Global
     [
         "",
         @"https://github.com/runetfreedom/russia-v2ray-rules-dat/releases/latest/download/{0}.dat",
-        @"https://github.com/Chocolate4U/Iran-v2ray-rules/releases/latest/download/{0}.dat"
+        @"https://github.com/FDeghy/Iran-v2ray-rules/releases/latest/download/{0}.dat",
+        @"https://github.com/Loyalsoldier/v2ray-rules-dat/releases/latest/download/{0}.dat"
     ];
 
     public static readonly List<string> SingboxRulesetSources =
     [
         "",
         @"https://raw.githubusercontent.com/runetfreedom/russia-v2ray-rules-dat/release/sing-box/rule-set-{0}/{1}.srs",
-        @"https://raw.githubusercontent.com/chocolate4u/Iran-sing-box-rules/rule-set/{1}.srs"
+        @"https://raw.githubusercontent.com/chocolate4u/Iran-sing-box-rules/rule-set/{1}.srs",
+        @"https://raw.githubusercontent.com/2dust/sing-box-rules/rule-set-{0}/{1}.srs"
     ];
 
     public static readonly List<string> RoutingRulesSources =
     [
         "",
         @"https://raw.githubusercontent.com/runetfreedom/russia-v2ray-custom-routing-list/main/v2rayN/template.json",
-        @"https://raw.githubusercontent.com/Chocolate4U/Iran-v2ray-rules/main/v2rayN/template.json"
+        @"https://raw.githubusercontent.com/FDeghy/Iran-v2ray-rules/main/v2rayN/template.json"
     ];
 
     public static readonly List<string> DNSTemplateSources =
     [
         "",
         @"https://raw.githubusercontent.com/runetfreedom/russia-v2ray-custom-routing-list/main/v2rayN/",
-        @"https://raw.githubusercontent.com/Chocolate4U/Iran-v2ray-rules/main/v2rayN/"
+        @"https://raw.githubusercontent.com/FDeghy/Iran-v2ray-rules/main/v2rayN/"
     ];
 
     public static readonly Dictionary<string, string> RawHttpUserAgentTexts = new()
@@ -248,7 +272,11 @@ public class Global
         { EConfigType.TUIC, "tuic://" },
         { EConfigType.WireGuard, "wireguard://" },
         { EConfigType.Anytls, "anytls://" },
-        { EConfigType.Naive, "naive://" }
+        { EConfigType.Naive, "naive://" },
+
+        // PattN: the links of Aether profiles, the scheme PattNG's are written with, so that the two apps read each
+        // other's links
+        { EConfigType.Aether, "aether://" },
     };
 
     public static readonly Dictionary<EConfigType, string> ProtocolTypes = new()
@@ -265,6 +293,11 @@ public class Global
         { EConfigType.Anytls, "anytls" },
         { EConfigType.Naive, "naive" },
         { EConfigType.MASQUE, "masque" },
+
+        // PattN: the outbound of an Aether profile is a SOCKS one to its core on the loopback address. Every type Xray
+        // runs needs its name here: a proxy domain strategy of the DNS settings maps them all through this table, and a
+        // missing one would leave the configuration of every profile without its DNS servers.
+        { EConfigType.Aether, "socks" },
     };
 
     public static readonly List<string> VmessSecurities =
@@ -378,6 +411,9 @@ public class Global
         EConfigType.MASQUE,
         EConfigType.SOCKS,
         EConfigType.HTTP,
+
+        // PattN: Xray alone runs an Aether profile, as a SOCKS outbound to its core (V2rayAetherService.cs)
+        EConfigType.Aether,
     ];
 
     public static readonly HashSet<EConfigType> SingboxSupportConfigType =
@@ -417,6 +453,7 @@ public class Global
     public static readonly List<string> Fingerprints =
     [
         "chrome",
+        "hellochrome_120",
         "firefox",
         "safari",
         "ios",
@@ -426,7 +463,114 @@ public class Global
         "qq",
         "random",
         "randomized",
+        "unsafe",
         ""
+    ];
+
+    // PattN: the finalMasks the finalMask fields offer (PattNG arrays.xml final_mask_preset_names/values): the name the
+    // list shows, and the JSON a pick puts in the field, laid out as PattNG writes it, with "\n" line breaks whatever
+    // line endings this file is checked out with.
+    public static readonly List<(string Name, string Value)> FinalMaskPresets =
+    [
+        ("tlshello-0-len (0-104-1-0-0-114-1-1-11)",
+            """
+            {
+              "tcp": [
+                {"type": "fragment", "settings": {"packets": "tlshello", "lengths": ["0", "104", "1"], "delays": ["0"], "maxSplit": "0"}},
+                {"type": "fragment", "settings": {"packets": "1-1", "lengths": ["114", "1"], "delays": ["1"], "maxSplit": "11"}}
+              ]
+            }
+            """.ReplaceLineEndings("\n")),
+        ("tlshello (6-98-1-0-0-114-1-1-11)",
+            """
+            {
+              "tcp": [
+                {"type": "fragment", "settings": {"packets": "tlshello", "lengths": ["6", "98", "1"], "delays": ["0"], "maxSplit": "0"}},
+                {"type": "fragment", "settings": {"packets": "1-1", "lengths": ["114", "1"], "delays": ["1"], "maxSplit": "11"}}
+              ]
+            }
+            """.ReplaceLineEndings("\n")),
+        ("udp-noise (rnd-24-1200-1230)",
+            """
+            {
+              "udp": [
+                {
+                  "type": "noise",
+                  "settings": {
+                    "reset": "28",
+                    "noise": [
+                      {"rand": "1200-1230", "delay": "10"}, {"rand": "1200-1230", "delay": "10"}, {"rand": "1200-1230", "delay": "10"},
+                      {"rand": "1200-1230", "delay": "10"}, {"rand": "1200-1230", "delay": "10"}, {"rand": "1200-1230", "delay": "10"},
+                      {"rand": "1200-1230", "delay": "10"}, {"rand": "1200-1230", "delay": "10"}, {"rand": "1200-1230", "delay": "10"},
+                      {"rand": "1200-1230", "delay": "10"}, {"rand": "1200-1230", "delay": "10"}, {"rand": "1200-1230", "delay": "10"},
+                      {"rand": "1200-1230", "delay": "10"}, {"rand": "1200-1230", "delay": "10"}, {"rand": "1200-1230", "delay": "10"},
+                      {"rand": "1200-1230", "delay": "10"}, {"rand": "1200-1230", "delay": "10"}, {"rand": "1200-1230", "delay": "10"},
+                      {"rand": "1200-1230", "delay": "10"}, {"rand": "1200-1230", "delay": "10"}, {"rand": "1200-1230", "delay": "10"},
+                      {"rand": "1200-1230", "delay": "10"}, {"rand": "1200-1230", "delay": "10"}, {"rand": "1200-1230", "delay": "10"}
+                    ]
+                  }
+                }
+              ]
+            }
+            """.ReplaceLineEndings("\n")),
+        ("merge",
+            """
+            {
+              "tcp": [
+                {"type": "merge", "settings": {"times": 100, "delayMs": 30, "maxBytes": 16384}}
+              ]
+            }
+            """.ReplaceLineEndings("\n")),
+    ];
+
+    // PattN: the lists the cipherSuites field offers (PattNG arrays.xml cipher_suites_preset_names/values): the name the
+    // list shows, and the names a pick puts in the field, joined by ':' as Xray reads them.
+    public static readonly List<(string Name, string Value)> CipherSuitesPresets =
+    [
+        ("semi-python-cipherSuites",
+            "TLS_ECDHE_ECDSA_WITH_AES_256_GCM_SHA384:TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384:TLS_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256:TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256:TLS_ECDHE_ECDSA_WITH_CHACHA20_POLY1305_SHA256:TLS_ECDHE_RSA_WITH_CHACHA20_POLY1305_SHA256:TLS_ECDHE_ECDSA_WITH_AES_256_CBC_SHA:TLS_ECDHE_RSA_WITH_AES_256_CBC_SHA:TLS_ECDHE_ECDSA_WITH_AES_128_CBC_SHA256:TLS_ECDHE_RSA_WITH_AES_128_CBC_SHA256"),
+        ("real-firefox-cipherSuites",
+            "TLS_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256:TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256:TLS_ECDHE_ECDSA_WITH_CHACHA20_POLY1305_SHA256:TLS_ECDHE_RSA_WITH_CHACHA20_POLY1305_SHA256:TLS_ECDHE_ECDSA_WITH_AES_256_GCM_SHA384:TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384:TLS_ECDHE_RSA_WITH_AES_128_CBC_SHA:TLS_ECDHE_RSA_WITH_AES_256_CBC_SHA:TLS_RSA_WITH_AES_128_GCM_SHA256:TLS_RSA_WITH_AES_256_GCM_SHA384:TLS_RSA_WITH_AES_128_CBC_SHA:TLS_RSA_WITH_AES_256_CBC_SHA"),
+    ];
+
+    // PattN: the dialModes the dialMode fields offer (PattNG arrays.xml dial_mode_preset_names/values): the name the
+    // list shows, and the dialMode a pick puts in the field, as Xray reads it.
+    public static readonly List<(string Name, string Value)> DialModePresets =
+    [
+        ("oob", "oob.0"),
+    ];
+
+    // PattN: the resolvers and the domains the ECH fields of the Aether editor and the WARP keys window offer (PattNG
+    // arrays.xml aether_ech_dns_options / aether_ech_domain_options): each one the core takes, the default first.
+    public static readonly List<string> AetherEchDnsOptions =
+    [
+        "udp://1.1.1.1",
+        "udp://8.8.8.8",
+        "https://1.1.1.1/dns-query@sni=www.microsoft.com",
+        "https://doq.dns4all.eu/dns-query@address=194.0.5.3",
+        "tcp://1.1.1.1",
+        "tcp://8.8.8.8",
+    ];
+
+    public static readonly List<string> AetherEchDomainOptions =
+    [
+        "cloudflare-ech.com",
+        "crypto.cloudflare.com",
+        "ip.gs",
+        "api.cloudflareclient.com",
+        "consumer-masque.cloudflareclient.com",
+        "consumer-masque-proxy.cloudflareclient.com",
+    ];
+
+    // PattN: what the NAT64 field of the Aether editor offers after default (PattNG arrays.xml aether_nat64_options):
+    // off, and the countries the core knows public NAT64s in.
+    public static readonly List<string> AetherNat64Options =
+    [
+        "off",
+        "NL",
+        "GB",
+        "FI",
+        "US",
     ];
 
     public static readonly List<string> FragmentPacketsOptions =
@@ -479,8 +623,26 @@ public class Global
         ""
     ];
 
+    // PattN: values of the Xray outbound targetStrategy; the first one is Xray's default
+    public static readonly List<string> TargetStrategies =
+    [
+        AsIs,
+        "UseIP",
+        "UseIPv4",
+        "UseIPv6",
+        "UseIPv4v6",
+        "UseIPv6v4",
+        "ForceIP",
+        "ForceIPv4",
+        "ForceIPv6",
+        "ForceIPv4v6",
+        "ForceIPv6v4"
+    ];
+
     public static readonly List<string> DomainDirectDNSAddress =
     [
+        "8.8.8.8",
+        "1.1.1.1",
         "119.29.29.29",
         "223.5.5.5",
         "119.29.29.29,223.5.5.5,https://doh.pub/dns-query",
@@ -492,15 +654,16 @@ public class Global
 
     public static readonly List<string> DomainRemoteDNSAddress =
     [
-        "https://cloudflare-dns.com/dns-query",
+        // PattN: the default Remote DNS; an IP address needs no lookup of the DoH server's name
+        "https://8.8.8.8/dns-query",
         "https://dns.google/dns-query",
+        "https://cloudflare-dns.com/dns-query",
         "https://cloudflare-dns.com/dns-query,https://dns.google/dns-query,8.8.8.8",
         "https://dns.cloudflare.com/dns-query",
         "https://doh.dns.sb/dns-query",
         "https://doh.opendns.com/dns-query",
         "https://common.dot.dns.yandex.net/dns-query",
         "https://1.1.1.1/dns-query",
-        "https://8.8.8.8/dns-query",
         "https://1.1.1.1/dns-query,https://8.8.8.8/dns-query",
         "8.8.8.8",
         "1.1.1.1",
@@ -511,6 +674,7 @@ public class Global
 
     public static readonly List<string> DomainPureIPDNSAddress =
     [
+        "8.8.8.8",
         "119.29.29.29",
         "223.5.5.5",
         "localhost"
@@ -540,7 +704,8 @@ public class Global
         new("ru", "Русский"),
         new("hu", "Magyar"),
         new("id", "Bahasa Indonesia"),
-        new("az", "Azərbaycan dili")
+        new("az", "Azərbaycan dili"),
+        new("ar", "العربية")
     ];
 
     public static readonly List<string> Languages =
@@ -558,6 +723,31 @@ public class Global
         "h3,h2,http/1.1",
         ""
     ];
+
+    // PattN: the curvePreferences the TLS settings offer (PattNG arrays.xml curve_preferences), as a profile and a share
+    // link (cp) hold them, the names joined by ',': none, which leaves the core its own, first
+    public static readonly List<string> CurvePreferences =
+    [
+        "",
+        "X25519MLKEM768",
+        "X25519",
+        "X25519MLKEM768,X25519",
+    ];
+
+    // PattN: the name sing-box's curve_preferences takes for each curve name the profile can hold (Xray's, as its
+    // transport/internet/tls ParseCurveName reads them, and sing-box's own), both read whatever the case; sing-box knows
+    // no other curve, and refuses the whole config for a name it does not know
+    public static readonly Dictionary<string, string> SingboxCurveNames = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["X25519MLKEM768"] = "X25519MLKEM768",
+        ["X25519"] = "X25519",
+        ["CurveP256"] = "P256",
+        ["P256"] = "P256",
+        ["CurveP384"] = "P384",
+        ["P384"] = "P384",
+        ["CurveP521"] = "P521",
+        ["P521"] = "P521",
+    };
 
     public static readonly List<string> LogLevels =
     [
@@ -708,7 +898,11 @@ public class Global
         { ECoreType.overtls, "ShadowsocksR-Live/overtls" },
         { ECoreType.shadowquic, "spongebob888/shadowquic" },
         { ECoreType.mieru, "enfein/mieru" },
-        { ECoreType.v2rayN, "ArasTey/ArasClient" },
+        { ECoreType.v2rayN, "patterniha/PattN" },
+
+        // PattN: the fork, not upstream CluvexStudio/Aether: only the fork's core takes --psiphon-server-entries,
+        // --api-address, --api-sni and --api-host
+        { ECoreType.aether, "patterniha/Aether" },
     };
 
     public static readonly List<string> OtherGeoUrls =
@@ -725,6 +919,7 @@ public class Global
         @"https://api-ipv6.ip.sb/geoip",
         @"https://api.ipapi.is",
         @"https://api.internetdata.io/myip",
+        @"https://api.ip2location.io/",
         @""
     ];
 
@@ -802,10 +997,12 @@ public class Global
         "11.0.0.0/8",
     ];
 
+    // PattN: Xray-core's default IPv6 fake DNS pool (features/dns/fakedns.go, since XTLS/Xray-core#6815) first, as the
+    // default
     public static readonly List<string> FakeIPv6Ranges =
     [
-        "fc00::/18",
         "2001:2::/48",
+        "fc00::/18",
     ];
 
     public static readonly List<string> RootCertProviders =

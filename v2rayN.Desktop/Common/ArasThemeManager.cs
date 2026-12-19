@@ -4,6 +4,20 @@ using Avalonia.Styling;
 
 namespace ArasClient.Desktop.Common;
 
+// These stable keys belong to the Aras presentation, not PattN's unrelated ETheme choices.
+internal enum ArasThemeKey
+{
+    CrystalGlass,
+    OledBlack,
+    MidnightViolet,
+    ObsidianSlate,
+    EmeraldNoir,
+    CrimsonNoir,
+    PureWhite,
+    WarmCream,
+    SoftVanilla,
+}
+
 public sealed record ArasThemeInfo(
     string Key,
     string DisplayName,
@@ -27,19 +41,26 @@ public sealed record ArasThemeInfo(
     string ConnectedStartHex,
     string ConnectedEndHex,
     string TextPrimaryHex,
-    string TextSecondaryHex);
-
-public static class ArasThemeManager
+    string TextSecondaryHex)
 {
-    public const string DefaultThemeKey = nameof(ETheme.CrystalGlass);
+    public string SelectorLabel => Key == ArasThemeManager.MaterialKey ? DisplayName : Key;
+}
+
+public static partial class ArasThemeManager
+{
+    public const string DefaultThemeKey = nameof(ArasThemeKey.CrystalGlass);
+
+    // A desktop presentation option, not a core/backend enum or a new configuration format.
+    public const string MaterialKey = "material-3-expressive";
+    public static bool IsMaterialActive { get; private set; }
 
     public static event Action<string>? ThemeChanged;
 
     public static IReadOnlyList<ArasThemeInfo> Themes { get; } =
     [
-        // 0. Crystal Glass (Default): True crystal-clear Windows 11 Acrylic transparency across the entire window & all cards
+        // 0. Crystal Glass (Default): original opaque iOS canvas; keep the default palette and surface hierarchy stable
         new ArasThemeInfo(
-            Key: nameof(ETheme.CrystalGlass),
+            Key: nameof(ArasThemeKey.CrystalGlass),
             DisplayName: "iOS Glass",
             Tagline: "Calm iOS dark surfaces, hairline separators and system blue accents",
             IsLight: false,
@@ -65,9 +86,9 @@ public static class ArasThemeManager
 
         // 1. OLED Black: Pitch-black OLED monochrome with crystalline silver-ice Liquid Glass
         new ArasThemeInfo(
-            Key: nameof(ETheme.OledBlack),
+            Key: nameof(ArasThemeKey.OledBlack),
             DisplayName: "OLED Black",
-            Tagline: "Pitch-black #000000 monochrome with crystalline silver-ice glass",
+            Tagline: "True black glass with a silver-pewter accent",
             IsLight: false,
             WindowBgHex: "#000000",
             WindowBgGlowHex: "#0B0F17",
@@ -78,128 +99,128 @@ public static class ArasThemeManager
             OrbBezelHex: "#4094A3B8",
             InputBgHex: "#E60B0C11",
             HoverBgHex: "#24FFFFFF",
-            AccentHex: "#7DD3FC",
-            AccentHoverHex: "#BAE6FD",
+            AccentHex: "#C2CCDC",
+            AccentHoverHex: "#D6DEEC",
             AccentFgHex: "#04070D",
-            AccentSoftHex: "#287DD3FC",
+            AccentSoftHex: "#28C2CCDC",
             RxHex: "#E2E8F0",
-            TxHex: "#7DD3FC",
-            ConnectedStartHex: "#7DD3FC",
-            ConnectedEndHex: "#0284C7",
+            TxHex: "#C2CCDC",
+            ConnectedStartHex: "#C2CCDC",
+            ConnectedEndHex: "#78889D",
             TextPrimaryHex: "#F8FAFC",
             TextSecondaryHex: "#94A3B8"),
 
         // 2. Midnight Violet: Deep royal amethyst obsidian with luminous violet Liquid Glass
         new ArasThemeInfo(
-            Key: nameof(ETheme.MidnightViolet),
+            Key: nameof(ArasThemeKey.MidnightViolet),
             DisplayName: "Midnight Violet",
-            Tagline: "Deep royal amethyst obsidian with luminous violet glass",
+            Tagline: "Ink-violet surfaces and a soft orchid accent",
             IsLight: false,
             WindowBgHex: "#04020A",
             WindowBgGlowHex: "#160A2B",
-            GlassTopHex: "#CF201138",
+            GlassTopHex: "#E4251D34",
             GlassBotHex: "#EB0A0515",
             GlassRimHex: "#42C084FC",
             GlassHiHex: "#6BE9D5FF",
             OrbBezelHex: "#48C084FC",
             InputBgHex: "#E6110821",
             HoverBgHex: "#2AA855F7",
-            AccentHex: "#A855F7",
+            AccentHex: "#BC8EEE",
             AccentHoverHex: "#C084FC",
             AccentFgHex: "#FFFFFF",
-            AccentSoftHex: "#30A855F7",
+            AccentSoftHex: "#30BC8EEE",
             RxHex: "#D8B4FE",
             TxHex: "#818CF8",
             ConnectedStartHex: "#C084FC",
             ConnectedEndHex: "#6D28D9",
             TextPrimaryHex: "#FAF5FF",
-            TextSecondaryHex: "#C4B5FD"),
+            TextSecondaryHex: "#BDB1CC"),
 
         // 3. Obsidian Slate: Deep architectural graphite with glacier cyan & teal Liquid Glass
         new ArasThemeInfo(
-            Key: nameof(ETheme.ObsidianSlate),
+            Key: nameof(ArasThemeKey.ObsidianSlate),
             DisplayName: "Obsidian Slate",
-            Tagline: "Deep graphite glass infused with ice cyan & teal highlights",
+            Tagline: "Blue graphite surfaces and a glacial accent",
             IsLight: false,
             WindowBgHex: "#05080D",
             WindowBgGlowHex: "#0E1A2D",
-            GlassTopHex: "#CF151D2C",
+            GlassTopHex: "#E41D2633",
             GlassBotHex: "#EB080C14",
             GlassRimHex: "#387DD3FC",
             GlassHiHex: "#5CE0F2FE",
             OrbBezelHex: "#4238BDF8",
             InputBgHex: "#E60B111E",
             HoverBgHex: "#2838BDF8",
-            AccentHex: "#38BDF8",
+            AccentHex: "#67B8D7",
             AccentHoverHex: "#7DD3FC",
             AccentFgHex: "#030914",
-            AccentSoftHex: "#2E38BDF8",
+            AccentSoftHex: "#2E67B8D7",
             RxHex: "#7DD3FC",
             TxHex: "#2DD4BF",
-            ConnectedStartHex: "#38BDF8",
+            ConnectedStartHex: "#67B8D7",
             ConnectedEndHex: "#0369A1",
             TextPrimaryHex: "#F0F9FF",
             TextSecondaryHex: "#94A3B8"),
 
         // 4. Emerald Noir: Pitch black-malachite with radiant jade Liquid Glass
         new ArasThemeInfo(
-            Key: nameof(ETheme.EmeraldNoir),
+            Key: nameof(ArasThemeKey.EmeraldNoir),
             DisplayName: "Emerald Noir",
-            Tagline: "Pitch black-emerald glass with radiant jade accents",
+            Tagline: "Blackened fern surfaces with a clean jade accent",
             IsLight: false,
             WindowBgHex: "#020604",
             WindowBgGlowHex: "#071F16",
-            GlassTopHex: "#CF0C221A",
+            GlassTopHex: "#E41B2B24",
             GlassBotHex: "#EB040D09",
             GlassRimHex: "#3D34D399",
             GlassHiHex: "#60D1FAE5",
             OrbBezelHex: "#4434D399",
             InputBgHex: "#E607140E",
             HoverBgHex: "#2610B981",
-            AccentHex: "#10B981",
+            AccentHex: "#5BCAAD",
             AccentHoverHex: "#34D399",
             AccentFgHex: "#022C22",
-            AccentSoftHex: "#2E10B981",
+            AccentSoftHex: "#2E5BCAAD",
             RxHex: "#6EE7B7",
             TxHex: "#22D3EE",
             ConnectedStartHex: "#34D399",
             ConnectedEndHex: "#047857",
             TextPrimaryHex: "#ECFDF5",
-            TextSecondaryHex: "#86EFAC"),
+            TextSecondaryHex: "#AEBCB2"),
 
         // 5. Crimson Noir: Volcanic obsidian with glowing rose-crimson Liquid Glass
         new ArasThemeInfo(
-            Key: nameof(ETheme.CrimsonNoir),
+            Key: nameof(ArasThemeKey.CrimsonNoir),
             DisplayName: "Crimson Noir",
-            Tagline: "Volcanic pitch-black glass with glowing rose-crimson edge",
+            Tagline: "Red-ink surfaces with a restrained rose accent",
             IsLight: false,
             WindowBgHex: "#070204",
             WindowBgGlowHex: "#200912",
-            GlassTopHex: "#CF290E18",
+            GlassTopHex: "#E42D2028",
             GlassBotHex: "#EB100409",
             GlassRimHex: "#42FB7185",
             GlassHiHex: "#62FECDD3",
             OrbBezelHex: "#48FB7185",
             InputBgHex: "#E616070D",
             HoverBgHex: "#2AF43F5E",
-            AccentHex: "#F43F5E",
+            AccentHex: "#EE8DA9",
             AccentHoverHex: "#FB7185",
             AccentFgHex: "#FFFFFF",
-            AccentSoftHex: "#30F43F5E",
-            RxHex: "#FDA4AF",
+            AccentSoftHex: "#30EE8DA9",
+            RxHex: "#CFB3BD",
             TxHex: "#F472B6",
             ConnectedStartHex: "#FB7185",
             ConnectedEndHex: "#BE123C",
             TextPrimaryHex: "#FFF1F2",
-            TextSecondaryHex: "#FDA4AF"),
+            TextSecondaryHex: "#CFB3BD"),
 
         // 6. Pearl White: Frosted porcelain-pearl Liquid Glass with sapphire-slate clarity (zero harsh glare)
         new ArasThemeInfo(
-            Key: nameof(ETheme.PureWhite),
+            Key: nameof(ArasThemeKey.PureWhite),
             DisplayName: "Pearl White",
             Tagline: "Frosted porcelain-pearl glass with calm sapphire-slate clarity",
             IsLight: true,
-            WindowBgHex: "#F2F4F8",
+            WindowBgHex: "#F1F4F8",
             WindowBgGlowHex: "#E6EBF3",
             GlassTopHex: "#E8FFFFFF",
             GlassBotHex: "#DCF3F6FA",
@@ -208,12 +229,12 @@ public static class ArasThemeManager
             OrbBezelHex: "#38475569",
             InputBgHex: "#EBF8FAFC",
             HoverBgHex: "#140F172A",
-            AccentHex: "#2563EB",
+            AccentHex: "#285EAB",
             AccentHoverHex: "#1D4ED8",
             AccentFgHex: "#FFFFFF",
-            AccentSoftHex: "#1F2563EB",
+            AccentSoftHex: "#1F285EAB",
             RxHex: "#0F766E",
-            TxHex: "#2563EB",
+            TxHex: "#285EAB",
             ConnectedStartHex: "#3B82F6",
             ConnectedEndHex: "#1D4ED8",
             TextPrimaryHex: "#0F172A",
@@ -221,11 +242,11 @@ public static class ArasThemeManager
 
         // 7. Warm Cream: Travertine-linen Liquid Glass with burnished bronze-espresso accents
         new ArasThemeInfo(
-            Key: nameof(ETheme.WarmCream),
+            Key: nameof(ArasThemeKey.WarmCream),
             DisplayName: "Warm Cream",
             Tagline: "Warm travertine-cream glass with burnished bronze-espresso depth",
             IsLight: true,
-            WindowBgHex: "#F5EFE6",
+            WindowBgHex: "#F5EEE4",
             WindowBgGlowHex: "#EAE0D2",
             GlassTopHex: "#EBFFFDF9",
             GlassBotHex: "#DEF2E9DC",
@@ -234,12 +255,12 @@ public static class ArasThemeManager
             OrbBezelHex: "#3D785B40",
             InputBgHex: "#EFFAF6F0",
             HoverBgHex: "#164A3828",
-            AccentHex: "#9A5B32",
+            AccentHex: "#915431",
             AccentHoverHex: "#7C4724",
             AccentFgHex: "#FFFDF9",
-            AccentSoftHex: "#229A5B32",
+            AccentSoftHex: "#22915431",
             RxHex: "#6B4F3B",
-            TxHex: "#9A5B32",
+            TxHex: "#915431",
             ConnectedStartHex: "#B87344",
             ConnectedEndHex: "#854D27",
             TextPrimaryHex: "#261C15",
@@ -247,40 +268,70 @@ public static class ArasThemeManager
 
         // 8. Soft Vanilla: Silky French-vanilla cashmere Liquid Glass with champagne-amber accents
         new ArasThemeInfo(
-            Key: nameof(ETheme.SoftVanilla),
+            Key: nameof(ArasThemeKey.SoftVanilla),
             DisplayName: "Soft Vanilla",
-            Tagline: "Silky French-vanilla cashmere glass with champagne-amber accents",
+            Tagline: "Buttercream surfaces and a fig-ink accent",
             IsLight: true,
-            WindowBgHex: "#F7F3E9",
-            WindowBgGlowHex: "#EDE5D4",
+            WindowBgHex: "#FAF4DE",
+            WindowBgGlowHex: "#EFE6C9",
             GlassTopHex: "#EBFFFEFA",
-            GlassBotHex: "#DEF4EDE0",
+            GlassBotHex: "#DEF6EFD9",
             GlassRimHex: "#2E524531",
             GlassHiHex: "#ECFFFDF7",
             OrbBezelHex: "#3D8C6D46",
             InputBgHex: "#F0FBF8F1",
             HoverBgHex: "#16524531",
-            AccentHex: "#8C6239",
-            AccentHoverHex: "#704C29",
+            AccentHex: "#755376",
+            AccentHoverHex: "#614561",
             AccentFgHex: "#FFFEFA",
-            AccentSoftHex: "#228C6239",
+            AccentSoftHex: "#22755376",
             RxHex: "#5C5042",
-            TxHex: "#8C6239",
-            ConnectedStartHex: "#A6794B",
-            ConnectedEndHex: "#75512C",
+            TxHex: "#755376",
+            ConnectedStartHex: "#976B90",
+            ConnectedEndHex: "#6E4C6F",
             TextPrimaryHex: "#241E17",
-            TextSecondaryHex: "#6B6052")
+            TextSecondaryHex: "#665E50"),
+
+        new ArasThemeInfo(
+            Key: MaterialKey, DisplayName: "Material 3 Expressive",
+            Tagline: "Tonal surfaces, expressive shapes and responsive motion",
+            IsLight: false,
+            WindowBgHex: "#101317", WindowBgGlowHex: "#101317",
+            GlassTopHex: "#20242C", GlassBotHex: "#20242C",
+            GlassRimHex: "#454954", GlassHiHex: "#333843",
+            OrbBezelHex: "#232944", InputBgHex: "#282D36",
+            HoverBgHex: "#333843", AccentHex: "#B7B4FF",
+            AccentHoverHex: "#C9C7FF", AccentFgHex: "#27205A",
+            AccentSoftHex: "#37316F", RxHex: "#90BAFF", TxHex: "#D1A4FF",
+            ConnectedStartHex: "#8CF5B0", ConnectedEndHex: "#8CF5B0",
+            TextPrimaryHex: "#F1F0F7", TextSecondaryHex: "#C6C7D2")
     ];
 
     public static string NormalizeThemeKey(string? themeName)
     {
         if (!string.IsNullOrWhiteSpace(themeName))
         {
-            var match = Themes.FirstOrDefault(t => string.Equals(t.Key, themeName, StringComparison.OrdinalIgnoreCase));
+            var value = themeName.Trim();
+            var match = Themes.FirstOrDefault(t => string.Equals(t.Key, value, StringComparison.OrdinalIgnoreCase));
             if (match is not null)
             {
                 return match.Key;
             }
+
+            // Earlier display labels or appearance choices read from a PattN preference
+            // file. Canonical saved Aras keys above remain one-to-one and take precedence.
+            var displayMatch = Themes.FirstOrDefault(t => string.Equals(t.DisplayName, value, StringComparison.OrdinalIgnoreCase));
+            if (displayMatch is not null)
+                return displayMatch.Key;
+            return value.ToLowerInvariant() switch
+            {
+                "light" => nameof(ArasThemeKey.PureWhite),
+                "aquatic" => nameof(ArasThemeKey.EmeraldNoir),
+                "desert" => nameof(ArasThemeKey.WarmCream),
+                "dusk" => nameof(ArasThemeKey.MidnightViolet),
+                "nightsky" => nameof(ArasThemeKey.ObsidianSlate),
+                _ => DefaultThemeKey,
+            };
         }
         return DefaultThemeKey;
     }
@@ -308,9 +359,136 @@ public static class ArasThemeManager
         }
 
         var theme = GetTheme(themeName);
-        app.RequestedThemeVariant = theme.IsLight ? ThemeVariant.Light : ThemeVariant.Dark;
+        var layers = app.Resources.MergedDictionaries;
+        var previousIndex = installedPalette is null ? -1 : layers.IndexOf(installedPalette);
+        if (!Palettes.TryGetValue(theme.Key, out var next))
+        {
+            next = BuildPalette(theme);
+            Palettes.Add(theme.Key, next);
+        }
 
-        var res = app.Resources;
+        // Expose the destination to controls before Avalonia re-evaluates their resources.
+        // Notify their listeners only after both the new palette and native styles are live.
+        IsMaterialActive = theme.Key == MaterialKey;
+
+        if (previousIndex < 0)
+            layers.Add(next);
+        else if (!ReferenceEquals(next, installedPalette))
+            layers[previousIndex] = next;
+        installedPalette = next;
+        SetScope(app, "ArasScopeMaterial", IsMaterialActive);
+        RefreshInteractionMotion();
+        app.RequestedThemeVariant = theme.IsLight ? ThemeVariant.Light : ThemeVariant.Dark;
+        if (notify)
+            ThemeChanged?.Invoke(theme.Key);
+    }
+
+    // Selecting a card immediately acknowledges focus/selection in that view. Replacing
+    // a whole design system inside PointerReleased, however, forces a heavy re-layout
+    // before already-queued clicks can be hit-tested. Keep one UI-thread timer/one
+    // pending destination, not one timer, write or global rebuild per click. Original
+    // legacy-to-legacy selection retains its immediate behavior when no batch is pending.
+    private static readonly System.Threading.SemaphoreSlim ThemeSaveGate = new(1, 1);
+    private static long _selectionRevision;
+    private static string? _pendingKey;
+    private static Avalonia.Threading.DispatcherTimer? _selectionTimer;
+    private static System.Threading.Tasks.TaskCompletionSource? _pendingCompletion;
+
+    internal static string SelectedOrPendingKey =>
+        _pendingKey ?? NormalizeThemeKey(ServiceLib.Handler.Data.ConfigTextHandler.Config.UiItem.CurrentTheme);
+
+    internal static System.Threading.Tasks.Task SelectAndSaveAsync(string? requestedKey)
+    {
+        var key = NormalizeThemeKey(requestedKey);
+        if (_pendingKey == key && _pendingCompletion is { } existing)
+            return existing.Task;
+        var revision = ++_selectionRevision;
+        if (!IsMaterialActive && key != MaterialKey && _pendingCompletion is null)
+            return ApplySelectionAsync(key, revision);
+
+        _pendingKey = key;
+        _pendingCompletion ??= new(System.Threading.Tasks.TaskCreationOptions.RunContinuationsAsynchronously);
+        if (_selectionTimer is null)
+        {
+            _selectionTimer = new Avalonia.Threading.DispatcherTimer(Avalonia.Threading.DispatcherPriority.Background)
+                { Interval = TimeSpan.FromMilliseconds(150) };
+            _selectionTimer.Tick += (_, _) => { _ = PublishPendingAsync(); };
+        }
+        _selectionTimer.Stop();
+        _selectionTimer.Start();
+        return _pendingCompletion.Task;
+    }
+
+    private static async System.Threading.Tasks.Task PublishPendingAsync()
+    {
+        _selectionTimer?.Stop();
+        if (_pendingKey is not { } key || _pendingCompletion is not { } completion)
+            return;
+        _pendingKey = null;
+        _pendingCompletion = null;
+        try
+        {
+            await ApplySelectionAsync(key, _selectionRevision);
+            completion.TrySetResult();
+        }
+        catch (Exception ex) { completion.TrySetException(ex); }
+    }
+
+    private static async System.Threading.Tasks.Task ApplySelectionAsync(string key, long revision)
+    {
+        var ui = ServiceLib.Handler.Data.ConfigTextHandler.Config.UiItem;
+        if (ui.CurrentTheme != key)
+        {
+            ui.CurrentTheme = key;
+            ApplyTheme(key);
+        }
+        await ThemeSaveGate.WaitAsync();
+        try
+        {
+            if (revision == _selectionRevision)
+                await ServiceLib.Handler.Data.ConfigTextHandler.SaveConfig();
+        }
+        finally { ThemeSaveGate.Release(); }
+    }
+
+    // The explicit desktop/tray Exit paths commit the most recent pending destination
+    // immediately, even if the 150 ms quiet window has not yet elapsed.
+    internal static async System.Threading.Tasks.Task FlushSelectionAsync()
+    {
+        await PublishPendingAsync();
+        await ThemeSaveGate.WaitAsync();
+        ThemeSaveGate.Release();
+    }
+
+    // Application resource updates re-evaluate only the class-qualified setters above.
+    // Structural add/remove of app styles would reapply unrelated control templates, and
+    // can attempt to parent an open settings tab's view twice.
+    private static void SetScope(Application app, string name, bool value)
+    {
+        if (!app.Resources.TryGetValue(name, out var current) || current is not bool actual || actual != value)
+            app.Resources[name] = value;
+    }
+
+    private static bool watchingMotion;
+    internal static void RefreshInteractionMotion()
+    {
+        if (Application.Current is not { } app) return;
+        if (!watchingMotion)
+        {
+            watchingMotion = true;
+            Motion.ArasMotionPreferences.Changed += RefreshInteractionMotion;
+        }
+        SetScope(app, "ArasScopeReduced", Motion.ArasMotionPreferences.IsReduced());
+    }
+
+    // UI-thread-owned; one bounded cache entry per known palette. A complete dictionary replaces the
+    // previous one, leaving language, fonts and other application resources in place.
+    private static readonly Dictionary<string, ResourceDictionary> Palettes = new();
+    private static ResourceDictionary? installedPalette;
+
+    internal static ResourceDictionary BuildPalette(ArasThemeInfo theme)
+    {
+        var res = new ResourceDictionary();
         var bgBase = Color.Parse(theme.WindowBgHex);
         var bgGlow = Color.Parse(theme.WindowBgGlowHex);
         var glassTop = Color.Parse(theme.GlassTopHex);
@@ -332,7 +510,7 @@ public static class ArasThemeManager
         var textPrimary = Color.Parse(theme.TextPrimaryHex);
         var textSecondary = Color.Parse(theme.TextSecondaryHex);
 
-        var isIos = theme.Key == nameof(ETheme.CrystalGlass);
+        var isIos = theme.Key == nameof(ArasThemeKey.CrystalGlass);
         // The default theme is now the opaque, calm iOS dark surface (no legacy acrylic transparency).
         var isCrystal = false;
 
@@ -488,186 +666,6 @@ public static class ArasThemeManager
             res["ArasV2BoxRowShadow"] = BoxShadows.Parse("0 2 8 0 #2E000000, inset 0 1 0 0 #30FFFFFF, inset 0 -1 0 0 #10FFFFFF");
             res["ArasV2BoxRowHoverShadow"] = BoxShadows.Parse("0 4 12 0 #3C000000, inset 0 1 0 0 #4CFFFFFF");
             res["ArasV2BoxRowSelectedShadow"] = BoxShadows.Parse("0 4 12 0 #42000000, inset 0 1 0 0 #4AFFFFFF");
-        }
-
-        // Theme-aware Server Card & Bottom Navigation Tokens (Dark/Crystal untouched; Light themes crisp & readable)
-        if (theme.IsLight)
-        {
-            res["ArasServerCardBgBrush"] = new SolidColorBrush(Color.Parse("#EBFFFFFF"));
-            res["ArasServerCardBorderBrush"] = new SolidColorBrush(Color.Parse("#220F172A"));
-            res["ArasServerCardHoverBgBrush"] = new SolidColorBrush(Color.Parse("#FAFFFFFF"));
-            res["ArasServerCardHoverBorderBrush"] = new SolidColorBrush(Color.Parse("#440284C7"));
-            res["ArasServerCardPressedBgBrush"] = new SolidColorBrush(Color.Parse("#EAF1F5F9"));
-            res["ArasServerCardSelectedTitleBrush"] = new SolidColorBrush(Color.Parse("#0C4A6E"));
-
-            res["ArasServerCardSelectedBgBrush"] = new LinearGradientBrush
-            {
-                StartPoint = new RelativePoint(0, 0, RelativeUnit.Relative),
-                EndPoint = new RelativePoint(1, 1, RelativeUnit.Relative),
-                GradientStops = new GradientStops
-                {
-                    new GradientStop(Color.Parse("#EBF7FF"), 0.0),
-                    new GradientStop(Color.Parse("#DCF0FE"), 0.42),
-                    new GradientStop(Color.Parse("#E4F3FE"), 0.78),
-                    new GradientStop(Color.Parse("#D0EAFC"), 1.0)
-                }
-            };
-            res["ArasServerCardSelectedBorderBrush"] = new LinearGradientBrush
-            {
-                StartPoint = new RelativePoint(0, 0, RelativeUnit.Relative),
-                EndPoint = new RelativePoint(1, 1, RelativeUnit.Relative),
-                GradientStops = new GradientStops
-                {
-                    new GradientStop(Color.Parse("#C80284C7"), 0.0),
-                    new GradientStop(Color.Parse("#E00EA5E9"), 0.35),
-                    new GradientStop(Color.Parse("#C00369A1"), 0.70),
-                    new GradientStop(Color.Parse("#CC0284C7"), 1.0)
-                }
-            };
-            res["ArasServerCardSelectedHoverBgBrush"] = new LinearGradientBrush
-            {
-                StartPoint = new RelativePoint(0, 0, RelativeUnit.Relative),
-                EndPoint = new RelativePoint(1, 1, RelativeUnit.Relative),
-                GradientStops = new GradientStops
-                {
-                    new GradientStop(Color.Parse("#E0F2FE"), 0.0),
-                    new GradientStop(Color.Parse("#CEE9FD"), 0.42),
-                    new GradientStop(Color.Parse("#D8EEFD"), 0.78),
-                    new GradientStop(Color.Parse("#C2E3FC"), 1.0)
-                }
-            };
-            res["ArasServerCardSelectedHoverBorderBrush"] = new LinearGradientBrush
-            {
-                StartPoint = new RelativePoint(0, 0, RelativeUnit.Relative),
-                EndPoint = new RelativePoint(1, 1, RelativeUnit.Relative),
-                GradientStops = new GradientStops
-                {
-                    new GradientStop(Color.Parse("#E00284C7"), 0.0),
-                    new GradientStop(Color.Parse("#F00EA5E9"), 0.35),
-                    new GradientStop(Color.Parse("#D80369A1"), 0.70),
-                    new GradientStop(Color.Parse("#E00284C7"), 1.0)
-                }
-            };
-            res["ArasServerCardSelectSheenBrush"] = new LinearGradientBrush
-            {
-                StartPoint = new RelativePoint(0, 0, RelativeUnit.Relative),
-                EndPoint = new RelativePoint(0, 1, RelativeUnit.Relative),
-                GradientStops = new GradientStops
-                {
-                    new GradientStop(Color.Parse("#70FFFFFF"), 0.0),
-                    new GradientStop(Color.Parse("#24FFFFFF"), 0.36),
-                    new GradientStop(Color.Parse("#00FFFFFF"), 0.65),
-                    new GradientStop(Color.Parse("#00FFFFFF"), 1.0)
-                }
-            };
-
-            res["ArasNavFgBrush"] = new SolidColorBrush(Color.Parse("#475569"));
-            res["ArasNavHoverFgBrush"] = new SolidColorBrush(Color.Parse("#0F172A"));
-            res["ArasNavHoverBgBrush"] = new SolidColorBrush(Color.Parse("#120F172A"));
-            res["ArasNavHoverBorderBrush"] = new SolidColorBrush(Color.Parse("#1F0F172A"));
-            res["ArasNavActiveFgBrush"] = new SolidColorBrush(Color.Parse("#0369A1"));
-            res["ArasNavActiveIconBrush"] = new SolidColorBrush(Color.Parse("#0284C7"));
-            res["ArasNavActiveBorderBrush"] = new SolidColorBrush(Color.Parse("#780284C7"));
-            res["ArasNavActiveBgBrush"] = new LinearGradientBrush
-            {
-                StartPoint = new RelativePoint(0, 0, RelativeUnit.Relative),
-                EndPoint = new RelativePoint(0, 1, RelativeUnit.Relative),
-                GradientStops = new GradientStops
-                {
-                    new GradientStop(Color.Parse("#360EA5E9"), 0.0),
-                    new GradientStop(Color.Parse("#2238BDF8"), 0.55),
-                    new GradientStop(Color.Parse("#280284C7"), 1.0)
-                }
-            };
-        }
-        else
-        {
-            res["ArasServerCardBgBrush"] = new SolidColorBrush(Color.Parse("#1E121C30"));
-            res["ArasServerCardBorderBrush"] = new SolidColorBrush(Color.Parse("#24FFFFFF"));
-            res["ArasServerCardHoverBgBrush"] = new SolidColorBrush(Color.Parse("#2C1A2C4A"));
-            res["ArasServerCardHoverBorderBrush"] = new SolidColorBrush(Color.Parse("#4AFFFFFF"));
-            res["ArasServerCardPressedBgBrush"] = new SolidColorBrush(Color.Parse("#3420365A"));
-            res["ArasServerCardSelectedTitleBrush"] = new SolidColorBrush(Color.Parse("#FFF0F9FF"));
-
-            res["ArasServerCardSelectedBgBrush"] = new LinearGradientBrush
-            {
-                StartPoint = new RelativePoint(0, 0, RelativeUnit.Relative),
-                EndPoint = new RelativePoint(1, 1, RelativeUnit.Relative),
-                GradientStops = new GradientStops
-                {
-                    new GradientStop(Color.Parse("#660EA5E9"), 0.0),
-                    new GradientStop(Color.Parse("#4C0C4A6E"), 0.34),
-                    new GradientStop(Color.Parse("#400E2A47"), 0.72),
-                    new GradientStop(Color.Parse("#5438BDF8"), 1.0)
-                }
-            };
-            res["ArasServerCardSelectedBorderBrush"] = new LinearGradientBrush
-            {
-                StartPoint = new RelativePoint(0, 0, RelativeUnit.Relative),
-                EndPoint = new RelativePoint(1, 1, RelativeUnit.Relative),
-                GradientStops = new GradientStops
-                {
-                    new GradientStop(Color.Parse("#F2E0F2FE"), 0.0),
-                    new GradientStop(Color.Parse("#E638BDF8"), 0.26),
-                    new GradientStop(Color.Parse("#CC0EA5E9"), 0.64),
-                    new GradientStop(Color.Parse("#E67DD3FC"), 1.0)
-                }
-            };
-            res["ArasServerCardSelectedHoverBgBrush"] = new LinearGradientBrush
-            {
-                StartPoint = new RelativePoint(0, 0, RelativeUnit.Relative),
-                EndPoint = new RelativePoint(1, 1, RelativeUnit.Relative),
-                GradientStops = new GradientStops
-                {
-                    new GradientStop(Color.Parse("#7838BDF8"), 0.0),
-                    new GradientStop(Color.Parse("#5A0E5A8A"), 0.34),
-                    new GradientStop(Color.Parse("#4A123558"), 0.72),
-                    new GradientStop(Color.Parse("#667DD3FC"), 1.0)
-                }
-            };
-            res["ArasServerCardSelectedHoverBorderBrush"] = new LinearGradientBrush
-            {
-                StartPoint = new RelativePoint(0, 0, RelativeUnit.Relative),
-                EndPoint = new RelativePoint(1, 1, RelativeUnit.Relative),
-                GradientStops = new GradientStops
-                {
-                    new GradientStop(Color.Parse("#FFF0F9FF"), 0.0),
-                    new GradientStop(Color.Parse("#F27DD3FC"), 0.28),
-                    new GradientStop(Color.Parse("#E638BDF8"), 0.65),
-                    new GradientStop(Color.Parse("#F2BAE6FD"), 1.0)
-                }
-            };
-            res["ArasServerCardSelectSheenBrush"] = new LinearGradientBrush
-            {
-                StartPoint = new RelativePoint(0, 0, RelativeUnit.Relative),
-                EndPoint = new RelativePoint(0, 1, RelativeUnit.Relative),
-                GradientStops = new GradientStops
-                {
-                    new GradientStop(Color.Parse("#3CE0F2FE"), 0.0),
-                    new GradientStop(Color.Parse("#1438BDF8"), 0.36),
-                    new GradientStop(Color.Parse("#0038BDF8"), 0.58),
-                    new GradientStop(Color.Parse("#080EA5E9"), 1.0)
-                }
-            };
-
-            res["ArasNavFgBrush"] = new SolidColorBrush(Color.Parse("#94A3B8"));
-            res["ArasNavHoverFgBrush"] = new SolidColorBrush(Color.Parse("#E2E8F0"));
-            res["ArasNavHoverBgBrush"] = new SolidColorBrush(Color.Parse("#14FFFFFF"));
-            res["ArasNavHoverBorderBrush"] = new SolidColorBrush(Color.Parse("#24FFFFFF"));
-            res["ArasNavActiveFgBrush"] = new SolidColorBrush(Color.Parse("#E0F2FE"));
-            res["ArasNavActiveIconBrush"] = new SolidColorBrush(Color.Parse("#7DD3FC"));
-            res["ArasNavActiveBorderBrush"] = new SolidColorBrush(Color.Parse("#667DD3FC"));
-            res["ArasNavActiveBgBrush"] = new LinearGradientBrush
-            {
-                StartPoint = new RelativePoint(0, 0, RelativeUnit.Relative),
-                EndPoint = new RelativePoint(0, 1, RelativeUnit.Relative),
-                GradientStops = new GradientStops
-                {
-                    new GradientStop(Color.Parse("#3C38BDF8"), 0.0),
-                    new GradientStop(Color.Parse("#260EA5E9"), 0.55),
-                    new GradientStop(Color.Parse("#1E0369A1"), 1.0)
-                }
-            };
         }
 
         // iOS 26 Ambient Aurora Orbs behind the glass (gives LiquidGlassSurface real color/light to refract!)
@@ -883,79 +881,30 @@ public static class ArasThemeManager
         res["ToggleSwitchKnobFill"] = switchKnobUnchecked;
         res["ToggleSwitchCheckedKnobFill"] = accentFgBrush;
 
-        // Complete iOS surface, semantic and Semi token set for every theme (light & dark).
-        // CrystalGlass refines these further in ApplyIosThemeOverrides below.
-        if (theme.IsLight)
-        {
-            res["ArasCardBgBrush"] = new SolidColorBrush(Color.Parse("#FFFFFFFF"));
-            res["ArasCardHoverBrush"] = new SolidColorBrush(Color.Parse("#FFF8FAFC"));
-            res["ArasSecondarySurfaceBrush"] = new SolidColorBrush(Color.Parse("#FFF1F5F9"));
-            res["ArasTertiarySurfaceBrush"] = new SolidColorBrush(Color.Parse("#FFE8EEF5"));
-            res["ArasSeparatorBrush"] = new SolidColorBrush(Color.Parse("#1F0F172A"));
-            res["ArasHairlineBrush"] = new SolidColorBrush(Color.Parse("#140F172A"));
-            res["ArasTextTertiaryBrush"] = new SolidColorBrush(Color.Parse("#64748B"));
-            res["ArasGreenBrush"] = new SolidColorBrush(Color.Parse("#059669"));
-            res["ArasRedBrush"] = new SolidColorBrush(Color.Parse("#DC2626"));
-            res["ArasOrangeBrush"] = new SolidColorBrush(Color.Parse("#D97706"));
-
-            // Serene light hero stage so dark primary text stays crisp on the Home dashboard
-            res["ArasHeroCardBrush"] = new LinearGradientBrush
-            {
-                StartPoint = new RelativePoint(0, 0, RelativeUnit.Relative),
-                EndPoint = new RelativePoint(1, 1, RelativeUnit.Relative),
-                GradientStops = new GradientStops
-                {
-                    new GradientStop(Color.Parse("#FFFFFFFF"), 0.0),
-                    new GradientStop(Color.Parse("#FFF3F7FC"), 0.52),
-                    new GradientStop(Color.Parse("#FFE8F0FA"), 1.0)
-                }
-            };
-            res["ArasHeroCardBorderBrush"] = new SolidColorBrush(Color.Parse("#220F172A"));
-            res["ArasLgConnectedTintColor"] = Color.FromArgb(84, 5, 150, 105);
-            res["ArasLgConnectedSurfaceColor"] = Color.FromArgb(70, 5, 150, 105);
-        }
-        else
-        {
-            res["ArasCardBgBrush"] = new SolidColorBrush(Color.Parse("#FF17181D"));
-            res["ArasCardHoverBrush"] = new SolidColorBrush(Color.Parse("#FF202127"));
-            res["ArasSecondarySurfaceBrush"] = new SolidColorBrush(Color.Parse("#FF1F2026"));
-            res["ArasTertiarySurfaceBrush"] = new SolidColorBrush(Color.Parse("#FF26272E"));
-            res["ArasSeparatorBrush"] = new SolidColorBrush(Color.Parse("#16FFFFFF"));
-            res["ArasHairlineBrush"] = new SolidColorBrush(Color.Parse("#12FFFFFF"));
-            res["ArasTextTertiaryBrush"] = new SolidColorBrush(Color.Parse("#6E6E76"));
-            res["ArasGreenBrush"] = new SolidColorBrush(Color.Parse("#30D158"));
-            res["ArasRedBrush"] = new SolidColorBrush(Color.Parse("#FF453A"));
-            res["ArasOrangeBrush"] = new SolidColorBrush(Color.Parse("#FF9F0A"));
-
-            res["ArasHeroCardBrush"] = new LinearGradientBrush
-            {
-                StartPoint = new RelativePoint(0, 0, RelativeUnit.Relative),
-                EndPoint = new RelativePoint(1, 1, RelativeUnit.Relative),
-                GradientStops = new GradientStops
-                {
-                    new GradientStop(Color.Parse("#FF1D2233"), 0.0),
-                    new GradientStop(Color.Parse("#FF171920"), 0.52),
-                    new GradientStop(Color.Parse("#FF14151A"), 1.0)
-                }
-            };
-            res["ArasHeroCardBorderBrush"] = new SolidColorBrush(Color.Parse("#14FFFFFF"));
-            res["ArasLgConnectedTintColor"] = Color.FromArgb(84, 48, 209, 88);
-            res["ArasLgConnectedSurfaceColor"] = Color.FromArgb(70, 48, 209, 88);
-        }
-
-        res["SemiColorPrimaryPointeroverBrush"] = accentHoverBrush;
-        res["SemiColorPrimaryActiveBrush"] = accentPressedBrush;
-        res["SemiColorSuccessLightBrush"] = accentSoftBrush;
-
         if (isIos)
         {
             ApplyIosThemeOverrides(res);
         }
 
-        if (notify)
-        {
-            ThemeChanged?.Invoke(theme.Key);
-        }
+        ApplySemanticRoles(res, theme, isIos);
+        // The upstream dashboard's names share our palette objects, not a second hardcoded skin.
+        res["ArasHeroCardBrush"] = res["ArasHeroSurfaceBrush"];
+        res["ArasHeroCardBorderBrush"] = res["ArasHairlineBrush"];
+
+        // The selected text can sit over either the rail or the moving highlight while the pill
+        // catches up. Keep it legible in both positions without interpolating its foreground.
+        var railPaint = ((ISolidColorBrush)res["ArasInputBgBrush"]!).Color;
+        var highlightPaint = ((ISolidColorBrush)res["ArasNavActiveBgBrush"]!).Color;
+        var baseCard = ((ISolidColorBrush)res["ArasCardBgBrush"]!).Color;
+        var railOnWindow = Over(railPaint, bgBase);
+        var railOnCard = Over(railPaint, baseCard);
+        var pillText = ((ISolidColorBrush)res["ArasNavActiveFgBrush"]!).Color;
+        res["ArasPillActiveFgBrush"] = new SolidColorBrush(Accessible(pillText, 4.55,
+            railOnWindow, railOnCard, Over(highlightPaint, railOnWindow), Over(highlightPaint, railOnCard)));
+        // Apply the opt-in surface and semantic aliases last. Previously cached theme
+        // dictionaries are never mutated, including when switching away from Material.
+        if (theme.Key == MaterialKey) ApplyMaterialRoles(res);
+        return res;
     }
 
     /// <summary>

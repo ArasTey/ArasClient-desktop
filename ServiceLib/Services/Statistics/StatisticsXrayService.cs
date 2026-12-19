@@ -1,22 +1,12 @@
-using System.Text.Json;
-
 namespace ServiceLib.Services.Statistics;
 
 public class StatisticsXrayService
 {
     private const long linkBase = 1024;
-    private long _lastProxyUpBytes;
-    private long _lastProxyDownBytes;
-    private long _lastDirectUpBytes;
-    private long _lastDirectDownBytes;
-    private bool _hasBaseline;
+    private ServerSpeedItem _serverSpeedItem = new();
     private readonly Config _config;
     private CancellationTokenSource? _cts;
     private readonly Func<ServerSpeedItem, Task>? _updateFunc;
-    private static readonly HttpClient _directHttp = new(new HttpClientHandler { UseProxy = false })
-    {
-        Timeout = TimeSpan.FromSeconds(2)
-    };
     private string Url => $"{Global.HttpProtocol}{Global.Loopback}:{AppManager.Instance.StatePort}/debug/vars";
     private static readonly string _tag = "StatisticsXrayService";
 
@@ -53,28 +43,18 @@ public class StatisticsXrayService
         {
             try
             {
-                if (!CoreManager.Instance.IsCoreRunning || AppManager.Instance.RunningCoreType != ECoreType.Xray)
+                if (AppManager.Instance.RunningCoreType != ECoreType.Xray)
                 {
-                    if (_hasBaseline)
-                    {
-                        _hasBaseline = false;
-                        _lastProxyUpBytes = _lastProxyDownBytes = _lastDirectUpBytes = _lastDirectDownBytes = 0;
-                        if (_updateFunc != null)
-                        {
-                            await _updateFunc.Invoke(new ServerSpeedItem()).ConfigureAwait(false);
-                        }
-                    }
                     continue;
                 }
 
-                var result = await _directHttp.GetStringAsync(Url, token).ConfigureAwait(false);
-                if (!string.IsNullOrEmpty(result))
+                //var result = await HttpClientHelper.Instance.TryGetAsync(Url, token);
+                using var httpClient = HttpClientHelper.Instance.GetHttpClient(false);
+                var result = await httpClient.GetStringAsync(Url, token).ConfigureAwait(false);
+                if (result != null)
                 {
-                    var server = ParseOutput(result);
-                    if (server != null && _updateFunc != null)
-                    {
-                        await _updateFunc.Invoke(server).ConfigureAwait(false);
-                    }
+                    var server = ParseOutput(result) ?? new ServerSpeedItem();
+                    await _updateFunc!.Invoke(server);
                 }
             }
             catch (OperationCanceledException) when (token.IsCancellationRequested)
@@ -83,91 +63,58 @@ public class StatisticsXrayService
             }
             catch
             {
-                await Task.Delay(1500, token).ConfigureAwait(false);
+                await Task.Delay(3000, token).ConfigureAwait(false);
             }
         }
     }
 
-    public ServerSpeedItem? ParseOutput(string result)
+    private ServerSpeedItem? ParseOutput(string result)
     {
         try
         {
-            using var doc = JsonDocument.Parse(result);
-            if (!doc.RootElement.TryGetProperty("stats", out var statsEl))
+            var source = JsonUtils.Deserialize<V2rayMetricsVars>(result);
+            if (source?.stats?.outbound == null)
             {
                 return null;
             }
 
-            long totalProxyUp = 0;
-            long totalProxyDown = 0;
-            long totalDirectUp = 0;
-            long totalDirectDown = 0;
-
-            if (statsEl.TryGetProperty("outbound", out var outboundEl) && outboundEl.ValueKind == JsonValueKind.Object)
+            ServerSpeedItem server = new();
+            foreach (var key in source.stats.outbound.Keys.Cast<string>())
             {
-                foreach (var prop in outboundEl.EnumerateObject())
+                var value = source.stats.outbound[key];
+                if (value == null)
                 {
-                    var key = prop.Name;
-                    if (key.Equals(Global.BlockTag, StringComparison.OrdinalIgnoreCase)
-                        || key.Equals("api", StringComparison.OrdinalIgnoreCase)
-                        || key.Equals("metrics", StringComparison.OrdinalIgnoreCase))
-                    {
-                        continue;
-                    }
+                    continue;
+                }
+                var state = JsonUtils.Deserialize<V2rayMetricsVarsLink>(value.ToString());
 
-                    long up = 0, down = 0;
-                    if (prop.Value.TryGetProperty("uplink", out var upEl) && upEl.TryGetInt64(out var u)) up = u;
-                    if (prop.Value.TryGetProperty("downlink", out var dnEl) && dnEl.TryGetInt64(out var d)) down = d;
-
-                    if (key.Equals(Global.DirectTag, StringComparison.OrdinalIgnoreCase))
-                    {
-                        totalDirectUp += up;
-                        totalDirectDown += down;
-                    }
-                    else
-                    {
-                        totalProxyUp += up;
-                        totalProxyDown += down;
-                    }
+                if (key.StartsWith(Global.ProxyTag))
+                {
+                    server.ProxyUp += state.uplink / linkBase;
+                    server.ProxyDown += state.downlink / linkBase;
+                }
+                else if (key == Global.DirectTag)
+                {
+                    server.DirectUp = state.uplink / linkBase;
+                    server.DirectDown = state.downlink / linkBase;
                 }
             }
 
-            // First sample after core start: establish baseline cleanly
-            if (!_hasBaseline
-                || totalDirectDown < _lastDirectDownBytes
-                || totalProxyDown < _lastProxyDownBytes
-                || totalDirectUp < _lastDirectUpBytes
-                || totalProxyUp < _lastProxyUpBytes)
+            if (server.DirectDown < _serverSpeedItem.DirectDown || server.ProxyDown < _serverSpeedItem.ProxyDown)
             {
-                _hasBaseline = true;
-                _lastProxyUpBytes = totalProxyUp;
-                _lastProxyDownBytes = totalProxyDown;
-                _lastDirectUpBytes = totalDirectUp;
-                _lastDirectDownBytes = totalDirectDown;
-                return new ServerSpeedItem();
+                _serverSpeedItem = new();
+                return null;
             }
 
-            var deltaProxyUp = totalProxyUp - _lastProxyUpBytes;
-            var deltaProxyDown = totalProxyDown - _lastProxyDownBytes;
-            var deltaDirectUp = totalDirectUp - _lastDirectUpBytes;
-            var deltaDirectDown = totalDirectDown - _lastDirectDownBytes;
-
-            _lastProxyUpBytes = totalProxyUp;
-            _lastProxyDownBytes = totalProxyDown;
-            _lastDirectUpBytes = totalDirectUp;
-            _lastDirectDownBytes = totalDirectDown;
-
-            return new ServerSpeedItem
+            ServerSpeedItem curItem = new()
             {
-                ProxyUpBytes = deltaProxyUp,
-                ProxyDownBytes = deltaProxyDown,
-                DirectUpBytes = deltaDirectUp,
-                DirectDownBytes = deltaDirectDown,
-                ProxyUp = deltaProxyUp / linkBase,
-                ProxyDown = deltaProxyDown / linkBase,
-                DirectUp = deltaDirectUp / linkBase,
-                DirectDown = deltaDirectDown / linkBase,
+                ProxyUp = server.ProxyUp - _serverSpeedItem.ProxyUp,
+                ProxyDown = server.ProxyDown - _serverSpeedItem.ProxyDown,
+                DirectUp = server.DirectUp - _serverSpeedItem.DirectUp,
+                DirectDown = server.DirectDown - _serverSpeedItem.DirectDown,
             };
+            _serverSpeedItem = server;
+            return curItem;
         }
         catch
         {

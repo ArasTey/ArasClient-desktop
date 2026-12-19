@@ -1,0 +1,98 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:dto="clr-namespace:ServiceLib.Models.Dto;assembly=ServiceLib"
+             xmlns:resx="clr-namespace:ServiceLib.Resx;assembly=ServiceLib"
+             x:Class="ArasClient.Desktop.Views.SubscriptionWorkflowView"
+             MinWidth="275" MaxWidth="530">
+    <Border Classes="ArasIosSettings ArasCard" Padding="16">
+        <DockPanel LastChildFill="True">
+            <StackPanel DockPanel.Dock="Top" Spacing="6" Margin="0,0,0,12">
+                <TextBlock Classes="ArasLargeTitle" Text="{x:Static resx:ResUI.LvSubscriptionWorkflow}"
+                           FontWeight="SemiBold" Foreground="{DynamicResource ArasTextPrimaryBrush}"
+                           TextWrapping="Wrap" AutomationProperties.HeadingLevel="1"/>
+                <TextBlock Name="txtBusy" Classes="ArasCaption" Foreground="{DynamicResource ArasTextSecondaryBrush}"
+                           IsVisible="False" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"/>
+                <ProgressBar Name="progress" MinHeight="3" IsIndeterminate="True" IsVisible="False"/>
+            </StackPanel>
+            <StackPanel DockPanel.Dock="Bottom" Spacing="8" Margin="0,8,0,0">
+                <Border Name="panelConfirm" IsVisible="False" Classes="ArasSubCard" Padding="12">
+                    <StackPanel Spacing="8">
+                        <TextBlock Name="txtConfirm" TextWrapping="Wrap"
+                                   Foreground="{DynamicResource ArasTextPrimaryBrush}" />
+                        <Grid ColumnDefinitions="*,*" ColumnSpacing="6">
+                            <Button Name="btnCancelConfirm" Classes="ArasSecondaryButton" HorizontalAlignment="Stretch"
+                                    Content="{x:Static resx:ResUI.TbCancel}"/>
+                            <Button Name="btnConfirmRun" Grid.Column="1" Classes="ArasAccentButton" HorizontalAlignment="Stretch"
+                                    AutomationProperties.Name="{x:Static resx:ResUI.LvSubscriptionWorkflowRun}">
+                                <TextBlock Text="{x:Static resx:ResUI.LvSubscriptionWorkflowRun}" TextWrapping="Wrap" TextAlignment="Center" />
+                            </Button>
+                        </Grid>
+                    </StackPanel>
+                </Border>
+                <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
+                    <Button Name="btnClose" Classes="ArasSecondaryButton" HorizontalAlignment="Stretch"
+                            Content="{x:Static resx:ResUI.menuClose}"/>
+                    <Button Name="btnRun" Grid.Column="1" Classes="ArasAccentButton" HorizontalAlignment="Stretch"
+                            AutomationProperties.Name="{x:Static resx:ResUI.LvSubscriptionWorkflowRun}">
+                                <TextBlock Text="{x:Static resx:ResUI.LvSubscriptionWorkflowRun}" TextWrapping="Wrap" TextAlignment="Center" />
+                            </Button>
+                </Grid>
+            </StackPanel>
+
+            <ScrollViewer Name="bodyScroll" VerticalScrollBarVisibility="Auto"
+                          HorizontalScrollBarVisibility="Disabled" MaxHeight="460">
+                <StackPanel Spacing="12">
+                    <Border Classes="ArasSubCard" Padding="12">
+                        <StackPanel Spacing="6">
+                            <TextBlock Text="{x:Static resx:ResUI.menuSubSetting}" FontWeight="SemiBold" TextWrapping="Wrap"
+                                       Foreground="{DynamicResource ArasTextPrimaryBrush}"/>
+                            <TextBlock Name="txtEmpty" IsVisible="False" Text="{x:Static resx:ResUI.LvSubscriptionWorkflowNoSubscriptions}"
+                                       TextWrapping="Wrap" Foreground="{DynamicResource ArasTextSecondaryBrush}"/>
+                            <ItemsControl Name="subscriptionList">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="dto:SubscriptionWorkflowModel">
+                                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8" MinHeight="44">
+                                            <TextBlock Text="{Binding Remarks}" VerticalAlignment="Center" TextWrapping="Wrap"
+                                                       Foreground="{DynamicResource ArasTextPrimaryBrush}"/>
+                                            <ToggleSwitch Grid.Column="1" IsChecked="{Binding IsSelected, Mode=TwoWay}"
+                                                          VerticalAlignment="Center" OnContent="" OffContent=""
+                                                          AutomationProperties.Name="{Binding Remarks}"/>
+                                        </Grid>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </Border>
+                    <Border Classes="ArasSubCard" Padding="12">
+                        <StackPanel Name="subscriptionOptions" Spacing="6">
+                            <Grid ColumnDefinitions="*,Auto" MinHeight="44" ColumnSpacing="8">
+                                <TextBlock Text="{x:Static resx:ResUI.LvSubscriptionWorkflowUpdateWithProxy}" TextWrapping="Wrap"
+                                           VerticalAlignment="Center" Foreground="{DynamicResource ArasTextPrimaryBrush}"/>
+                                <ToggleSwitch Name="chkUseProxy" Grid.Column="1" OnContent="" OffContent=""
+                                              AutomationProperties.Name="{x:Static resx:ResUI.LvSubscriptionWorkflowUpdateWithProxy}"/>
+                            </Grid>
+                            <Grid ColumnDefinitions="*,Auto" MinHeight="44" ColumnSpacing="8">
+                                <TextBlock Text="{x:Static resx:ResUI.LvSubscriptionWorkflowAutoTest}" TextWrapping="Wrap"
+                                           VerticalAlignment="Center" Foreground="{DynamicResource ArasTextPrimaryBrush}"/>
+                                <ToggleSwitch Name="chkAutoTest" Grid.Column="1" OnContent="" OffContent=""
+                                              AutomationProperties.Name="{x:Static resx:ResUI.LvSubscriptionWorkflowAutoTest}"/>
+                            </Grid>
+                            <Grid ColumnDefinitions="*,Auto" MinHeight="44" ColumnSpacing="8">
+                                <TextBlock Text="{x:Static resx:ResUI.LvSubscriptionWorkflowAutoRemoveInvalid}" TextWrapping="Wrap"
+                                           VerticalAlignment="Center" Foreground="{DynamicResource ArasTextPrimaryBrush}"/>
+                                <ToggleSwitch Name="chkAutoRemove" Grid.Column="1" OnContent="" OffContent=""
+                                              AutomationProperties.Name="{x:Static resx:ResUI.LvSubscriptionWorkflowAutoRemoveInvalid}"/>
+                            </Grid>
+                            <Grid ColumnDefinitions="*,Auto" MinHeight="44" ColumnSpacing="8">
+                                <TextBlock Text="{x:Static resx:ResUI.LvSubscriptionWorkflowAutoSort}" TextWrapping="Wrap"
+                                           VerticalAlignment="Center" Foreground="{DynamicResource ArasTextPrimaryBrush}"/>
+                                <ToggleSwitch Name="chkAutoSort" Grid.Column="1" OnContent="" OffContent=""
+                                              AutomationProperties.Name="{x:Static resx:ResUI.LvSubscriptionWorkflowAutoSort}"/>
+                            </Grid>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </ScrollViewer>
+        </DockPanel>
+    </Border>
+</UserControl>

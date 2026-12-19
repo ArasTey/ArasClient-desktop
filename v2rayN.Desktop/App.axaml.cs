@@ -126,6 +126,18 @@ public partial class App : Application
         Logging.SaveLog("TaskScheduler_UnobservedTaskException", e.Exception);
     }
 
+    private async void MenuProxyClearClick(object? sender, EventArgs e)
+        => await PattnConnectionPresentation.Instance.SetProxyModeAsync(ESysProxyType.ForcedClear);
+
+    private async void MenuProxySetClick(object? sender, EventArgs e)
+        => await PattnConnectionPresentation.Instance.SetProxyModeAsync(ESysProxyType.ForcedChange);
+
+    private async void MenuProxyManualClick(object? sender, EventArgs e)
+        => await PattnConnectionPresentation.Instance.SetProxyModeAsync(ESysProxyType.Unchanged);
+
+    private async void MenuProxyPacClick(object? sender, EventArgs e)
+        => await PattnConnectionPresentation.Instance.SetProxyModeAsync(ESysProxyType.Pac);
+
     private async void MenuAddServerViaClipboardClick(object? sender, EventArgs e)
     {
         try
@@ -144,6 +156,7 @@ public partial class App : Application
 
     private async void MenuExit_Click(object? sender, EventArgs e)
     {
+        await ArasThemeManager.FlushSelectionAsync();
         await AppManager.Instance.AppExitAsync(false);
         AppManager.Instance.Shutdown(true);
     }

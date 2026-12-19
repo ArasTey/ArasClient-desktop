@@ -18,12 +18,12 @@
     Design.DataContext="{x:Static dd:DesignData.Profiles}"
     mc:Ignorable="d">
     <UserControl.Resources>
-        <conv:DelayColorConverter x:Key="DelayColorConverter" />
+        <conv:LatencyBandConverter x:Key="LatencyBandConverter" />
         <conv:NonEmptyStringConverter x:Key="NonEmptyStringConverter" />
         <conv:HasAnyNonEmptyConverter x:Key="HasAnyNonEmptyConverter" />
         <conv:DelayDisplayConverter x:Key="DelayDisplayConverter" />
-        <conv:DelayBgConverter x:Key="DelayBgConverter" />
-        <conv:DelayBorderConverter x:Key="DelayBorderConverter" />
+
+
         <conv:ProtocolShortConverter x:Key="ProtocolShortConverter" />
         <conv:EndpointDisplayConverter x:Key="EndpointDisplayConverter" />
         <conv:IsInfoRowConverter x:Key="IsInfoRowConverter" />
@@ -142,14 +142,15 @@
         <!-- Main Server Stage: V2Box Compact Rows (Phone Mode) + Bubble Cards (Wide Mode) + Table View + Empty State -->
         <Grid>
             <!-- V2BOX-STYLE COMPACT PORTRAIT SERVER ROWS (Default in Phone Mode < 860px) -->
-            <ScrollViewer
+            <!-- A finite viewport keeps ListBox's native VirtualizingStackPanel effective. -->
+            <Border
                 x:Name="svCompactRows"
                 Padding="0,0,8,0"
-                HorizontalScrollBarVisibility="Disabled"
-                VerticalScrollBarVisibility="Auto"
                 IsVisible="True">
                 <ListBox
                     x:Name="lstCompactRows"
+                    ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                    ScrollViewer.VerticalScrollBarVisibility="Auto"
                     Classes="ArasCompactList"
                     ItemsSource="{Binding ProfileItems}"
                     SelectionMode="Multiple">
@@ -185,8 +186,8 @@
                                         <Border
                                             Width="32"
                                             Height="32"
-                                            Background="#1E38BDF8"
-                                            BorderBrush="#3838BDF8"
+                                            Background="{DynamicResource ArasAccentSoftBrush}"
+                                            BorderBrush="{DynamicResource ArasAccentOutlineBrush}"
                                             BorderThickness="1"
                                             CornerRadius="7">
                                             <Border.IsVisible>
@@ -201,7 +202,7 @@
                                                 HorizontalAlignment="Center"
                                                 VerticalAlignment="Center"
                                                 Data="M5 16L3 6l5.5 4L12 4l3.5 6L21 6l-2 10H5zm14 3c0 .6-.4 1-1 1H6c-.6 0-1-.4-1-1v-1h14v1z"
-                                                Foreground="#38BDF8" />
+                                                Foreground="{DynamicResource ArasAccentTextBrush}" />
                                         </Border>
                                     </Grid>
 
@@ -212,7 +213,7 @@
                                                 Width="6"
                                                 Height="6"
                                                 VerticalAlignment="Center"
-                                                Fill="#22C55E"
+                                                Fill="{DynamicResource ArasGreenBrush}"
                                                 IsVisible="{Binding IsActive}" />
                                             <TextBlock
                                                 Classes="ArasServerTitle"
@@ -247,8 +248,8 @@
                                         Grid.Column="4"
                                         Padding="7,3"
                                         VerticalAlignment="Center"
-                                        Background="{Binding Delay, Converter={StaticResource DelayBgConverter}}"
-                                        BorderBrush="{Binding Delay, Converter={StaticResource DelayBorderConverter}}"
+                                        Classes="ArasLatency"
+                                        Tag="{Binding Delay, Converter={StaticResource LatencyBandConverter}}"
                                         BorderThickness="1"
                                         CornerRadius="10"
                                         IsVisible="{Binding DelayVal, Converter={StaticResource NonEmptyStringConverter}}">
@@ -256,7 +257,8 @@
                                             VerticalAlignment="Center"
                                             FontSize="10.5"
                                             FontWeight="SemiBold"
-                                            Foreground="{Binding Delay, Converter={StaticResource DelayColorConverter}}"
+                                            Classes="ArasLatency"
+                                            Tag="{Binding Delay, Converter={StaticResource LatencyBandConverter}}"
                                             Text="{Binding DelayVal, Mode=OneWay, Converter={StaticResource DelayDisplayConverter}}" />
                                     </Border>
 
@@ -312,7 +314,7 @@
                         </DataTemplate>
                     </ListBox.ItemTemplate>
                 </ListBox>
-            </ScrollViewer>
+            </Border>
 
             <!-- SIGNATURE BUBBLE CARD GRID (Wide Desktop View >= 860px) -->
             <ScrollViewer
@@ -441,7 +443,7 @@
                                                 Width="6"
                                                 Height="6"
                                                 VerticalAlignment="Center"
-                                                Fill="#22C55E"
+                                                Fill="{DynamicResource ArasGreenBrush}"
                                                 IsVisible="{Binding IsActive}" />
                                             <TextBlock
                                                 VerticalAlignment="Center"
@@ -477,12 +479,14 @@
                                             Width="6"
                                             Height="6"
                                             VerticalAlignment="Center"
-                                            Fill="{Binding Delay, Converter={StaticResource DelayColorConverter}}" />
+                                            Classes="ArasLatency"
+                                            Tag="{Binding Delay, Converter={StaticResource LatencyBandConverter}}" />
                                         <TextBlock
                                             VerticalAlignment="Center"
                                             FontSize="11"
                                             FontWeight="Medium"
-                                            Foreground="{Binding Delay, Converter={StaticResource DelayColorConverter}}"
+                                            Classes="ArasLatency"
+                                            Tag="{Binding Delay, Converter={StaticResource LatencyBandConverter}}"
                                             Text="{Binding DelayVal, Mode=OneWay, Converter={StaticResource DelayDisplayConverter}}" />
                                     </StackPanel>
                                 </Grid>
@@ -565,7 +569,7 @@
                                     VerticalAlignment="Center"
                                     FontSize="10.5"
                                     FontWeight="Medium"
-                                    Foreground="#38BDF8"
+                                    Foreground="{DynamicResource ArasAccentTextBrush}"
                                     Text="{Binding ConfigType, Converter={StaticResource ProtocolShortConverter}}"
                                     TextWrapping="NoWrap" />
                             </DataTemplate>
@@ -631,12 +635,14 @@
                                         Width="5.5"
                                         Height="5.5"
                                         VerticalAlignment="Center"
-                                        Fill="{Binding Delay, Converter={StaticResource DelayColorConverter}}" />
+                                        Classes="ArasLatency"
+                                        Tag="{Binding Delay, Converter={StaticResource LatencyBandConverter}}" />
                                     <TextBlock
                                         VerticalAlignment="Center"
                                         FontSize="11"
                                         FontWeight="Medium"
-                                        Foreground="{Binding Delay, Converter={StaticResource DelayColorConverter}}"
+                                        Classes="ArasLatency"
+                                        Tag="{Binding Delay, Converter={StaticResource LatencyBandConverter}}"
                                         Text="{Binding DelayVal, Mode=OneWay, Converter={StaticResource DelayDisplayConverter}}" />
                                 </StackPanel>
                             </DataTemplate>
@@ -714,7 +720,7 @@
                     Height="88"
                     HorizontalAlignment="Center"
                     Background="{DynamicResource ArasAccentBrush}"
-                    BoxShadow="0 14 36 0 #400A84FF"
+                    BoxShadow="{DynamicResource ArasActionShadow}"
                     CornerRadius="30">
                     <PathIcon
                         Width="40"
@@ -722,7 +728,7 @@
                         HorizontalAlignment="Center"
                         VerticalAlignment="Center"
                         Data="{StaticResource aras_shield}"
-                        Foreground="White" />
+                        Foreground="{DynamicResource ArasAccentFgBrush}" />
                 </Border>
                 <TextBlock
                     Margin="0,20,0,0"

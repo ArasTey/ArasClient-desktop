@@ -15,6 +15,7 @@ public partial class MainWindowViewModel : MyReactiveObject
     public ClashConnectionsViewModel ClashConnectionsViewModel { get; } = new();
     public CheckUpdateViewModel CheckUpdateViewModel { get; } = new();
     public BackupAndRestoreViewModel BackupAndRestoreViewModel { get; } = new();
+    public SubscriptionWorkflowViewModel SubscriptionWorkflowViewModel { get; }
     public StatusBarViewModel StatusBarViewModel { get; } = StatusBarViewModel.Instance;
 
     #region Menu
@@ -33,6 +34,13 @@ public partial class MainWindowViewModel : MyReactiveObject
     public ReactiveCommand<RxVoid, RxVoid> AddAnytlsServerCmd { get; }
     public ReactiveCommand<RxVoid, RxVoid> AddNaiveServerCmd { get; }
     public ReactiveCommand<RxVoid, RxVoid> AddMasqueServerCmd { get; }
+
+    // PattN: "Add Aether config manually" (design 3.5)
+    public ReactiveCommand<RxVoid, RxVoid> AddAetherServerCmd { get; }
+
+    // PattN: the WARP keys window, beside "Add Aether config manually" (design 3.4)
+    public ReactiveCommand<RxVoid, RxVoid> AetherKeysCmd { get; }
+
     public ReactiveCommand<RxVoid, RxVoid> AddCustomServerCmd { get; }
     public ReactiveCommand<RxVoid, RxVoid> AddCustomOutboundServerCmd { get; }
     public ReactiveCommand<RxVoid, RxVoid> AddPolicyGroupServerCmd { get; }
@@ -66,6 +74,7 @@ public partial class MainWindowViewModel : MyReactiveObject
     public ReactiveCommand<RxVoid, RxVoid> RegionalPresetRussiaCmd { get; }
 
     public ReactiveCommand<RxVoid, RxVoid> RegionalPresetIranCmd { get; }
+    public ReactiveCommand<RxVoid, RxVoid> RegionalPresetChinaCmd { get; }
 
     public ReactiveCommand<RxVoid, RxVoid> ReloadCmd { get; }
 
@@ -93,6 +102,7 @@ public partial class MainWindowViewModel : MyReactiveObject
         _config = ConfigTextHandler.Config;
         BlIsWindows = Utils.IsWindows();
         MainGirdOrientation = _config.UiItem.MainGirdOrientation;
+        SubscriptionWorkflowViewModel = new SubscriptionWorkflowViewModel(ProfilesViewModel);
 
         #region WhenAnyValue && ReactiveCommand
 
@@ -144,6 +154,16 @@ public partial class MainWindowViewModel : MyReactiveObject
         AddMasqueServerCmd = ReactiveCommand.CreateFromTask(async () =>
         {
             await AddServerAsync(EConfigType.MASQUE);
+        });
+        // PattN: "Add Aether config manually" (design 3.5)
+        AddAetherServerCmd = ReactiveCommand.CreateFromTask(async () =>
+        {
+            await AddServerAsync(EConfigType.Aether);
+        });
+        // PattN: the WARP keys window, which preselects nothing (design 3.4)
+        AetherKeysCmd = ReactiveCommand.CreateFromTask(async () =>
+        {
+            await AppManager.Instance.WindowDialog.ShowDialogAsync(new AetherKeysViewModel());
         });
         AddCustomServerCmd = ReactiveCommand.CreateFromTask(async () =>
         {
@@ -255,6 +275,11 @@ public partial class MainWindowViewModel : MyReactiveObject
             await ApplyRegionalPreset(EPresetType.Iran);
         });
 
+        RegionalPresetChinaCmd = ReactiveCommand.CreateFromTask(async () =>
+        {
+            await ApplyRegionalPreset(EPresetType.China);
+        });
+
         #endregion WhenAnyValue && ReactiveCommand
 
         #region AppEvents
@@ -325,7 +350,7 @@ public partial class MainWindowViewModel : MyReactiveObject
             return;
         }
 
-        //await ConfigHandler.InitBuiltinRouting(_config);
+        //await ConfigDbHandler.InitBuiltinRouting();
         await ConfigDbHandler.InitBuiltinDNS();
         await ConfigDbHandler.InitBuiltinFullConfigTemplate();
         await ProfileExManager.Instance.Init();
@@ -333,10 +358,10 @@ public partial class MainWindowViewModel : MyReactiveObject
         await CertPemManager.Instance.Init(_config);
         TaskManager.Instance.RegUpdateTask(_config, UpdateTaskHandler);
 
-        _config.GuiItem.EnableStatistics = true;
-        _config.GuiItem.DisplayRealTimeSpeed = true;
-        StatusBarViewModel.ReloadCoreAsync = Reload;
-        await StatisticsManager.Instance.Init(_config, UpdateStatisticsHandler);
+        if (_config.GuiItem.EnableStatistics || _config.GuiItem.DisplayRealTimeSpeed)
+        {
+            await StatisticsManager.Instance.Init(_config, UpdateStatisticsHandler);
+        }
         await RefreshServersDispatcherAsync();
 
         await Reload();
@@ -377,6 +402,10 @@ public partial class MainWindowViewModel : MyReactiveObject
 
     private async Task UpdateStatisticsHandler(ServerSpeedItem update)
     {
+        if (!AppManager.Instance.ShowInTaskbar)
+        {
+            return;
+        }
         AppEvents.DispatcherStatisticsRequested.Publish(update);
         await Task.CompletedTask;
     }
@@ -451,6 +480,12 @@ public partial class MainWindowViewModel : MyReactiveObject
             var addGroupServerViewModel = new AddGroupServerViewModel(item);
             ret = await AppManager.Instance.WindowDialog.ShowDialogAsync(addGroupServerViewModel);
         }
+        // PattN: an Aether profile has an editor of its own (design 3.1)
+        else if (eConfigType == EConfigType.Aether)
+        {
+            var addServerAetherViewModel = new AddServerAetherViewModel(item);
+            ret = await AppManager.Instance.WindowDialog.ShowDialogAsync(addServerAetherViewModel);
+        }
         else
         {
             var addServerViewModel = new AddServerViewModel(item);
@@ -479,21 +514,10 @@ public partial class MainWindowViewModel : MyReactiveObject
             }
             stringData = result;
         }
-        var subsBefore = (await ConfigDbQuery.SubItems()).Select(s => s.Id).ToHashSet();
         var ret = await ConfigDbHandler.AddBatchServers(stringData, _config.SubIndexId, false);
         if (ret > 0)
         {
             await RefreshSubscriptions();
-            var subsAfter = await ConfigDbQuery.SubItems();
-            var newSubs = subsAfter.Where(s => !subsBefore.Contains(s.Id) && s.Url.IsNotEmpty()).ToList();
-            if (newSubs.Count > 0)
-            {
-                NoticeManager.Instance.Enqueue("Subscription imported — updating servers...");
-                foreach (var ns in newSubs)
-                {
-                    await UpdateSubscriptionProcess(ns.Id, false);
-                }
-            }
             await RefreshServersDispatcherAsync();
             NoticeManager.Instance.Enqueue(string.Format(ResUI.SuccessfullyImportedServerViaClipboard, ret));
         }
@@ -658,15 +682,47 @@ public partial class MainWindowViewModel : MyReactiveObject
 
     #region core job
 
-    private bool _hasNextReloadJob = false;
+    private int _hasNextReloadJob;
+    private int _desktopStopPending;
     private readonly SemaphoreSlim _reloadSemaphore = new(1, 1);
 
-    public async Task Reload()
+    public Task Reload() => ReloadAsync(queueWhenBusy: true);
+
+    /// <summary>One user gesture requests at most one start; automatic PattN reloads retain their existing queue.</summary>
+    public Task ReloadDesktopCoreAsync() => ReloadAsync(queueWhenBusy: false);
+
+    /// <summary>Stop through the same ViewModel gate as the app's native reload commands.</summary>
+    public async Task StopDesktopCoreAsync()
     {
+        if (Interlocked.Exchange(ref _desktopStopPending, 1) != 0) return;
+        try
+        {
+            await _reloadSemaphore.WaitAsync();
+            try
+            {
+                // Explicit stop wins over the coalesced reloads accumulated while a start
+                // was in flight. A fresh action after stop is free to request another reload.
+                Interlocked.Exchange(ref _hasNextReloadJob, 0);
+                try
+                {
+                    if (_config.SystemProxyItem.SysProxyType is ESysProxyType.ForcedChange or ESysProxyType.Pac)
+                        await StatusBarViewModel.SetListenerType(ESysProxyType.ForcedClear);
+                }
+                finally { await CoreManager.Instance.CoreStop(); }
+            }
+            finally { _reloadSemaphore.Release(); }
+        }
+        finally { Volatile.Write(ref _desktopStopPending, 0); }
+    }
+
+    private async Task ReloadAsync(bool queueWhenBusy)
+    {
+        if (Volatile.Read(ref _desktopStopPending) != 0) return;
         //If there are unfinished reload job, marked with next job.
         if (!await _reloadSemaphore.WaitAsync(0))
         {
-            _hasNextReloadJob = true;
+            if (queueWhenBusy && Volatile.Read(ref _desktopStopPending) == 0)
+                Interlocked.Exchange(ref _hasNextReloadJob, 1);
             return;
         }
 
@@ -678,6 +734,7 @@ public partial class MainWindowViewModel : MyReactiveObject
 
         try
         {
+            if (Volatile.Read(ref _desktopStopPending) != 0) return;
             SetReloadEnabled(false);
 
             RxSchedulers.MainThreadScheduler.Schedule(() =>
@@ -705,10 +762,27 @@ public partial class MainWindowViewModel : MyReactiveObject
                 await SysProxyHandler.UpdateSysProxy(_config, false);
                 await Task.Delay(1000);
             });
+            // PattN: the Aether core of the configuration is tested once it carries traffic (design 2.6.4)
+            var aetherSession = AetherCoreManager.Instance.Session;
+            var expectedProbeCore = CoreManager.Instance.ReadDesktopCore();
+            bool IsCurrentProbeSession()
+            {
+                var current = CoreManager.Instance.ReadDesktopCore();
+                return expectedProbeCore.IsRunning && current.IsRunning && expectedProbeCore.Epoch == current.Epoch &&
+                    string.Equals(current.ProfileId, profileItem.IndexId, StringComparison.Ordinal) &&
+                    string.Equals(_config.IndexId, profileItem.IndexId, StringComparison.Ordinal);
+            }
             RxSchedulers.MainThreadScheduler.Schedule(async () =>
             {
+                if (!IsCurrentProbeSession()) return;
+                // PattN
+                if (aetherSession != null && !await AwaitAetherSessionAsync(aetherSession))
+                {
+                    return;
+                }
+
                 var result = await StatusBarViewModel.TestServerAvailability();
-                if (result == null || profileItem.IndexId.IsNullOrEmpty())
+                if (result == null || profileItem.IndexId.IsNullOrEmpty() || !IsCurrentProbeSession())
                 {
                     return;
                 }
@@ -741,11 +815,11 @@ public partial class MainWindowViewModel : MyReactiveObject
         finally
         {
             SetReloadEnabled(true);
+            var haveNext = Interlocked.Exchange(ref _hasNextReloadJob, 0) != 0;
             _reloadSemaphore.Release();
             //If there is a next reload job, execute it.
-            if (_hasNextReloadJob)
+            if (haveNext && Volatile.Read(ref _desktopStopPending) == 0)
             {
-                _hasNextReloadJob = false;
                 await Reload();
             }
         }
@@ -771,6 +845,30 @@ public partial class MainWindowViewModel : MyReactiveObject
     private async Task LoadCore(CoreConfigContext? mainContext, CoreConfigContext? preContext)
     {
         await CoreManager.Instance.LoadCore(mainContext, preContext);
+    }
+
+    /// <summary>
+    /// PattN: waits for the Aether session to carry traffic, round after round while it lives, since a scan may take
+    /// minutes (design 2.6.4, PattNG announceAetherWarmUp); false when it ended or was replaced meanwhile. A core that
+    /// exits on its own is reported by CoreManager, which stops the cores then; the status bar, which said the core was
+    /// connecting, says in the core's words that it stopped (PattNG MSG_STATE_START_FAILURE). A session replaced or
+    /// stopped leaves the status bar to the load or the stop that did it.
+    /// </summary>
+    private async Task<bool> AwaitAetherSessionAsync(AetherSession session)
+    {
+        NoticeManager.Instance.SendMessageEx(ResUI.MsgAetherConnecting);
+        await StatusBarViewModel.TestServerAvailabilityResult(ResUI.MsgAetherConnecting);
+        var outcome = await AetherCoreManager.Instance.AwaitWarmUpAsync(session);
+        if (outcome != AetherWarmUpOutcome.Listening)
+        {
+            if (outcome == AetherWarmUpOutcome.CoreExited)
+            {
+                await StatusBarViewModel.TestServerAvailabilityResult(AetherCoreManager.Instance.StoppedMessage());
+            }
+            return false;
+        }
+        NoticeManager.Instance.SendMessageEx(ResUI.MsgAetherConnected);
+        return true;
     }
 
     #endregion core job

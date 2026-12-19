@@ -15,6 +15,9 @@ public partial class StatusBarViewModel : MyReactiveObject
     public EventChannel<RxVoid> AddServerViaScanRequested { get; } = new();
     public EventChannel<RxVoid> AddServerViaClipboardRequested { get; } = new();
 
+    /// <summary>Completed check scoped to its actual owned process and selected profile.</summary>
+    public event Action<long, string, bool>? DesktopAvailabilityObserved;
+
     #region ObservableCollection
 
     public BulkObservableCollection<RoutingItem> RoutingItems { get; } = [];
@@ -84,36 +87,6 @@ public partial class StatusBarViewModel : MyReactiveObject
     public partial string SpeedDirectDisplay { get; set; }
 
     [Reactive]
-    public partial string DownloadSpeedDisplay { get; set; }
-
-    [Reactive]
-    public partial string UploadSpeedDisplay { get; set; }
-
-    [Reactive]
-    public partial string DownloadTotalDisplay { get; set; }
-
-    [Reactive]
-    public partial string UploadTotalDisplay { get; set; }
-
-    [Reactive]
-    public partial long DownloadSpeedBytes { get; set; }
-
-    [Reactive]
-    public partial long UploadSpeedBytes { get; set; }
-
-    [Reactive]
-    public partial bool IsConnected { get; set; }
-
-    [Reactive]
-    public partial bool IsConnecting { get; set; }
-
-    [Reactive]
-    public partial string ConnectionStatusText { get; set; }
-
-    public Func<Task>? ReloadCoreAsync { get; set; }
-    private readonly SemaphoreSlim _connectLock = new(1, 1);
-
-    [Reactive]
     public partial bool EnableTun { get; set; }
 
     [Reactive]
@@ -126,22 +99,6 @@ public partial class StatusBarViewModel : MyReactiveObject
         _config = ConfigTextHandler.Config;
         SelectedRouting = new();
         RunningServerToolTipText = GetRunningServerToolTipText("-");
-        DownloadSpeedDisplay = "0 B/s";
-        UploadSpeedDisplay = "0 B/s";
-        DownloadTotalDisplay = "Download";
-        UploadTotalDisplay = "Upload";
-        ConnectionStatusText = "Disconnected";
-        CoreManager.CoreStateChanged += running =>
-        {
-            RxSchedulers.MainThreadScheduler.Schedule(() =>
-            {
-                if (!running)
-                {
-                    ResetSpeedDisplay();
-                }
-                RefreshConnectionState();
-            });
-        };
         BlSystemProxyPacVisible = Utils.IsWindows();
         BlIsNonWindows = Utils.IsNonWindows();
 
@@ -266,6 +223,16 @@ public partial class StatusBarViewModel : MyReactiveObject
         sb.AppendLine($"{cmd} HTTPS_PROXY={Global.HttpProtocol}{address}");
         sb.AppendLine($"{cmd} ALL_PROXY={Global.Socks5Protocol}{address}");
 
+        if (Utils.IsWindows())
+        {
+            // The CMD "set" lines above are harmless in PowerShell, so both shells can use the same clipboard text.
+            // Environment variable names are case-insensitive on Windows, so the lowercase names are enough.
+            sb.AppendLine("");
+            sb.AppendLine($"$env:http_proxy=\"{Global.HttpProtocol}{address}\"");
+            sb.AppendLine($"$env:https_proxy=\"{Global.HttpProtocol}{address}\"");
+            sb.AppendLine($"$env:all_proxy=\"{Global.Socks5Protocol}{address}\"");
+        }
+
         await SetClipboardDataInteraction.HandleSafe(sb.ToString());
     }
 
@@ -316,9 +283,38 @@ public partial class StatusBarViewModel : MyReactiveObject
             return null;
         }
 
+        var desktopCoreBeforeCheck = CoreManager.Instance.ReadDesktopCore();
+
         await TestServerAvailabilitySub(ResUI.Speedtesting);
 
+        // PattN: an Aether core still connecting is waited for within a test's budget, and reported rather than failed
+        // when it still connects or is gone by then (critique 20, PattNG measureV2rayDelay)
+        if (await AetherCoreManager.Instance.AwaitTestableAsync() is { } aetherNotReady)
+        {
+            NoticeManager.Instance.SendMessageEx(aetherNotReady);
+            await TestServerAvailabilitySub(aetherNotReady);
+            return new AvailabilityCheckResult(-1, Global.None);
+        }
+
         var result = await Task.Run(ConnectionHandler.RunAvailabilityCheck);
+        var coreAfterCheck = CoreManager.Instance.ReadDesktopCore();
+        if (!string.Equals(_config.IndexId, item.IndexId, StringComparison.Ordinal) ||
+            (desktopCoreBeforeCheck.IsRunning && (!coreAfterCheck.IsRunning ||
+                desktopCoreBeforeCheck.Epoch != coreAfterCheck.Epoch)))
+        {
+            // A successful old probe must not overwrite the new native status.
+            return null;
+        }
+        if (desktopCoreBeforeCheck.IsRunning && item.IndexId is { Length: > 0 } profileId &&
+            string.Equals(desktopCoreBeforeCheck.ProfileId, profileId, StringComparison.Ordinal))
+        {
+            if (DesktopAvailabilityObserved is { } handlers)
+                foreach (Action<long, string, bool> handler in handlers.GetInvocationList())
+                {
+                    try { handler(coreAfterCheck.Epoch, profileId, result.Time > 0); }
+                    catch (Exception error) { Logging.SaveLog(nameof(DesktopAvailabilityObserved), error); }
+                }
+        }
         var msg = string.Format(ResUI.TestMeOutput, result.Time, result.Ip);
 
         var ip = result.GetValidIp();
@@ -353,7 +349,7 @@ public partial class StatusBarViewModel : MyReactiveObject
 
     #region System proxy and Routings
 
-    private async Task SetListenerType(ESysProxyType type)
+    internal async Task SetListenerType(ESysProxyType type)
     {
         if (_config.SystemProxyItem.SysProxyType == type)
         {
@@ -366,6 +362,9 @@ public partial class StatusBarViewModel : MyReactiveObject
         SystemProxySelected = (int)_config.SystemProxyItem.SysProxyType;
         await ConfigTextHandler.SaveConfig();
     }
+
+    /// <summary>Desktop action adapter for the existing PattN proxy command.</summary>
+    public Task SetDesktopSystemProxyAsync(ESysProxyType type) => SetListenerType(type);
 
     public async Task ChangeSystemProxyAsync(ESysProxyType type, bool blChange)
     {
@@ -500,173 +499,15 @@ public partial class StatusBarViewModel : MyReactiveObject
         await Task.CompletedTask;
     }
 
-    public void ResetSpeedDisplay()
-    {
-        DownloadSpeedBytes = 0;
-        UploadSpeedBytes = 0;
-        DownloadSpeedDisplay = "0 B/s";
-        UploadSpeedDisplay = "0 B/s";
-        SpeedProxyDisplay = "0 B/s";
-        SpeedDirectDisplay = "0 B/s";
-    }
-
-    public void RefreshConnectionState()
-    {
-        var current = _config?.SystemProxyItem?.SysProxyType ?? ESysProxyType.ForcedClear;
-        var hasServer = !string.IsNullOrWhiteSpace(_config?.IndexId)
-            && !string.IsNullOrWhiteSpace(RunningServerDisplay)
-            && !RunningServerDisplay.Contains("Invalid configuration", StringComparison.OrdinalIgnoreCase);
-        var coreAlive = CoreManager.Instance.IsCoreRunning;
-        var proxyOrTun = current is ESysProxyType.ForcedChange or ESysProxyType.Pac
-            || (_config?.TunModeItem?.EnableTun == true);
-
-        var connected = coreAlive && hasServer && proxyOrTun;
-        IsConnected = connected;
-
-        if (IsConnecting)
-        {
-            ConnectionStatusText = "Connecting...";
-        }
-        else if (connected)
-        {
-            ConnectionStatusText = current == ESysProxyType.Pac ? "PAC Active" : "Connected";
-        }
-        else
-        {
-            ConnectionStatusText = current == ESysProxyType.Unchanged ? "Manual" : "Disconnected";
-        }
-    }
-
-    public async Task<bool> ToggleConnectionAsync()
-    {
-        if (!await _connectLock.WaitAsync(0))
-        {
-            return IsConnected;
-        }
-
-        try
-        {
-            RefreshConnectionState();
-            if (IsConnected)
-            {
-                IsConnecting = false;
-                await SetListenerType(ESysProxyType.ForcedClear);
-                if (EnableTun)
-                {
-                    EnableTun = false;
-                }
-                await CoreManager.Instance.CoreStop();
-                ResetSpeedDisplay();
-                RefreshConnectionState();
-                return false;
-            }
-            else
-            {
-                var activeNode = await ConfigTextHandler.GetDefaultServer();
-                if (activeNode is null || string.IsNullOrWhiteSpace(activeNode.IndexId))
-                {
-                    var allProfiles = await ConfigDbQuery.ProfileItems("");
-                    var firstValid = allProfiles?.FirstOrDefault(p =>
-                        !string.IsNullOrWhiteSpace(p.Address)
-                        && p.Port > 0
-                        && !p.Address.Equals("127.0.0.1", StringComparison.OrdinalIgnoreCase));
-                    if (firstValid is not null)
-                    {
-                        await ConfigTextHandler.SetDefaultServerIndex(firstValid.IndexId);
-                        await RefreshServersBiz();
-                        activeNode = firstValid;
-                    }
-                }
-
-                if (activeNode is null)
-                {
-                    NoticeManager.Instance.Enqueue("Please add or select a valid server in Configs first");
-                    RefreshConnectionState();
-                    return false;
-                }
-
-                IsConnecting = true;
-                ConnectionStatusText = "Connecting...";
-
-                if (!CoreManager.Instance.IsCoreRunning)
-                {
-                    if (ReloadCoreAsync is not null)
-                    {
-                        await ReloadCoreAsync();
-                    }
-                    else
-                    {
-                        ReloadRequested.Publish();
-                    }
-
-                    for (var i = 0; i < 40 && !CoreManager.Instance.IsCoreRunning; i++)
-                    {
-                        await Task.Delay(100);
-                    }
-                }
-
-                if (!CoreManager.Instance.IsCoreRunning)
-                {
-                    IsConnecting = false;
-                    RefreshConnectionState();
-                    NoticeManager.Instance.Enqueue("Core failed to start — check server config or logs");
-                    return false;
-                }
-
-                await SetListenerType(ESysProxyType.ForcedChange);
-                IsConnecting = false;
-                RefreshConnectionState();
-                return IsConnected;
-            }
-        }
-        catch (Exception ex)
-        {
-            Logging.SaveLog("ToggleConnectionAsync", ex);
-            IsConnecting = false;
-            RefreshConnectionState();
-            return false;
-        }
-        finally
-        {
-            _connectLock.Release();
-        }
-    }
-
-    public static string FormatSpeedBytes(long bytesPerSec)
-    {
-        if (bytesPerSec <= 0) return "0 B/s";
-        if (bytesPerSec < 1024) return $"{bytesPerSec} B/s";
-        double kb = bytesPerSec / 1024.0;
-        if (kb < 1024) return $"{kb:F1} KB/s";
-        double mb = kb / 1024.0;
-        if (mb < 1024) return $"{mb:F2} MB/s";
-        double gb = mb / 1024.0;
-        return $"{gb:F2} GB/s";
-    }
-
     public async Task UpdateStatistics(ServerSpeedItem update)
     {
-        if (update is null)
+        if (!_config.GuiItem.DisplayRealTimeSpeed)
         {
             return;
         }
 
         try
         {
-            var downBytes = (update.ProxyDownBytes + update.DirectDownBytes) > 0
-                ? (update.ProxyDownBytes + update.DirectDownBytes)
-                : Math.Max(0, update.ProxyDown + update.DirectDown) * 1024;
-            var upBytes = (update.ProxyUpBytes + update.DirectUpBytes) > 0
-                ? (update.ProxyUpBytes + update.DirectUpBytes)
-                : Math.Max(0, update.ProxyUp + update.DirectUp) * 1024;
-
-            DownloadSpeedBytes = downBytes;
-            UploadSpeedBytes = upBytes;
-            DownloadSpeedDisplay = FormatSpeedBytes(downBytes);
-            UploadSpeedDisplay = FormatSpeedBytes(upBytes);
-            DownloadTotalDisplay = update.TodayDown > 0 ? $"Download · {Utils.HumanFy(update.TodayDown)}" : "Download";
-            UploadTotalDisplay = update.TodayUp > 0 ? $"Upload · {Utils.HumanFy(update.TodayUp)}" : "Upload";
-
             if (AppManager.Instance.IsRunningCore(ECoreType.sing_box))
             {
                 SpeedProxyDisplay = string.Format(ResUI.SpeedDisplayText, EInboundProtocol.mixed, Utils.HumanFy(update.ProxyUp), Utils.HumanFy(update.ProxyDown));

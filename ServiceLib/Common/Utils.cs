@@ -366,8 +366,7 @@ public class Utils
             .Select(line => line.Trim())
             // skip full-line comments
             .Where(line => !string.IsNullOrWhiteSpace(line) && !line.StartsWith('#'))
-            // ensure line still contains valid parts
-            .Where(line => !string.IsNullOrWhiteSpace(line) && line.Contains(' '))
+            // split on spaces and tabs; lines that are tab-separated only must be kept as well
             .Select(line => line.Split(new[] { ' ', '\t' }, StringSplitOptions.RemoveEmptyEntries))
             .Where(parts => parts.Length >= 2)
             .GroupBy(parts => parts[0])
@@ -385,7 +384,7 @@ public class Utils
     /// </summary>
     /// <param name="url">Input URL or string</param>
     /// <returns>(domain, scheme, port, path)</returns>
-    public static (string domain, string scheme, int port, string path) ParseUrl(string url)
+    public static (string domain, string scheme, int port, string path) ParseUrl(string? url)
     {
         if (string.IsNullOrWhiteSpace(url))
         {
@@ -468,8 +467,11 @@ public class Utils
         else // Handle IPv4 or domain names
         {
             var lastColonIndex = authority.LastIndexOf(':');
-            // Ensure there are digits after the colon and that this colon is not part of an IPv6 address.
-            if (lastColonIndex > 0 && lastColonIndex < authority.Length - 1 && authority.Substring(lastColonIndex + 1).All(char.IsDigit))
+            // Ensure there are digits after the colon and that this colon is not part of an IPv6 address:
+            // an IPv6 address without brackets has more than one colon and cannot carry a port.
+            if (lastColonIndex > 0 && lastColonIndex < authority.Length - 1
+                && authority.IndexOf(':') == lastColonIndex
+                && authority.Substring(lastColonIndex + 1).All(char.IsDigit))
             {
                 var portStr = authority.Substring(lastColonIndex + 1);
                 if (int.TryParse(portStr, out var portNum))
@@ -907,6 +909,53 @@ public class Utils
         return (address.GetAddressBytes()[0] & 0xE0) == 0x20;
     }
 
+    /// <summary>
+    /// PattN: whether the OS keeps IPv6 off on new interfaces, where a TUN asked for an IPv6 address or
+    /// route does not start: Windows with DisabledComponents turning IPv6 off on native interfaces (0x10,
+    /// which 0xFF includes; Windows applies it at the next restart), Linux with
+    /// net.ipv6.conf.default.disable_ipv6 set or without the IPv6 stack (ipv6.disable=1). It reads these
+    /// settings rather than the interfaces, so a host that is not connected yet still counts as having IPv6.
+    /// An interface that existed before can still hold IPv6, which the TUNs take into account.
+    /// </summary>
+    public static bool IsIPv6DisabledByOs()
+    {
+        try
+        {
+            if (IsWindows())
+            {
+                return IsIPv6DisabledByComponents(WindowsUtils.IPv6DisabledComponents());
+            }
+            if (IsLinux() && Directory.Exists("/proc/sys/net"))
+            {
+                return !Directory.Exists("/proc/sys/net/ipv6")
+                       || IsIPv6DisabledBySysctl(File.ReadAllText("/proc/sys/net/ipv6/conf/default/disable_ipv6"));
+            }
+        }
+        catch (Exception ex)
+        {
+            Logging.SaveLog(_tag, ex);
+        }
+        return false;
+    }
+
+    /// <summary>
+    /// PattN: whether a DisabledComponents value turns IPv6 off on native (nontunnel) interfaces. Wintun's
+    /// adapter is one (IF_TYPE_PROP_VIRTUAL); the tunnel interfaces are Windows' own 6to4, ISATAP, Teredo and
+    /// IP-HTTPS ones.
+    /// </summary>
+    public static bool IsIPv6DisabledByComponents(object? disabledComponents)
+    {
+        return disabledComponents is int value && (value & 0x10) != 0;
+    }
+
+    /// <summary>
+    /// PattN: whether a disable_ipv6 sysctl value turns IPv6 off; the kernel takes any nonzero number as off.
+    /// </summary>
+    public static bool IsIPv6DisabledBySysctl(string? value)
+    {
+        return int.TryParse(value?.Trim(), out var number) && number != 0;
+    }
+
     #endregion Speed Test
 
     #region Miscellaneous
@@ -941,6 +990,12 @@ public class Utils
     {
         try
         {
+            // PattN builds are versioned "x.y.z-P<n>"; only the informational version keeps the suffix
+            var infoVersion = Assembly.GetExecutingAssembly()?.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion;
+            if (infoVersion.IsNotEmpty())
+            {
+                return infoVersion.Split('+')[0];
+            }
             return Assembly.GetExecutingAssembly()?.GetName()?.Version?.ToString(3) ?? "0.0";
         }
         catch (Exception ex)
@@ -1177,7 +1232,7 @@ public class Utils
     {
         if (Environment.GetEnvironmentVariable(Global.LocalAppData) == "1")
         {
-            return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "ArasClient");
+            return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), Global.AppName);
         }
 
         return GetBaseDirectory();
@@ -1371,17 +1426,17 @@ public class Utils
                 return false;
             }
 
-            if (p.StartsWith("/opt/ArasClient", StringComparison.OrdinalIgnoreCase))
+            if (p.StartsWith("/opt/v2rayN", StringComparison.OrdinalIgnoreCase))
             {
                 return true;
             }
 
-            if (p.StartsWith("/usr/lib/ArasClient", StringComparison.OrdinalIgnoreCase))
+            if (p.StartsWith("/usr/lib/v2rayN", StringComparison.OrdinalIgnoreCase))
             {
                 return true;
             }
 
-            if (p.StartsWith("/usr/share/ArasClient", StringComparison.OrdinalIgnoreCase))
+            if (p.StartsWith("/usr/share/v2rayN", StringComparison.OrdinalIgnoreCase))
             {
                 return true;
             }

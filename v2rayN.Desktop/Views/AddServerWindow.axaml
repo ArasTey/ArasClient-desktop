@@ -15,9 +15,9 @@
     Design.DataContext="{x:Static dd:DesignData.AddServer}"
     ShowInTaskbar="False"
     WindowStartupLocation="CenterScreen"
-    Background="#E0141E32"
+    Background="{DynamicResource ArasWindowBgBrush}"
     TransparencyLevelHint="AcrylicBlur"
-    TransparencyBackgroundFallback="#E6141E32"
+    TransparencyBackgroundFallback="{DynamicResource ArasWindowBgBrush}"
     mc:Ignorable="d">
     <DockPanel Margin="10">
         <Border

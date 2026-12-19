@@ -7,6 +7,8 @@ public class SubItem
 
     public string Remarks { get; set; }
 
+    public ESubItemType SubItemType { get; set; }
+
     public string Url { get; set; }
 
     public string MoreUrl { get; set; }
@@ -36,6 +38,10 @@ public class SubItem
     public string? Memo { get; set; }
 
     public ECoreType? CustomCoreType { get; set; }
+
+    public string? OverrideAddress { get; set; }
+
+    public int? OverridePort { get; set; }
 
     public string? PreResolver { get; set; }
 }

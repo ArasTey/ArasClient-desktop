@@ -20,7 +20,7 @@
         Background="{DynamicResource ArasWindowBgBrush}"
         BorderBrush="{DynamicResource ArasHairlineBrush}"
         BorderThickness="1"
-        BoxShadow="0 24 60 0 #66000000"
+        BoxShadow="{DynamicResource ArasGlassBarShadow}"
         ClipToBounds="True"
         CornerRadius="18">
         <Grid RowDefinitions="Auto,*,Auto">
@@ -49,8 +49,9 @@
                     Margin="8,0,0,0"
                     VerticalAlignment="Top"
                     Classes="IconButton"
+                    AutomationProperties.Name="{x:Static resx:ResUI.menuClose}"
                     Click="btnCloseUpdater_Click"
-                    ToolTip.Tip="Close">
+                    ToolTip.Tip="{x:Static resx:ResUI.menuClose}">
                     <PathIcon Data="{StaticResource aras_close}" />
                 </Button>
             </Grid>
@@ -82,7 +83,9 @@
                                         Grid.Column="0"
                                         Margin="0,1,10,0"
                                         VerticalAlignment="Top"
-                                        IsChecked="{Binding IsSelected}"
+                                        AutomationProperties.Name="{Binding CoreTypeForStorage}"
+                                        AutomationProperties.HelpText="Include this component when checking for updates"
+                                        IsChecked="{Binding IsSelected, Mode=TwoWay}"
                                         ToolTip.Tip="Include this component when checking for updates" />
 
                                     <TextBlock
@@ -103,25 +106,27 @@
                                         Text="{Binding Remarks}"
                                         TextWrapping="Wrap" />
 
-                                    <StackPanel
+                                    <Grid
                                         Grid.Row="2"
                                         Grid.Column="1"
                                         Margin="0,8,0,0"
-                                        Orientation="Horizontal"
-                                        Spacing="8"
+                                        ColumnDefinitions="Auto,*"
                                         IsVisible="{Binding ShowCheckPreRelease}">
                                         <ToggleSwitch
                                             VerticalAlignment="Center"
-                                            IsChecked="{Binding IsCheckPreRelease}"
+                                            AutomationProperties.Name="{x:Static resx:ResUI.TbSettingsEnableCheckPreReleaseUpdate}"
+                                            IsChecked="{Binding IsCheckPreRelease, Mode=TwoWay}"
                                             OffContent=""
                                             OnContent="" />
                                         <TextBlock
+                                            Grid.Column="1"
+                                            Margin="8,0,0,0"
                                             VerticalAlignment="Center"
                                             FontSize="11.5"
                                             Foreground="{DynamicResource ArasTextSecondaryBrush}"
-                                            Text="Check for pre-release builds"
+                                            Text="{x:Static resx:ResUI.TbSettingsEnableCheckPreReleaseUpdate}"
                                             TextWrapping="Wrap" />
-                                    </StackPanel>
+                                    </Grid>
                                 </Grid>
                             </Border>
                         </DataTemplate>
@@ -143,6 +148,7 @@
                         <ToggleSwitch
                             x:Name="togEnableUpdateViaProxy"
                             VerticalAlignment="Center"
+                            AutomationProperties.Name="{x:Static resx:ResUI.TbSettingsEnableUpdateViaProxy}"
                             OffContent=""
                             OnContent="" />
                         <TextBlock
@@ -161,16 +167,20 @@
                             Margin="0,0,4,0"
                             HorizontalAlignment="Stretch"
                             HorizontalContentAlignment="Center"
-                            Classes="ArasSecondaryButton"
-                            Content="{x:Static resx:ResUI.menuCheckOnly}" />
+                            AutomationProperties.Name="{x:Static resx:ResUI.menuCheckOnly}"
+                            Classes="ArasSecondaryButton">
+                            <TextBlock Text="{x:Static resx:ResUI.menuCheckOnly}" TextAlignment="Center" TextWrapping="Wrap" />
+                        </Button>
                         <Button
                             x:Name="btnCheckUpdate"
                             Grid.Column="1"
                             Margin="4,0,0,0"
                             HorizontalAlignment="Stretch"
                             HorizontalContentAlignment="Center"
-                            Classes="ArasAccentButton"
-                            Content="{x:Static resx:ResUI.menuCheckAndUpdate}" />
+                            AutomationProperties.Name="{x:Static resx:ResUI.menuCheckAndUpdate}"
+                            Classes="ArasAccentButton">
+                            <TextBlock Text="{x:Static resx:ResUI.menuCheckAndUpdate}" TextAlignment="Center" TextWrapping="Wrap" />
+                        </Button>
                     </Grid>
                 </StackPanel>
             </Border>

@@ -16,6 +16,11 @@ public partial class AddServerViewModel : MyReactiveObject, ICloseable
     [Reactive]
     public partial bool MuxEnabled { get; set; }
 
+    private bool _muxAutoEnabledByXdrive;
+
+    [Reactive]
+    public partial string TargetStrategy { get; set; }
+
     [Reactive]
     public partial string Cert { get; set; }
 
@@ -147,6 +152,21 @@ public partial class AddServerViewModel : MyReactiveObject, ICloseable
 
     [Reactive]
     public partial int? KcpMtu { get; set; }
+
+    // PattN: finalMask, cipherSuites and dialMode as preset fields (design 3.3, PattNG PresetField): an arrow lists
+    // ready-made values by name, and the name of the one a field holds shows with it. ProfileItem raises no change
+    // notification, so a value a pick puts in would not reach the text box: the fields hold the text, and the save
+    // writes it back.
+    public PresetFieldViewModel FinalmaskPreset { get; }
+
+    public PresetFieldViewModel CipherSuitesPreset { get; }
+
+    public PresetFieldViewModel DialModePreset { get; }
+
+    // PattN: sockopt.tcpUserTimeout in milliseconds, after dialMode; blank for none. The editor shows it only where the
+    // outbound connects over TCP (TcpUserTimeoutRule), and keeps it, unused, elsewhere.
+    [Reactive]
+    public partial int? TcpUserTimeout { get; set; }
 
     [Reactive]
     public partial string XdriveProvider { get; set; }
@@ -346,7 +366,16 @@ public partial class AddServerViewModel : MyReactiveObject, ICloseable
                 }
                 if (network == nameof(ETransport.xdrive))
                 {
-                    MuxEnabled = true;
+                    if (!MuxEnabled)
+                    {
+                        MuxEnabled = true;
+                        _muxAutoEnabledByXdrive = true;
+                    }
+                }
+                else if (_muxAutoEnabledByXdrive)
+                {
+                    MuxEnabled = false;
+                    _muxAutoEnabledByXdrive = false;
                 }
                 this.RaisePropertyChanged(nameof(TransportHeaderType));
                 this.RaisePropertyChanged(nameof(TransportHost));
@@ -377,9 +406,15 @@ public partial class AddServerViewModel : MyReactiveObject, ICloseable
         CoreType = SelectedSource?.CoreType?.ToString();
         AllowInsecure = SelectedSource?.GetAllowInsecure() == true;
         MuxEnabled = SelectedSource?.MuxEnabled == true;
+        TargetStrategy = SelectedSource?.GetTargetStrategy() ?? Global.AsIs;
         Network = SelectedSource?.Network ?? Global.DefaultNetwork;
         Cert = SelectedSource?.Cert ?? string.Empty;
         CertSha = SelectedSource?.CertSha ?? string.Empty;
+        // PattN: the preset fields start with what the profile holds
+        FinalmaskPreset = new PresetFieldViewModel(FieldPresets.FinalMask, SelectedSource?.Finalmask);
+        CipherSuitesPreset = new PresetFieldViewModel(FieldPresets.CipherSuites, SelectedSource?.CipherSuites);
+        DialModePreset = new PresetFieldViewModel(FieldPresets.DialMode, SelectedSource?.DialMode);
+        TcpUserTimeout = SelectedSource?.TcpUserTimeout is > 0 ? SelectedSource.TcpUserTimeout : null;
 
         var protocolExtra = SelectedSource?.GetProtocolExtra() ?? new();
         var transport = SelectedSource?.GetTransportExtra() ?? new();
@@ -470,6 +505,12 @@ public partial class AddServerViewModel : MyReactiveObject, ICloseable
 
     private async Task SaveServerAsync()
     {
+        // PattN: what the preset fields hold, first, as the checks below read it; a blank field is the default, none
+        SelectedSource.Finalmask = string.IsNullOrWhiteSpace(FinalmaskPreset.Text) ? string.Empty : FinalmaskPreset.Text;
+        SelectedSource.CipherSuites = string.IsNullOrWhiteSpace(CipherSuitesPreset.Text) ? string.Empty : CipherSuitesPreset.Text;
+        SelectedSource.DialMode = string.IsNullOrWhiteSpace(DialModePreset.Text) ? string.Empty : DialModePreset.Text;
+        SelectedSource.TcpUserTimeout = TcpUserTimeout > 0 ? TcpUserTimeout : null;
+
         if (SelectedSource.Remarks.IsNullOrEmpty())
         {
             NoticeManager.Instance.Enqueue(ResUI.PleaseFillRemarks);
@@ -524,9 +565,36 @@ public partial class AddServerViewModel : MyReactiveObject, ICloseable
             NoticeManager.Instance.Enqueue(ResUI.InvalidHttpOutboundHeaders);
             return;
         }
+        // PattN: the ECH outbound needs EchConfigList and a tag of its own
+        var echOutboundError = NodeValidator.ValidateEchOutbound(SelectedSource);
+        if (echOutboundError != null)
+        {
+            NoticeManager.Instance.Enqueue(echOutboundError);
+            return;
+        }
+        // PattN: TLS settings the Xray-core fork would not apply, or with which it would not connect (PattNG TlsSettingsCheck);
+        // the cipherSuites and curvePreferences rules only for a profile Xray runs (X1): the core chosen here, or the one the
+        // settings give its type, as AppManager.GetCoreType finds it
+        var runCore = CoreType.IsNullOrEmpty()
+            ? _config.CoreTypeItem?.FirstOrDefault(it => it.ConfigType == SelectedSource.ConfigType)?.CoreType ?? ECoreType.Xray
+            : Enum.Parse<ECoreType>(CoreType);
+        var tlsError = TlsSettingsCheck.Validate(SelectedSource, _config.CoreBasicItem.DefFingerprint, runCore) switch
+        {
+            ETlsSettingsError.CipherSuitesNeedUnsafe => ResUI.MsgCipherSuitesNeedUnsafe,
+            ETlsSettingsError.CurvePreferencesNeedUnsafe => ResUI.MsgCurvePreferencesNeedUnsafe,
+            ETlsSettingsError.WebsocketAlpnNotHttp1 => ResUI.MsgWebsocketAlpnHttp1Only,
+            _ => null,
+        };
+        if (tlsError != null)
+        {
+            NoticeManager.Instance.Enqueue(tlsError);
+            return;
+        }
         SelectedSource.CoreType = CoreType.IsNullOrEmpty() ? null : Enum.Parse<ECoreType>(CoreType);
         SelectedSource.AllowInsecure = AllowInsecure ? Global.StringTrue : Global.StringFalse;
         SelectedSource.MuxEnabled = MuxEnabled;
+        SelectedSource.TargetStrategy = TargetStrategy ?? string.Empty;
+        SelectedSource.TargetStrategy = SelectedSource.GetTargetStrategy() ?? string.Empty;
         SelectedSource.Cert = Cert.IsNullOrEmpty() ? string.Empty : Cert;
         SelectedSource.CertSha = CertSha.IsNullOrEmpty() ? string.Empty : CertSha;
         if (!Global.Networks.Contains(Network))

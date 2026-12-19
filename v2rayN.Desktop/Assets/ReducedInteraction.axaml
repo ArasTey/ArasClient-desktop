@@ -1,0 +1,144 @@
+<Styles xmlns:m3="using:ArasClient.Desktop.Controls" xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:lg="using:LiquidGlassAvaloniaUI"
+        xmlns:avaloniaEdit="clr-namespace:AvaloniaEdit;assembly=AvaloniaEdit"
+        xmlns:dialogHost="clr-namespace:DialogHostAvalonia;assembly=DialogHost.Avalonia">
+    <!-- Only active when reduced motion is requested. Keep static colors, focus,
+         selection and hit bounds even as optional hover/press travel disappears. -->
+    <!-- A real setter group, not a dynamic stylesheet: class changes do not recreate templates. -->
+    <Style Selector="Border, Button, ContentControl, ListBox, PathIcon, ScrollBar">
+        <Setter Property="m3:ArasStyleScope.Reduced" Value="{DynamicResource ArasScopeReduced}" />
+    </Style>
+
+    <Style Selector="Border.ArasReducedMotion.ArasInteractiveCard">
+        <Setter Property="Transitions" Value="{x:Null}" />
+    </Style>
+    <Style Selector="Border.ArasReducedMotion.ArasSelectIndicator">
+        <Setter Property="Transitions" Value="{x:Null}" />
+    </Style>
+    <Style Selector="Border.ArasReducedMotion.ArasSelectSheen">
+        <Setter Property="Transitions" Value="{x:Null}" />
+    </Style>
+    <Style Selector="Border.ArasReducedMotion.ArasServerBubble">
+        <Setter Property="Transitions" Value="{x:Null}" />
+    </Style>
+    <Style Selector="Border.ArasReducedMotion.ArasV2BoxRow">
+        <Setter Property="Transitions" Value="{x:Null}" />
+    </Style>
+    <Style Selector="Button.ArasReducedMotion.ArasAccentButton">
+        <Setter Property="Transitions" Value="{x:Null}" />
+    </Style>
+    <Style Selector="Button.ArasReducedMotion.ArasBottomNavItem">
+        <Setter Property="Transitions" Value="{x:Null}" />
+    </Style>
+    <Style Selector="Button.ArasReducedMotion.ArasBottomNavItem /template/ Border#PART_NavPill">
+        <Setter Property="Transitions" Value="{x:Null}" />
+    </Style>
+    <Style Selector="Button.ArasReducedMotion.ArasCircleAccentButton">
+        <Setter Property="Transitions" Value="{x:Null}" />
+    </Style>
+    <Style Selector="Button.ArasReducedMotion.ArasCircleTintButton">
+        <Setter Property="Transitions" Value="{x:Null}" />
+    </Style>
+    <Style Selector="Button.ArasReducedMotion.ArasCompactConnectPill">
+        <Setter Property="Transitions" Value="{x:Null}" />
+    </Style>
+    <Style Selector="Button.ArasReducedMotion.ArasConnectOrb">
+        <Setter Property="Transitions" Value="{x:Null}" />
+    </Style>
+    <Style Selector="Button.ArasReducedMotion.ArasIosRowBtn">
+        <Setter Property="Transitions" Value="{x:Null}" />
+    </Style>
+    <Style Selector="Button.ArasReducedMotion.ArasQuickAction">
+        <Setter Property="Transitions" Value="{x:Null}" />
+    </Style>
+    <Style Selector="Button.ArasReducedMotion.ArasRowIconBtn">
+        <Setter Property="Transitions" Value="{x:Null}" />
+    </Style>
+    <Style Selector="Button.ArasReducedMotion.ArasThemeCard">
+        <Setter Property="Transitions" Value="{x:Null}" />
+    </Style>
+    <Style Selector="Button.ArasReducedMotion.IconButton">
+        <Setter Property="Transitions" Value="{x:Null}" />
+    </Style>
+    <Style Selector="Button.ArasReducedMotion.IconButton PathIcon, Button.ArasReducedMotion.ArasRowIconBtn PathIcon, Button.ArasReducedMotion.ArasIosRowBtn PathIcon, Button.ArasReducedMotion.ArasNavTab PathIcon">
+        <Setter Property="Transitions" Value="{x:Null}" />
+    </Style>
+    <Style Selector="ContentControl.ArasReducedMotion.ArasTabStage">
+        <Setter Property="Transitions" Value="{x:Null}" />
+    </Style>
+    <Style Selector="ListBox.ArasReducedMotion.ArasCompactList ListBoxItem Border.ArasV2BoxRow">
+        <Setter Property="Transitions" Value="{x:Null}" />
+    </Style>
+    <Style Selector="PathIcon.ArasReducedMotion.ArasChevron">
+        <Setter Property="Transitions" Value="{x:Null}" />
+    </Style>
+    <Style Selector="ScrollBar.ArasReducedMotion">
+        <Setter Property="Transitions" Value="{x:Null}" />
+    </Style>
+    <Style Selector="Border.ArasReducedMotion.ArasInteractiveCard:pointerover PathIcon.ArasChevron, Button.ArasReducedMotion.ArasIosRowBtn:pointerover PathIcon.ArasChevron">
+        <Setter Property="RenderTransform" Value="{x:Null}" />
+    </Style>
+    <Style Selector="Button.ArasReducedMotion.ArasAccentButton:pointerover">
+        <Setter Property="RenderTransform" Value="{x:Null}" />
+    </Style>
+    <Style Selector="Button.ArasReducedMotion.ArasAccentButton:pressed">
+        <Setter Property="RenderTransform" Value="{x:Null}" />
+    </Style>
+    <Style Selector="Button.ArasReducedMotion.ArasBottomNavItem:pressed">
+        <Setter Property="RenderTransform" Value="{x:Null}" />
+    </Style>
+    <Style Selector="Button.ArasReducedMotion.ArasCircleAccentButton:pressed">
+        <Setter Property="RenderTransform" Value="{x:Null}" />
+    </Style>
+    <Style Selector="Button.ArasReducedMotion.ArasCircleTintButton:pressed">
+        <Setter Property="RenderTransform" Value="{x:Null}" />
+    </Style>
+    <Style Selector="Button.ArasReducedMotion.ArasCompactConnectPill:pointerover">
+        <Setter Property="RenderTransform" Value="{x:Null}" />
+    </Style>
+    <Style Selector="Button.ArasReducedMotion.ArasCompactConnectPill:pressed">
+        <Setter Property="RenderTransform" Value="{x:Null}" />
+    </Style>
+    <Style Selector="Button.ArasReducedMotion.ArasConnectOrb.connected:pointerover">
+        <Setter Property="RenderTransform" Value="{x:Null}" />
+    </Style>
+    <Style Selector="Button.ArasReducedMotion.ArasConnectOrb:pointerover">
+        <Setter Property="RenderTransform" Value="{x:Null}" />
+    </Style>
+    <Style Selector="Button.ArasReducedMotion.ArasConnectOrb:pressed">
+        <Setter Property="RenderTransform" Value="{x:Null}" />
+    </Style>
+    <Style Selector="Button.ArasReducedMotion.ArasIosRowBtn:pressed">
+        <Setter Property="RenderTransform" Value="{x:Null}" />
+    </Style>
+    <Style Selector="Button.ArasReducedMotion.ArasQuickAction:pressed">
+        <Setter Property="RenderTransform" Value="{x:Null}" />
+    </Style>
+    <Style Selector="Button.ArasReducedMotion.ArasRowIconBtn:pressed">
+        <Setter Property="RenderTransform" Value="{x:Null}" />
+    </Style>
+    <Style Selector="Button.ArasReducedMotion.ArasThemeCard:pointerover">
+        <Setter Property="RenderTransform" Value="{x:Null}" />
+    </Style>
+    <Style Selector="Button.ArasReducedMotion.IconButton:pointerover PathIcon, Button.ArasReducedMotion.ArasRowIconBtn:pointerover PathIcon, Button.ArasReducedMotion.ArasNavTab:pointerover PathIcon">
+        <Setter Property="RenderTransform" Value="{x:Null}" />
+    </Style>
+    <Style Selector="Button.ArasReducedMotion.IconButton:pressed">
+        <Setter Property="RenderTransform" Value="{x:Null}" />
+    </Style>
+    <Style Selector="Button.ArasReducedMotion.IconButton:pressed PathIcon, Button.ArasReducedMotion.ArasRowIconBtn:pressed PathIcon, Button.ArasReducedMotion.ArasNavTab:pressed PathIcon">
+        <Setter Property="RenderTransform" Value="{x:Null}" />
+    </Style>
+    <Style Selector="ListBox.ArasReducedMotion.ArasBubbleGrid ListBoxItem:pointerover Border.ArasServerBubble">
+        <Setter Property="RenderTransform" Value="{x:Null}" />
+    </Style>
+    <Style Selector="ListBox.ArasReducedMotion.ArasBubbleGrid ListBoxItem:pressed Border.ArasServerBubble">
+        <Setter Property="RenderTransform" Value="{x:Null}" />
+    </Style>
+    <Style Selector="ListBox.ArasReducedMotion.ArasBubbleGrid ListBoxItem:selected:pointerover Border.ArasServerBubble">
+        <Setter Property="RenderTransform" Value="{x:Null}" />
+    </Style>
+    <Style Selector="ListBox.ArasReducedMotion.ArasCompactList ListBoxItem:pressed Border.ArasV2BoxRow">
+        <Setter Property="RenderTransform" Value="{x:Null}" />
+    </Style>
+</Styles>

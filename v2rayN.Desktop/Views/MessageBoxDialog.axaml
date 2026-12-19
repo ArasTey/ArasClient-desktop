@@ -6,6 +6,7 @@
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:resx="clr-namespace:ServiceLib.Resx;assembly=ServiceLib"
     Title="ArasClient"
+    Classes="m3-message-box"
     Width="390"
     MinWidth="340"
     MaxWidth="520"
@@ -15,30 +16,31 @@
     ExtendClientAreaTitleBarHeightHint="-1"
     ShowInTaskbar="False"
     SizeToContent="Height"
-    TransparencyBackgroundFallback="#E6162034"
+    TransparencyBackgroundFallback="{DynamicResource ArasWindowBgBrush}"
     TransparencyLevelHint="AcrylicBlur"
     WindowDecorations="None"
     WindowStartupLocation="CenterOwner"
     mc:Ignorable="d">
 
-    <Border CornerRadius="18" ClipToBounds="True" Background="Transparent">
+    <Border CornerRadius="{DynamicResource ArasMessageDialogRadius}" ClipToBounds="True" Background="Transparent">
         <Grid>
             <ExperimentalAcrylicBorder CornerRadius="18" IsHitTestVisible="False">
                 <ExperimentalAcrylicBorder.Material>
                     <ExperimentalAcrylicMaterial
                         BackgroundSource="Digger"
                         MaterialOpacity="0.65"
-                        TintColor="#1B263B"
+                        TintColor="{DynamicResource ArasDialogTintColor}"
                         TintOpacity="0.60" />
                 </ExperimentalAcrylicBorder.Material>
             </ExperimentalAcrylicBorder>
             <!-- Soft iOS white-frost sheen -->
             <Border
-                Background="#18FFFFFF"
-                CornerRadius="18"
+                Classes="m3-message-surface"
+                Background="{DynamicResource ArasCardBgBrush}"
+                CornerRadius="{DynamicResource ArasMessageDialogRadius}"
                 IsHitTestVisible="False" />
 
-            <DockPanel Margin="16">
+            <DockPanel Margin="{DynamicResource ArasMessageDialogInset}">
                 <StackPanel
                     Margin="0,14,0,0"
                     HorizontalAlignment="Right"
@@ -48,20 +50,20 @@
                     <Button
                         x:Name="btnNo"
                         MinWidth="92"
-                        Height="34"
+                        Height="{DynamicResource ArasMessageDialogActionHeight}"
                         HorizontalContentAlignment="Center"
                         Classes="ArasQuickAction"
-                        CornerRadius="17"
+                        CornerRadius="{DynamicResource ArasMessageDialogActionRadius}"
                         Content="Cancel"
                         IsCancel="True" />
                     <Button
                         x:Name="btnYes"
                         MinWidth="96"
-                        Height="34"
+                        Height="{DynamicResource ArasMessageDialogActionHeight}"
                         HorizontalContentAlignment="Center"
                         Classes="ArasAccentButton"
                         Padding="16,0"
-                        CornerRadius="17"
+                        CornerRadius="{DynamicResource ArasMessageDialogActionRadius}"
                         Content="Confirm"
                         IsDefault="True" />
                 </StackPanel>
@@ -94,9 +96,9 @@
             </DockPanel>
 
             <Border
-                BorderBrush="#55FFFFFF"
+                BorderBrush="{DynamicResource ArasHairlineBrush}"
                 BorderThickness="1"
-                CornerRadius="18"
+                CornerRadius="{DynamicResource ArasMessageDialogRadius}"
                 IsHitTestVisible="False" />
         </Grid>
     </Border>

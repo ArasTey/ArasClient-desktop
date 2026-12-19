@@ -48,7 +48,6 @@ public class StatisticsSingboxService
                     continue;
                 }
                 using var ws = new ClientWebSocket();
-                ws.Options.Proxy = null;
                 await ws.ConnectAsync(new Uri(Url), token).ConfigureAwait(false);
 
                 var buffer = new byte[1024];
@@ -79,10 +78,8 @@ public class StatisticsSingboxService
                     {
                         await _updateFunc.Invoke(new ServerSpeedItem
                         {
-                            ProxyUp = (long)(up / 1024),
-                            ProxyDown = (long)(down / 1024),
-                            ProxyUpBytes = (long)up,
-                            ProxyDownBytes = (long)down,
+                            ProxyUp = (long)(up / 1000),
+                            ProxyDown = (long)(down / 1000),
                         }).ConfigureAwait(false);
                     }
                 }
