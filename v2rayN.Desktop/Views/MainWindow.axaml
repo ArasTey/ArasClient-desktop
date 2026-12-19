@@ -206,11 +206,12 @@
                         <DockPanel x:Name="tabDockPanel" Grid.Column="2">
                             <TabStrip
                                 x:Name="tabStripH"
-                                Margin="4,0,4,4"
+                                Margin="4,2,4,6"
+                                Classes="ArasPillStrip"
                                 DockPanel.Dock="Top">
                                 <TabStrip.ItemsPanel>
                                     <ItemsPanelTemplate>
-                                        <WrapPanel Orientation="Horizontal" />
+                                        <StackPanel Orientation="Horizontal" Spacing="0" />
                                     </ItemsPanelTemplate>
                                 </TabStrip.ItemsPanel>
                             </TabStrip>
@@ -249,7 +250,7 @@
                         Width="34"
                         Height="34"
                         Background="{DynamicResource ArasCardBgBrush}"
-                        BorderBrush="#16FFFFFF"
+                        BorderBrush="{DynamicResource ArasHairlineBrush}"
                         BorderThickness="1"
                         ClipToBounds="True"
                         CornerRadius="10">
@@ -425,7 +426,17 @@
                     x:Name="brdCompactBottomNav"
                     Classes="IosGlassTabBar"
                     IsVisible="True">
-                    <Grid Margin="5,4" ColumnDefinitions="*,*,*,*">
+                    <Grid x:Name="navBarGrid" Margin="5,4" ColumnDefinitions="*,*,*,*">
+                        <Border
+                            x:Name="brdNavPill"
+                            Grid.ColumnSpan="4"
+                            HorizontalAlignment="Left"
+                            VerticalAlignment="Stretch"
+                            Background="{DynamicResource ArasNavActiveBgBrush}"
+                            BoxShadow="inset 0 1 0 0 #22FFFFFF"
+                            CornerRadius="22"
+                            IsHitTestVisible="False"
+                            RenderTransform="translateX(0px)" />
                         <Button
                             x:Name="btnNavHome"
                             Grid.Column="0"

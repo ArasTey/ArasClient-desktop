@@ -3,6 +3,7 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:avaloniaEdit="clr-namespace:AvaloniaEdit;assembly=AvaloniaEdit"
     xmlns:dialogHost="clr-namespace:DialogHostAvalonia;assembly=DialogHost.Avalonia"
+    xmlns:controls="clr-namespace:ArasClient.Desktop.Controls"
     xmlns:lg="using:LiquidGlassAvaloniaUI">
 
     <!-- App-wide Liquid Glass OLED Window Surface -->
@@ -125,6 +126,29 @@
 
     <Style Selector="Button">
         <Setter Property="CornerRadius" Value="10" />
+    </Style>
+
+    <Style Selector="Button.ArasSecondaryButton">
+        <Setter Property="Background" Value="{DynamicResource ArasTertiarySurfaceBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource ArasTextPrimaryBrush}" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="CornerRadius" Value="14" />
+        <Setter Property="Padding" Value="22,10" />
+        <Setter Property="FontSize" Value="14" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="HorizontalContentAlignment" Value="Center" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+        <Setter Property="Cursor" Value="Hand" />
+    </Style>
+
+    <Style Selector="Button.ArasSecondaryButton:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource ArasSecondarySurfaceBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource ArasTextPrimaryBrush}" />
+    </Style>
+
+    <Style Selector="Button.ArasSecondaryButton:pressed /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource ArasTertiarySurfaceBrush}" />
+        <Setter Property="Opacity" Value="0.85" />
     </Style>
 
     <Style Selector="GridSplitter">
@@ -753,13 +777,14 @@
         <Setter Property="Foreground" Value="{DynamicResource ArasNavActiveFgBrush}" />
     </Style>
     <Style Selector="Button.ArasBottomNavItem.active /template/ Border#PART_NavPill">
-        <Setter Property="BorderBrush" Value="{DynamicResource ArasNavActiveBorderBrush}" />
-        <Setter Property="BoxShadow" Value="0 2 12 0 #2E38BDF8, inset 0 1 0 0 #55E0F2FE" />
-        <Setter Property="Background" Value="{DynamicResource ArasNavActiveBgBrush}" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderBrush" Value="Transparent" />
+        <Setter Property="BoxShadow" Value="0 0 0 0 #00000000" />
     </Style>
     <Style Selector="Button.ArasBottomNavItem.active:pointerover /template/ Border#PART_NavPill">
-        <Setter Property="BorderBrush" Value="{DynamicResource ArasNavActiveBorderBrush}" />
-        <Setter Property="BoxShadow" Value="0 3 14 0 #3E38BDF8, inset 0 1 0 0 #6AE0F2FE" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderBrush" Value="Transparent" />
+        <Setter Property="BoxShadow" Value="0 0 0 0 #00000000" />
     </Style>
     <Style Selector="Button.ArasBottomNavItem.active PathIcon">
         <Setter Property="Foreground" Value="{DynamicResource ArasNavActiveIconBrush}" />
@@ -1115,26 +1140,46 @@
         <Setter Property="VerticalAlignment" Value="Center" />
     </Style>
 
-    <!-- Single-Row Horizontally Scrollable Pill TabControl for Settings -->
+    <!-- Animated Sliding-Pill Tabs (Shared rail, indicator, and tab visual primitives) -->
+    <Style Selector="Border.ArasPillRail">
+        <Setter Property="Padding" Value="4" />
+        <Setter Property="Background" Value="{DynamicResource ArasInputBgBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource ArasGlassBorderBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="999" />
+    </Style>
+
+    <Style Selector="Border.ArasPillIndicator">
+        <Setter Property="Width" Value="0" />
+        <Setter Property="HorizontalAlignment" Value="Left" />
+        <Setter Property="VerticalAlignment" Value="Stretch" />
+        <Setter Property="Background" Value="{DynamicResource ArasAccentBrush}" />
+        <Setter Property="BoxShadow" Value="0 2 10 0 #40000000, inset 0 1 0 0 #33FFFFFF" />
+        <Setter Property="CornerRadius" Value="999" />
+        <Setter Property="IsHitTestVisible" Value="False" />
+        <Setter Property="RenderTransform" Value="translateX(0px)" />
+    </Style>
+
+    <!-- Single-Row Sliding Pill TabControl (Settings & Sub Tabs) -->
     <Style Selector="TabControl.ArasSettingsTabs">
         <Setter Property="Padding" Value="0" />
+        <Setter Property="controls:ArasTabPill.Enabled" Value="True" />
         <Setter Property="Template">
             <ControlTemplate>
                 <DockPanel>
                     <Border
                         Margin="0,0,0,10"
-                        Padding="4"
-                        Background="#0FFFFFFF"
-                        BorderBrush="#12FFFFFF"
-                        BorderThickness="1"
-                        CornerRadius="16"
+                        Classes="ArasPillRail"
                         DockPanel.Dock="Top">
-                        <ScrollViewer
-                            AllowAutoHide="False"
-                            HorizontalScrollBarVisibility="Hidden"
-                            VerticalScrollBarVisibility="Disabled">
-                            <ItemsPresenter Name="PART_ItemsPresenter" ItemsPanel="{TemplateBinding ItemsPanel}" />
-                        </ScrollViewer>
+                        <Grid Name="PART_Viewport" ClipToBounds="True">
+                            <Grid
+                                Name="PART_Track"
+                                HorizontalAlignment="Stretch"
+                                RenderTransform="translateX(0px)">
+                                <Border Name="PART_Indicator" Classes="ArasPillIndicator" />
+                                <ItemsPresenter Name="PART_ItemsPresenter" ItemsPanel="{TemplateBinding ItemsPanel}" />
+                            </Grid>
+                        </Grid>
                     </Border>
                     <ContentPresenter
                         Name="PART_SelectedContentHost"
@@ -1147,22 +1192,33 @@
         </Setter>
         <Setter Property="ItemsPanel">
             <ItemsPanelTemplate>
-                <StackPanel Orientation="Horizontal" Spacing="0" />
+                <!-- Content-sized tabs: each pill hugs its own label, overflow glides horizontally -->
+                <StackPanel Orientation="Horizontal" Spacing="2" />
             </ItemsPanelTemplate>
         </Setter>
     </Style>
 
     <Style Selector="TabControl.ArasSettingsTabs > TabItem">
-        <Setter Property="Padding" Value="12,6" />
-        <Setter Property="MinHeight" Value="30" />
-        <Setter Property="CornerRadius" Value="15" />
+        <Setter Property="Padding" Value="12,7" />
+        <Setter Property="Margin" Value="0" />
+        <Setter Property="MinHeight" Value="32" />
+        <Setter Property="HorizontalAlignment" Value="Left" />
+        <Setter Property="HorizontalContentAlignment" Value="Center" />
+        <Setter Property="CornerRadius" Value="999" />
         <Setter Property="FontSize" Value="12" />
         <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="LetterSpacing" Value="0" />
         <Setter Property="Foreground" Value="{DynamicResource ArasTextSecondaryBrush}" />
         <Setter Property="Background" Value="Transparent" />
         <Setter Property="BorderBrush" Value="Transparent" />
-        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="BorderThickness" Value="0" />
         <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="Transitions">
+            <Transitions>
+                <BrushTransition Property="Foreground" Duration="0:0:0.22" />
+                <BrushTransition Property="Background" Duration="0:0:0.22" />
+            </Transitions>
+        </Setter>
         <Setter Property="Template">
             <ControlTemplate>
                 <Border
@@ -1176,7 +1232,8 @@
                         HorizontalAlignment="Center"
                         VerticalAlignment="Center"
                         Content="{TemplateBinding Header}"
-                        ContentTemplate="{TemplateBinding HeaderTemplate}" />
+                        ContentTemplate="{TemplateBinding HeaderTemplate}"
+                        TextElement.Foreground="{TemplateBinding Foreground}" />
                 </Border>
             </ControlTemplate>
         </Setter>
@@ -1188,9 +1245,91 @@
     </Style>
 
     <Style Selector="TabControl.ArasSettingsTabs > TabItem:selected">
-        <Setter Property="Background" Value="{DynamicResource ArasAccentSoftBrush}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource ArasAccentBrush}" />
-        <Setter Property="Foreground" Value="{DynamicResource ArasAccentBrush}" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderBrush" Value="Transparent" />
+        <Setter Property="Foreground" Value="{DynamicResource ArasAccentFgBrush}" />
+    </Style>
+
+    <Style Selector="TabControl.ArasSettingsTabs > TabItem:selected:pointerover">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Foreground" Value="{DynamicResource ArasAccentFgBrush}" />
+    </Style>
+
+    <!-- Animated Sliding Pill TabStrip (Workspace / Logs Sub Tabs) -->
+    <Style Selector="TabStrip.ArasPillStrip">
+        <Setter Property="Padding" Value="0" />
+        <Setter Property="controls:ArasTabPill.Enabled" Value="True" />
+        <Setter Property="Template">
+            <ControlTemplate>
+                <Border
+                    Margin="4,0,4,8"
+                    Classes="ArasPillRail">
+                    <Grid Name="PART_Viewport" ClipToBounds="True">
+                        <Grid
+                            Name="PART_Track"
+                            HorizontalAlignment="Left"
+                            RenderTransform="translateX(0px)">
+                            <Border Name="PART_Indicator" Classes="ArasPillIndicator" />
+                            <ItemsPresenter Name="PART_ItemsPresenter" ItemsPanel="{TemplateBinding ItemsPanel}" />
+                        </Grid>
+                    </Grid>
+                </Border>
+            </ControlTemplate>
+        </Setter>
+        <Setter Property="ItemsPanel">
+            <ItemsPanelTemplate>
+                <StackPanel Orientation="Horizontal" Spacing="0" />
+            </ItemsPanelTemplate>
+        </Setter>
+    </Style>
+
+    <Style Selector="TabStrip.ArasPillStrip TabStripItem">
+        <Setter Property="Padding" Value="14,7" />
+        <Setter Property="MinHeight" Value="34" />
+        <Setter Property="CornerRadius" Value="999" />
+        <Setter Property="FontSize" Value="12.5" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="LetterSpacing" Value="0.1" />
+        <Setter Property="Foreground" Value="{DynamicResource ArasTextSecondaryBrush}" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="Transitions">
+            <Transitions>
+                <BrushTransition Property="Foreground" Duration="0:0:0.22" />
+                <BrushTransition Property="Background" Duration="0:0:0.22" />
+            </Transitions>
+        </Setter>
+        <Setter Property="Template">
+            <ControlTemplate>
+                <Border
+                    Padding="{TemplateBinding Padding}"
+                    Background="{TemplateBinding Background}"
+                    CornerRadius="{TemplateBinding CornerRadius}">
+                    <ContentPresenter
+                        HorizontalAlignment="Center"
+                        VerticalAlignment="Center"
+                        Content="{TemplateBinding Content}"
+                        ContentTemplate="{TemplateBinding ContentTemplate}"
+                        TextElement.Foreground="{TemplateBinding Foreground}" />
+                </Border>
+            </ControlTemplate>
+        </Setter>
+    </Style>
+
+    <Style Selector="TabStrip.ArasPillStrip TabStripItem:pointerover">
+        <Setter Property="Background" Value="{DynamicResource ArasHoverBgBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource ArasTextPrimaryBrush}" />
+    </Style>
+
+    <Style Selector="TabStrip.ArasPillStrip TabStripItem:selected">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Foreground" Value="{DynamicResource ArasAccentFgBrush}" />
+    </Style>
+
+    <Style Selector="TabStrip.ArasPillStrip TabStripItem:selected:pointerover">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Foreground" Value="{DynamicResource ArasAccentFgBrush}" />
     </Style>
 
     <!-- Status Pill Button (Discoverable Proxy Mode Selector) -->

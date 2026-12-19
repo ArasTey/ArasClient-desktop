@@ -137,9 +137,10 @@ public class WindowBase<TViewModel> : ReactiveWindow<TViewModel> where TViewMode
     {
         try
         {
-            var sizeKey = GetType().Name == "MainWindow" ? "MainWindowCompact" : GetType().Name;
+            var isMainWindow = GetType().Name == "MainWindow";
+            var sizeKey = isMainWindow ? "MainWindowCompact" : GetType().Name;
             var sizeItem = ConfigTextHandler.GetWindowSizeItem(sizeKey);
-            if (sizeItem is null)
+            if (sizeItem is null && !isMainWindow)
             {
                 return;
             }
@@ -148,8 +149,24 @@ public class WindowBase<TViewModel> : ReactiveWindow<TViewModel> where TViewMode
             var scaling = screen.Scaling > 0 ? screen.Scaling : 1.0;
             var workingArea = screen.WorkingArea;
 
-            var width = Math.Min(sizeItem.Width, workingArea.Width / scaling);
-            var height = Math.Min(sizeItem.Height, workingArea.Height / scaling);
+            // First launch (or reset): clamp the default window size to the usable desktop area
+            // so the floating bottom tab bar never hides behind the macOS Dock / Windows taskbar.
+            var requestedWidth = sizeItem?.Width ?? (Bounds.Width > 0 ? Bounds.Width : Width);
+            var requestedHeight = sizeItem?.Height ?? (Bounds.Height > 0 ? Bounds.Height : Height);
+            if (double.IsNaN(requestedWidth) || requestedWidth <= 0) requestedWidth = 430;
+            if (double.IsNaN(requestedHeight) || requestedHeight <= 0) requestedHeight = 720;
+
+            var usableWidth = Math.Max(240, workingArea.Width / scaling);
+            var usableHeight = Math.Max(240, workingArea.Height / scaling);
+            if (isMainWindow && OperatingSystem.IsMacOS())
+            {
+                // macOS auto-hide Dock is not always subtracted from NSScreen.visibleFrame;
+                // reserve the Dock strip so the floating bottom tab bar stays reachable.
+                var dockInset = Math.Min(76, Math.Max(0, usableHeight - 520));
+                usableHeight -= dockInset;
+            }
+            var width = Math.Min(requestedWidth, usableWidth);
+            var height = Math.Min(requestedHeight, usableHeight);
 
             Width = width;
             Height = height;
@@ -159,7 +176,8 @@ public class WindowBase<TViewModel> : ReactiveWindow<TViewModel> where TViewMode
             var totalHeight = (height + frameDiff.Height) * scaling;
 
             var x = workingArea.X + ((workingArea.Width - totalWidth) / 2);
-            var y = workingArea.Y + ((workingArea.Height - totalHeight) / 2);
+            var usablePixelHeight = usableHeight * scaling;
+            var y = workingArea.Y + ((usablePixelHeight - totalHeight) / 2);
             Position = new PixelPoint((int)x, (int)y);
         }
         catch { }

@@ -1,6 +1,9 @@
+using Avalonia.Animation;
+using Avalonia.Animation.Easings;
 using Avalonia.Controls.Notifications;
 using Avalonia.Controls.Primitives;
 using Avalonia.Layout;
+using Avalonia.Media.Transformation;
 using DialogHostAvalonia;
 using ArasClient.Desktop.Base;
 using ArasClient.Desktop.Common;
@@ -23,10 +26,15 @@ public partial class MainWindow : WindowBase<MainWindowViewModel>
     private bool _isCompactMode = true;
     private int _compactTab = 1; // 0 = Home, 1 = Configs (default like V2Box), 2 = Logs
     private bool _isCompactUpdatingSubs = false;
+    private bool _isSettingsOpen = false;
+    private Button[] _navButtons = Array.Empty<Button>();
+    private Transitions? _navPillTransitions;
+    private int _navPillIndex = -1;
 
     public MainWindow()
     {
         InitializeComponent();
+        InitializeCompactNav();
 
         _config = ConfigTextHandler.Config;
         _manager = new WindowNotificationManager(TopLevel.GetTopLevel(this)) { MaxItems = 3, Position = NotificationPosition.TopRight };
@@ -468,9 +476,7 @@ public partial class MainWindow : WindowBase<MainWindowViewModel>
             brdCompactBottomNav.IsVisible = true;
             brdDesktopTopBar.IsVisible = false;
 
-            btnNavHome.Classes.Set("active", _compactTab == 0);
-            btnNavConfigs.Classes.Set("active", _compactTab == 1);
-            btnNavLogs.Classes.Set("active", _compactTab == 2);
+            UpdateCompactNavState();
 
             // Show docked LiquidGlass Connect Pill on Configs & Logs tabs (Home already has the Hero LiquidGlass Orb)
             brdCompactConnectBar.IsVisible = _compactTab != 0;
@@ -537,14 +543,107 @@ public partial class MainWindow : WindowBase<MainWindowViewModel>
 
     private void OnSettingsOpenChanged(bool isOpen)
     {
+        _isSettingsOpen = isOpen;
         Dispatcher.UIThread.Post(() =>
         {
             if (!_isCompactMode) return;
-            btnNavSettings.Classes.Set("active", isOpen);
-            btnNavHome.Classes.Set("active", !isOpen && _compactTab == 0);
-            btnNavConfigs.Classes.Set("active", !isOpen && _compactTab == 1);
-            btnNavLogs.Classes.Set("active", !isOpen && _compactTab == 2);
+            UpdateCompactNavState();
         });
+    }
+
+    private void InitializeCompactNav()
+    {
+        _navButtons = new[] { btnNavHome, btnNavConfigs, btnNavLogs, btnNavSettings };
+        _navPillTransitions = new Transitions
+        {
+            new TransformOperationsTransition
+            {
+                Property = Visual.RenderTransformProperty,
+                Duration = TimeSpan.FromMilliseconds(420),
+                Easing = new CubicEaseOut()
+            }
+        };
+        brdNavPill.Transitions = _navPillTransitions;
+        navBarGrid.SizeChanged += (_, _) => PositionNavPill(CurrentCompactNavIndex(), false);
+        foreach (var btn in _navButtons)
+        {
+            btn.KeyDown += CompactNavButton_KeyDown;
+        }
+    }
+
+    private int CurrentCompactNavIndex() => _isSettingsOpen ? 3 : _compactTab;
+
+    private void UpdateCompactNavState()
+    {
+        btnNavSettings.Classes.Set("active", _isSettingsOpen);
+        btnNavHome.Classes.Set("active", !_isSettingsOpen && _compactTab == 0);
+        btnNavConfigs.Classes.Set("active", !_isSettingsOpen && _compactTab == 1);
+        btnNavLogs.Classes.Set("active", !_isSettingsOpen && _compactTab == 2);
+        PositionNavPill(CurrentCompactNavIndex(), true);
+    }
+
+    private void PositionNavPill(int index, bool animate)
+    {
+        if (navBarGrid is null || brdNavPill is null || _navPillTransitions is null) return;
+        var width = navBarGrid.Bounds.Width;
+        if (width <= 0) return;
+
+        const int columnCount = 4;
+        const double inset = 2.0;
+        var columnWidth = width / columnCount;
+        brdNavPill.Width = Math.Max(0, columnWidth - inset * 2);
+        var x = index * columnWidth + inset;
+
+        var shouldAnimate = animate && _navPillIndex >= 0 && _navPillIndex != index;
+        brdNavPill.Transitions = shouldAnimate ? _navPillTransitions : null;
+        brdNavPill.RenderTransform = TransformOperations.Parse(
+            FormattableString.Invariant($"translateX({x:0.##}px)"));
+        _navPillIndex = index;
+    }
+
+    private void CompactNavButton_KeyDown(object? sender, KeyEventArgs e)
+    {
+        if (!_isCompactMode || _navButtons.Length == 0) return;
+        var current = sender is Button button ? Array.IndexOf(_navButtons, button) : -1;
+        if (current < 0) return;
+
+        int next;
+        switch (e.Key)
+        {
+            case Key.Left:
+                next = (current - 1 + _navButtons.Length) % _navButtons.Length;
+                break;
+            case Key.Right:
+                next = (current + 1) % _navButtons.Length;
+                break;
+            case Key.Home:
+                next = 0;
+                break;
+            case Key.End:
+                next = _navButtons.Length - 1;
+                break;
+            default:
+                return;
+        }
+
+        e.Handled = true;
+        _navButtons[next].Focus(NavigationMethod.Directional);
+        switch (next)
+        {
+            case 0:
+                SetCompactTab(0);
+                break;
+            case 1:
+                SetCompactTab(1);
+                break;
+            case 2:
+                SetCompactTab(2);
+                break;
+            case 3:
+                if (!_isSettingsOpen)
+                    ViewModel?.OptionSettingCmd?.Execute().Subscribe();
+                break;
+        }
     }
 
     private void OnMainThemeChanged(string _)

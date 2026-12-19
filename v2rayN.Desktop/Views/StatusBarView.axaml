@@ -43,17 +43,11 @@
                 <!-- Hero iOS 26 Connect Orb Stage (Matches Sample: Orb + Status + Session Timer + Clean Mode Pill) -->
                 <Border
                     Padding="16,18,16,16"
-                    BorderBrush="#14FFFFFF"
+                    Background="{DynamicResource ArasHeroCardBrush}"
+                    BorderBrush="{DynamicResource ArasHeroCardBorderBrush}"
                     BorderThickness="1"
                     ClipToBounds="True"
                     CornerRadius="22">
-                    <Border.Background>
-                        <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,100%">
-                            <GradientStop Offset="0" Color="#FF1D2233" />
-                            <GradientStop Offset="0.52" Color="#FF171920" />
-                            <GradientStop Offset="1" Color="#FF14151A" />
-                        </LinearGradientBrush>
-                    </Border.Background>
                     <StackPanel HorizontalAlignment="Center" Spacing="10">
                         <Grid
                             Width="148"

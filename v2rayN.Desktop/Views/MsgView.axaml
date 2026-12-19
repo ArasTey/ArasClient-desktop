@@ -183,9 +183,9 @@
                     FontFamily="Consolas, JetBrains Mono, monospace"
                     FontSize="12"
                     IsReadOnly="True"
-                    HorizontalScrollBarVisibility="Auto"
+                    HorizontalScrollBarVisibility="Disabled"
                     VerticalScrollBarVisibility="Auto"
-                    WordWrap="False">
+                    WordWrap="True">
                     <avaloniaEdit:TextEditor.Options>
                         <avaloniaEdit:TextEditorOptions AllowScrollBelowDocument="False" />
                     </avaloniaEdit:TextEditor.Options>

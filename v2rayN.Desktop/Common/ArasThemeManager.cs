@@ -883,6 +883,70 @@ public static class ArasThemeManager
         res["ToggleSwitchKnobFill"] = switchKnobUnchecked;
         res["ToggleSwitchCheckedKnobFill"] = accentFgBrush;
 
+        // Complete iOS surface, semantic and Semi token set for every theme (light & dark).
+        // CrystalGlass refines these further in ApplyIosThemeOverrides below.
+        if (theme.IsLight)
+        {
+            res["ArasCardBgBrush"] = new SolidColorBrush(Color.Parse("#FFFFFFFF"));
+            res["ArasCardHoverBrush"] = new SolidColorBrush(Color.Parse("#FFF8FAFC"));
+            res["ArasSecondarySurfaceBrush"] = new SolidColorBrush(Color.Parse("#FFF1F5F9"));
+            res["ArasTertiarySurfaceBrush"] = new SolidColorBrush(Color.Parse("#FFE8EEF5"));
+            res["ArasSeparatorBrush"] = new SolidColorBrush(Color.Parse("#1F0F172A"));
+            res["ArasHairlineBrush"] = new SolidColorBrush(Color.Parse("#140F172A"));
+            res["ArasTextTertiaryBrush"] = new SolidColorBrush(Color.Parse("#64748B"));
+            res["ArasGreenBrush"] = new SolidColorBrush(Color.Parse("#059669"));
+            res["ArasRedBrush"] = new SolidColorBrush(Color.Parse("#DC2626"));
+            res["ArasOrangeBrush"] = new SolidColorBrush(Color.Parse("#D97706"));
+
+            // Serene light hero stage so dark primary text stays crisp on the Home dashboard
+            res["ArasHeroCardBrush"] = new LinearGradientBrush
+            {
+                StartPoint = new RelativePoint(0, 0, RelativeUnit.Relative),
+                EndPoint = new RelativePoint(1, 1, RelativeUnit.Relative),
+                GradientStops = new GradientStops
+                {
+                    new GradientStop(Color.Parse("#FFFFFFFF"), 0.0),
+                    new GradientStop(Color.Parse("#FFF3F7FC"), 0.52),
+                    new GradientStop(Color.Parse("#FFE8F0FA"), 1.0)
+                }
+            };
+            res["ArasHeroCardBorderBrush"] = new SolidColorBrush(Color.Parse("#220F172A"));
+            res["ArasLgConnectedTintColor"] = Color.FromArgb(84, 5, 150, 105);
+            res["ArasLgConnectedSurfaceColor"] = Color.FromArgb(70, 5, 150, 105);
+        }
+        else
+        {
+            res["ArasCardBgBrush"] = new SolidColorBrush(Color.Parse("#FF17181D"));
+            res["ArasCardHoverBrush"] = new SolidColorBrush(Color.Parse("#FF202127"));
+            res["ArasSecondarySurfaceBrush"] = new SolidColorBrush(Color.Parse("#FF1F2026"));
+            res["ArasTertiarySurfaceBrush"] = new SolidColorBrush(Color.Parse("#FF26272E"));
+            res["ArasSeparatorBrush"] = new SolidColorBrush(Color.Parse("#16FFFFFF"));
+            res["ArasHairlineBrush"] = new SolidColorBrush(Color.Parse("#12FFFFFF"));
+            res["ArasTextTertiaryBrush"] = new SolidColorBrush(Color.Parse("#6E6E76"));
+            res["ArasGreenBrush"] = new SolidColorBrush(Color.Parse("#30D158"));
+            res["ArasRedBrush"] = new SolidColorBrush(Color.Parse("#FF453A"));
+            res["ArasOrangeBrush"] = new SolidColorBrush(Color.Parse("#FF9F0A"));
+
+            res["ArasHeroCardBrush"] = new LinearGradientBrush
+            {
+                StartPoint = new RelativePoint(0, 0, RelativeUnit.Relative),
+                EndPoint = new RelativePoint(1, 1, RelativeUnit.Relative),
+                GradientStops = new GradientStops
+                {
+                    new GradientStop(Color.Parse("#FF1D2233"), 0.0),
+                    new GradientStop(Color.Parse("#FF171920"), 0.52),
+                    new GradientStop(Color.Parse("#FF14151A"), 1.0)
+                }
+            };
+            res["ArasHeroCardBorderBrush"] = new SolidColorBrush(Color.Parse("#14FFFFFF"));
+            res["ArasLgConnectedTintColor"] = Color.FromArgb(84, 48, 209, 88);
+            res["ArasLgConnectedSurfaceColor"] = Color.FromArgb(70, 48, 209, 88);
+        }
+
+        res["SemiColorPrimaryPointeroverBrush"] = accentHoverBrush;
+        res["SemiColorPrimaryActiveBrush"] = accentPressedBrush;
+        res["SemiColorSuccessLightBrush"] = accentSoftBrush;
+
         if (isIos)
         {
             ApplyIosThemeOverrides(res);
