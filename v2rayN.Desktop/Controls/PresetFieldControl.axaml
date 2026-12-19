@@ -1,0 +1,45 @@
+<UserControl
+    x:Class="ArasClient.Desktop.Controls.PresetFieldControl"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:conv="using:ArasClient.Desktop.Converters"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:vms="clr-namespace:ServiceLib.ViewModels;assembly=ServiceLib"
+    x:DataType="vms:PresetFieldViewModel"
+    mc:Ignorable="d">
+    <UserControl.Resources>
+        <conv:NonEmptyStringConverter x:Key="NonEmptyStringConverter" />
+    </UserControl.Resources>
+    <StackPanel Spacing="3">
+        <Grid ColumnDefinitions="*,Auto">
+            <TextBox
+                x:Name="txtValue"
+                Grid.Column="0"
+                Text="{Binding Text, Mode=TwoWay}" />
+            <Button
+                x:Name="btnChoose"
+                Grid.Column="1"
+                Width="32"
+                Margin="6,0,0,0"
+                Padding="0"
+                HorizontalContentAlignment="Center"
+                VerticalContentAlignment="Center"
+                ToolTip.Tip="{Binding ChooseTip}"
+                AutomationProperties.Name="{Binding ChooseTip}"
+                Click="BtnChoose_Click">
+                <PathIcon
+                    Width="10"
+                    Height="10"
+                    Data="M0,2 L4,6 L8,2 Z" />
+            </Button>
+        </Grid>
+        <TextBlock
+            Margin="2,0,0,0"
+            FontSize="11.5"
+            Foreground="{DynamicResource ArasTextSecondaryBrush}"
+            IsVisible="{Binding HeldName, Converter={StaticResource NonEmptyStringConverter}}"
+            Text="{Binding HeldName}"
+            TextWrapping="Wrap" />
+    </StackPanel>
+</UserControl>

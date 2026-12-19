@@ -1,0 +1,37 @@
+<UserControl
+    x:Class="ArasClient.Desktop.Controls.ExitNodeFieldControl"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:conv="using:ArasClient.Desktop.Converters"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:vms="clr-namespace:ServiceLib.ViewModels;assembly=ServiceLib"
+    x:DataType="vms:ExitNodeFieldViewModel"
+    mc:Ignorable="d">
+    <UserControl.Resources>
+        <conv:NonEmptyStringConverter x:Key="NonEmptyStringConverter" />
+    </UserControl.Resources>
+    <UserControl.Styles>
+        <Style Selector="TextBlock.exitHint">
+            <Setter Property="Foreground" Value="{DynamicResource ArasTextSecondaryBrush}" />
+            <Setter Property="FontSize" Value="11.5" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+            <Setter Property="Margin" Value="2,0,0,0" />
+        </Style>
+        <Style Selector="TextBlock.exitHint.problem">
+            <Setter Property="Foreground" Value="{DynamicResource ArasRedBrush}" />
+        </Style>
+    </UserControl.Styles>
+    <StackPanel Spacing="3">
+        <ComboBox
+            x:Name="cmbExitNode"
+            HorizontalAlignment="Stretch"
+            ItemsSource="{Binding Labels}"
+            SelectedIndex="{Binding SelectedIndex, Mode=TwoWay}" />
+        <TextBlock
+            Classes="exitHint"
+            Classes.problem="{Binding HasProblem}"
+            IsVisible="{Binding SupportingText, Converter={StaticResource NonEmptyStringConverter}}"
+            Text="{Binding SupportingText}" />
+    </StackPanel>
+</UserControl>

@@ -1,0 +1,70 @@
+<UserControl
+    x:Class="ArasClient.Desktop.Controls.AetherLogControl"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:resx="clr-namespace:ServiceLib.Resx;assembly=ServiceLib"
+    xmlns:vms="clr-namespace:ServiceLib.ViewModels;assembly=ServiceLib"
+    x:DataType="vms:AetherLogViewModel"
+    mc:Ignorable="d">
+    <UserControl.Styles>
+        <Style Selector="SelectableTextBlock.logLine">
+            <Setter Property="Foreground" Value="{DynamicResource ArasTextPrimaryBrush}" />
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+            <Setter Property="FontFamily" Value="Menlo,Consolas,monospace" />
+            <Setter Property="Margin" Value="0,2" />
+        </Style>
+        <Style Selector="SelectableTextBlock.logLine.warning">
+            <Setter Property="Foreground" Value="{DynamicResource ArasOrangeBrush}" />
+        </Style>
+        <Style Selector="SelectableTextBlock.logLine.error">
+            <Setter Property="Foreground" Value="{DynamicResource ArasRedBrush}" />
+        </Style>
+        <Style Selector="SelectableTextBlock.logLine.output">
+            <Setter Property="Foreground" Value="{DynamicResource ArasTextSecondaryBrush}" />
+        </Style>
+    </UserControl.Styles>
+
+    <StackPanel Spacing="6">
+        <Button
+            x:Name="btnCopy"
+            HorizontalAlignment="Right"
+            Content="{x:Static resx:ResUI.menuMsgViewCopy}" />
+        <Border
+            MinHeight="120"
+            MaxHeight="240"
+            Padding="8"
+            Background="{DynamicResource ArasInputBgBrush}"
+            BorderBrush="{DynamicResource ArasHairlineBrush}"
+            BorderThickness="1"
+            CornerRadius="8">
+            <ScrollViewer
+                x:Name="scrollLog"
+                HorizontalScrollBarVisibility="Disabled"
+                VerticalScrollBarVisibility="Auto">
+                <Panel>
+                    <TextBlock
+                        x:Name="txtEmpty"
+                        VerticalAlignment="Center"
+                        Foreground="{DynamicResource ArasTextSecondaryBrush}"
+                        Text="{Binding EmptyText}"
+                        TextWrapping="Wrap" />
+                    <ItemsControl x:Name="lstLog" ItemsSource="{Binding Entries}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vms:AetherLogEntry">
+                                <SelectableTextBlock
+                                    Classes="logLine"
+                                    Classes.error="{Binding IsError}"
+                                    Classes.output="{Binding IsOutput}"
+                                    Classes.warning="{Binding IsWarning}"
+                                    Text="{Binding Text}" />
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </Panel>
+            </ScrollViewer>
+        </Border>
+    </StackPanel>
+</UserControl>

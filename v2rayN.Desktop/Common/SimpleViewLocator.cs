@@ -14,7 +14,9 @@ public class SimpleViewLocator : IDataTemplate
     {
         RegisterViewFactory<AddGroupServerViewModel, AddGroupServerWindow>();
         RegisterViewFactory<AddServer2ViewModel, AddServer2Window>();
+        RegisterViewFactory<AddServerAetherViewModel, AddServerAetherWindow>();
         RegisterViewFactory<AddServerViewModel, AddServerWindow>();
+        RegisterViewFactory<AetherKeysViewModel, AetherKeysWindow>();
         RegisterViewFactory<BackupAndRestoreViewModel, BackupAndRestoreView>();
         RegisterViewFactory<CheckUpdateViewModel, CheckUpdateView>();
         RegisterViewFactory<ClashConnectionsViewModel, ClashConnectionsView>();

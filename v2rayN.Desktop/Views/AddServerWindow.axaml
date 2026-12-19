@@ -2,6 +2,7 @@
     x:Class="ArasClient.Desktop.Views.AddServerWindow"
     xmlns="https://github.com/avaloniaui"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="using:ArasClient.Desktop.Controls"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:dd="clr-namespace:ArasClient.Desktop.DesignData"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
@@ -1342,41 +1343,78 @@
                 <Grid
                     x:Name="gridFinalmask"
                     Grid.Row="5"
-                    ColumnDefinitions="300,Auto">
+                    ColumnDefinitions="300,Auto"
+                    RowDefinitions="Auto,Auto,Auto,Auto">
                     <TextBlock
                         Grid.Row="0"
                         Grid.Column="0"
                         Margin="{StaticResource Margin4}"
                         VerticalAlignment="Center"
                         Text="{x:Static resx:ResUI.TbFinalmask}" />
-                    <Button
+                    <controls:PresetFieldControl
+                        x:Name="presetFinalmask"
                         Grid.Row="0"
                         Grid.Column="1"
-                        Margin="{StaticResource MarginLr4}"
+                        Width="400"
+                        Margin="{StaticResource Margin4}"
                         HorizontalAlignment="Left"
+                        DataContext="{Binding FinalmaskPreset}" />
+
+                    <TextBlock
+                        Grid.Row="1"
+                        Grid.Column="0"
+                        Margin="{StaticResource Margin4}"
                         VerticalAlignment="Center"
-                        Classes="IconButton">
-                        <Button.Content>
-                            <PathIcon Data="{StaticResource SemiIconMore}">
-                                <PathIcon.RenderTransform>
-                                    <RotateTransform Angle="90" />
-                                </PathIcon.RenderTransform>
-                            </PathIcon>
-                        </Button.Content>
-                        <Button.Flyout>
-                            <Flyout>
-                                <StackPanel>
-                                    <views:JsonEditor
-                                        x:Name="txtFinalmask"
-                                        Width="400"
-                                        MinHeight="100"
-                                        Margin="{StaticResource Margin4}"
-                                        HorizontalAlignment="Stretch"
-                                        VerticalAlignment="Center" />
-                                </StackPanel>
-                            </Flyout>
-                        </Button.Flyout>
-                    </Button>
+                        Text="{x:Static resx:ResUI.TbDialMode}" />
+                    <controls:PresetFieldControl
+                        x:Name="presetDialMode"
+                        Grid.Row="1"
+                        Grid.Column="1"
+                        Width="400"
+                        Margin="{StaticResource Margin4}"
+                        HorizontalAlignment="Left"
+                        DataContext="{Binding DialModePreset}" />
+
+                    <TextBlock
+                        Grid.Row="2"
+                        Grid.Column="0"
+                        Margin="{StaticResource Margin4}"
+                        VerticalAlignment="Center"
+                        Text="{x:Static resx:ResUI.TbTargetStrategy}" />
+                    <ComboBox
+                        x:Name="cmbTargetStrategy"
+                        Grid.Row="2"
+                        Grid.Column="1"
+                        Width="200"
+                        Margin="{StaticResource Margin4}"
+                        HorizontalAlignment="Left" />
+
+                    <Grid
+                        x:Name="gridTcpUserTimeout"
+                        Grid.Row="3"
+                        Grid.ColumnSpan="2"
+                        ColumnDefinitions="300,Auto">
+                        <TextBlock
+                            Grid.Column="0"
+                            Margin="{StaticResource Margin4}"
+                            VerticalAlignment="Center"
+                            Text="{x:Static resx:ResUI.TbTcpUserTimeout}" />
+                        <StackPanel
+                            Grid.Column="1"
+                            Margin="{StaticResource Margin4}"
+                            Spacing="3">
+                            <TextBox
+                                x:Name="txtTcpUserTimeout"
+                                Width="180"
+                                HorizontalAlignment="Left" />
+                            <TextBlock
+                                MaxWidth="400"
+                                FontSize="11.5"
+                                Foreground="{DynamicResource ArasTextSecondaryBrush}"
+                                Text="{x:Static resx:ResUI.TbTcpUserTimeoutHint}"
+                                TextWrapping="Wrap" />
+                        </StackPanel>
+                    </Grid>
                 </Grid>
 
                 <Separator Grid.Row="6" Margin="{StaticResource MarginTb8}" />
@@ -1405,7 +1443,7 @@
                     Grid.Row="8"
                     ColumnDefinitions="300,Auto"
                     IsVisible="False"
-                    RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto">
+                    RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto">
 
                     <TextBlock
                         Grid.Row="1"
@@ -1567,6 +1605,25 @@
                             </Button.Flyout>
                         </Button>
                     </StackPanel>
+
+                    <Grid
+                        x:Name="gridCipherSuites"
+                        Grid.Row="8"
+                        Grid.ColumnSpan="2"
+                        ColumnDefinitions="300,Auto">
+                        <TextBlock
+                            Grid.Column="0"
+                            Margin="{StaticResource Margin4}"
+                            VerticalAlignment="Center"
+                            Text="{x:Static resx:ResUI.TbCipherSuites}" />
+                        <controls:PresetFieldControl
+                            x:Name="presetCipherSuites"
+                            Grid.Column="1"
+                            Width="400"
+                            Margin="{StaticResource Margin4}"
+                            HorizontalAlignment="Left"
+                            DataContext="{Binding CipherSuitesPreset}" />
+                    </Grid>
                 </Grid>
                 <Grid
                     x:Name="gridRealityMore"

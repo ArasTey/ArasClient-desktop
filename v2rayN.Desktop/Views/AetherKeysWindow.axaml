@@ -1,0 +1,333 @@
+<Window
+    x:Class="ArasClient.Desktop.Views.AetherKeysWindow"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="using:ArasClient.Desktop.Controls"
+    xmlns:conv="using:ArasClient.Desktop.Converters"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:models="clr-namespace:ServiceLib.Models.Dto;assembly=ServiceLib"
+    xmlns:resx="clr-namespace:ServiceLib.Resx;assembly=ServiceLib"
+    xmlns:vms="clr-namespace:ServiceLib.ViewModels;assembly=ServiceLib"
+    Title="{x:Static resx:ResUI.TbAetherRenewKey}"
+    Width="760"
+    Height="760"
+    MinWidth="600"
+    MinHeight="520"
+    x:DataType="vms:AetherKeysViewModel"
+    ShowInTaskbar="False"
+    WindowStartupLocation="CenterScreen"
+    Background="{DynamicResource ArasWindowBgBrush}"
+    TransparencyLevelHint="AcrylicBlur"
+    TransparencyBackgroundFallback="{DynamicResource ArasWindowBgBrush}"
+    mc:Ignorable="d">
+    <Window.Resources>
+        <conv:NonEmptyStringConverter x:Key="NonEmptyStringConverter" />
+    </Window.Resources>
+    <Window.Styles>
+        <Style Selector="TextBlock.fieldLabel">
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="Foreground" Value="{DynamicResource ArasTextPrimaryBrush}" />
+            <Setter Property="Margin" Value="0,0,12,0" />
+        </Style>
+        <Style Selector="TextBlock.fieldHint">
+            <Setter Property="FontSize" Value="11.5" />
+            <Setter Property="Foreground" Value="{DynamicResource ArasTextSecondaryBrush}" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+        </Style>
+        <Style Selector="TextBlock.noticeError">
+            <Setter Property="Foreground" Value="{DynamicResource ArasRedBrush}" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+        </Style>
+        <Style Selector="TextBlock.noticeWarn">
+            <Setter Property="Foreground" Value="{DynamicResource ArasOrangeBrush}" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+        </Style>
+    </Window.Styles>
+
+    <DockPanel Margin="10">
+        <Border
+            Margin="0,10,0,0"
+            Padding="12,8"
+            Classes="ArasGlassBar"
+            DockPanel.Dock="Bottom">
+            <Grid ColumnDefinitions="*,Auto">
+                <TextBlock
+                    x:Name="txtProgress"
+                    VerticalAlignment="Center"
+                    FontSize="12"
+                    Foreground="{DynamicResource ArasTextSecondaryBrush}"
+                    IsVisible="{Binding IsRenewing}"
+                    Text="{Binding GetKeysText}"
+                    TextWrapping="Wrap" />
+                <StackPanel
+                    Grid.Column="1"
+                    Orientation="Horizontal"
+                    Spacing="8">
+                    <Button
+                        x:Name="btnCancelRenew"
+                        MinWidth="104"
+                        Command="{Binding CancelCmd}"
+                        Content="{x:Static resx:ResUI.TbCancel}"
+                        IsVisible="{Binding IsRenewing}" />
+                    <Button
+                        x:Name="btnClose"
+                        MinWidth="104"
+                        Click="BtnClose_Click"
+                        Content="{x:Static resx:ResUI.menuClose}" />
+                    <Button
+                        x:Name="btnGetKeys"
+                        MinWidth="160"
+                        Background="{DynamicResource ArasAccentBrush}"
+                        Command="{Binding GetKeysCmd}"
+                        Content="{Binding GetKeysText}"
+                        FontWeight="SemiBold"
+                        Foreground="{DynamicResource ArasAccentFgBrush}" />
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+            <StackPanel Margin="2,2,6,6" Spacing="10">
+                <TextBlock
+                    x:Name="txtCoreUnavailable"
+                    Classes="noticeError"
+                    Text="{x:Static resx:ResUI.MsgAetherCoreUnavailable}" />
+                <TextBlock
+                    x:Name="txtBlocked"
+                    Classes="noticeWarn"
+                    Text="{x:Static resx:ResUI.MsgAetherRenewBlocked}" />
+
+                <Border Padding="12,10" Classes="ArasSubCard" IsEnabled="{Binding NotRenewing}">
+                    <StackPanel Spacing="10">
+                        <Grid ColumnDefinitions="200,*">
+                            <TextBlock VerticalAlignment="Top" Classes="fieldLabel" Text="{x:Static resx:ResUI.TbAetherKeysKind}" />
+                            <ItemsControl Grid.Column="1" ItemsSource="{Binding KindOptions}">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <WrapPanel />
+                                    </ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="vms:AetherKeyKindOption">
+                                        <RadioButton
+                                            Margin="0,0,14,4"
+                                            Content="{Binding Label}"
+                                            GroupName="AetherKeyKinds"
+                                            IsChecked="{Binding IsChecked, Mode=TwoWay}" />
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </Grid>
+
+                        <Grid ColumnDefinitions="200,*">
+                            <TextBlock Classes="fieldLabel" Text="{x:Static resx:ResUI.TbAetherKeysApiAddress}" />
+                            <StackPanel Grid.Column="1" Spacing="3">
+                                <ComboBox
+                                    x:Name="cmbApiAddress"
+                                    HorizontalAlignment="Stretch"
+                                    IsEditable="True"
+                                    ItemsSource="{Binding ApiNameOptions}"
+                                    Text="{Binding ApiAddress, Mode=TwoWay}">
+                                    <ComboBox.ItemTemplate>
+                                        <DataTemplate x:DataType="models:ApiNameOption">
+                                            <TextBlock Text="{Binding Display}" />
+                                        </DataTemplate>
+                                    </ComboBox.ItemTemplate>
+                                </ComboBox>
+                                <TextBlock
+                                    Classes="fieldHint"
+                                    IsVisible="{Binding ApiAddressHeldName, Converter={StaticResource NonEmptyStringConverter}}"
+                                    Text="{Binding ApiAddressHeldName}" />
+                                <TextBlock Classes="fieldHint" Text="{x:Static resx:ResUI.TbAetherKeysApiAddressHint}" />
+                            </StackPanel>
+                        </Grid>
+
+                        <Grid ColumnDefinitions="200,*">
+                            <TextBlock Classes="fieldLabel" Text="{x:Static resx:ResUI.TbAetherKeysApiSni}" />
+                            <StackPanel Grid.Column="1" Spacing="3">
+                                <ComboBox
+                                    x:Name="cmbApiSni"
+                                    HorizontalAlignment="Stretch"
+                                    IsEditable="True"
+                                    ItemsSource="{Binding ApiNameOptions}"
+                                    Text="{Binding ApiSni, Mode=TwoWay}">
+                                    <ComboBox.ItemTemplate>
+                                        <DataTemplate x:DataType="models:ApiNameOption">
+                                            <TextBlock Text="{Binding Display}" />
+                                        </DataTemplate>
+                                    </ComboBox.ItemTemplate>
+                                </ComboBox>
+                                <TextBlock
+                                    Classes="fieldHint"
+                                    IsVisible="{Binding ApiSniHeldName, Converter={StaticResource NonEmptyStringConverter}}"
+                                    Text="{Binding ApiSniHeldName}" />
+                                <TextBlock Classes="fieldHint" Text="{x:Static resx:ResUI.TbAetherKeysApiSniHint}" />
+                            </StackPanel>
+                        </Grid>
+
+                        <Grid ColumnDefinitions="200,*">
+                            <TextBlock Classes="fieldLabel" Text="{x:Static resx:ResUI.TbAetherKeysApiHost}" />
+                            <StackPanel Grid.Column="1" Spacing="3">
+                                <ComboBox
+                                    x:Name="cmbApiHost"
+                                    HorizontalAlignment="Stretch"
+                                    IsEditable="True"
+                                    ItemsSource="{Binding ApiNameOptions}"
+                                    Text="{Binding ApiHost, Mode=TwoWay}">
+                                    <ComboBox.ItemTemplate>
+                                        <DataTemplate x:DataType="models:ApiNameOption">
+                                            <TextBlock Text="{Binding Display}" />
+                                        </DataTemplate>
+                                    </ComboBox.ItemTemplate>
+                                </ComboBox>
+                                <TextBlock
+                                    Classes="fieldHint"
+                                    IsVisible="{Binding ApiHostHeldName, Converter={StaticResource NonEmptyStringConverter}}"
+                                    Text="{Binding ApiHostHeldName}" />
+                                <TextBlock Classes="fieldHint" Text="{x:Static resx:ResUI.TbAetherKeysApiHostHint}" />
+                            </StackPanel>
+                        </Grid>
+
+                        <Grid ColumnDefinitions="200,*">
+                            <TextBlock Classes="fieldLabel" Text="{x:Static resx:ResUI.TbAetherFingerprint}" />
+                            <ComboBox
+                                x:Name="cmbFingerprint"
+                                Grid.Column="1"
+                                MinWidth="220"
+                                HorizontalAlignment="Left"
+                                ItemsSource="{Binding FingerprintLabels}"
+                                SelectedIndex="{Binding FingerprintIndex, Mode=TwoWay}" />
+                        </Grid>
+                    </StackPanel>
+                </Border>
+
+                <Border Padding="12,10" Classes="ArasSubCard" IsEnabled="{Binding NotRenewing}">
+                    <StackPanel Spacing="10">
+                        <Grid ColumnDefinitions="200,*">
+                            <TextBlock VerticalAlignment="Top" Classes="fieldLabel" Text="{x:Static resx:ResUI.TbAetherFragment}" />
+                            <StackPanel Grid.Column="1" Spacing="3">
+                                <ToggleSwitch
+                                    x:Name="togFragment"
+                                    HorizontalAlignment="Left"
+                                    IsChecked="{Binding Fragment, Mode=TwoWay}" />
+                                <TextBlock Classes="fieldHint" Text="{x:Static resx:ResUI.TbAetherKeysFragmentHint}" />
+                            </StackPanel>
+                        </Grid>
+
+                        <StackPanel IsVisible="{Binding Fragment}" Spacing="8">
+                            <Grid ColumnDefinitions="200,*">
+                                <TextBlock Classes="fieldLabel" Text="{x:Static resx:ResUI.TbAetherFragmentSize}" />
+                                <TextBox
+                                    x:Name="txtFragmentSize"
+                                    Grid.Column="1"
+                                    MinWidth="160"
+                                    HorizontalAlignment="Left"
+                                    Text="{Binding FragmentSize, Mode=TwoWay}" />
+                            </Grid>
+                            <Grid ColumnDefinitions="200,*">
+                                <TextBlock Classes="fieldLabel" Text="{x:Static resx:ResUI.TbAetherFragmentDelay}" />
+                                <TextBox
+                                    x:Name="txtFragmentDelay"
+                                    Grid.Column="1"
+                                    MinWidth="160"
+                                    HorizontalAlignment="Left"
+                                    Text="{Binding FragmentDelay, Mode=TwoWay}" />
+                            </Grid>
+                        </StackPanel>
+
+                        <Grid ColumnDefinitions="200,*">
+                            <TextBlock VerticalAlignment="Top" Classes="fieldLabel" Text="{x:Static resx:ResUI.TbAetherEch}" />
+                            <StackPanel Grid.Column="1" Spacing="3">
+                                <ToggleSwitch
+                                    x:Name="togEch"
+                                    HorizontalAlignment="Left"
+                                    IsChecked="{Binding Ech, Mode=TwoWay}" />
+                                <TextBlock Classes="fieldHint" Text="{x:Static resx:ResUI.TbAetherKeysEchHint}" />
+                            </StackPanel>
+                        </Grid>
+
+                        <StackPanel IsVisible="{Binding Ech}" Spacing="8">
+                            <Grid ColumnDefinitions="200,*">
+                                <TextBlock Classes="fieldLabel" Text="{x:Static resx:ResUI.TbAetherEchDns}" />
+                                <ComboBox
+                                    x:Name="cmbEchDns"
+                                    Grid.Column="1"
+                                    HorizontalAlignment="Stretch"
+                                    IsEditable="True"
+                                    ItemsSource="{Binding EchDnsOptions}"
+                                    Text="{Binding EchDns, Mode=TwoWay}" />
+                            </Grid>
+                            <Grid ColumnDefinitions="200,*">
+                                <TextBlock Classes="fieldLabel" Text="{x:Static resx:ResUI.TbAetherEchDomain}" />
+                                <ComboBox
+                                    x:Name="cmbEchDomain"
+                                    Grid.Column="1"
+                                    HorizontalAlignment="Stretch"
+                                    IsEditable="True"
+                                    ItemsSource="{Binding EchDomainOptions}"
+                                    Text="{Binding EchDomain, Mode=TwoWay}" />
+                            </Grid>
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+
+                <Border Padding="12,10" Classes="ArasSubCard" IsEnabled="{Binding NotRenewing}">
+                    <StackPanel Spacing="10">
+                        <Grid ColumnDefinitions="200,*">
+                            <TextBlock VerticalAlignment="Top" Classes="fieldLabel" Text="{x:Static resx:ResUI.TbAetherExitNode}" />
+                            <controls:ExitNodeFieldControl Grid.Column="1" DataContext="{Binding ExitNode}" />
+                        </Grid>
+                        <Grid ColumnDefinitions="200,*">
+                            <TextBlock Classes="fieldLabel" Text="{x:Static resx:ResUI.TbAetherExitFinalMask}" />
+                            <Border Grid.Column="1" IsEnabled="{Binding ExitNode.IsFreedom}">
+                                <controls:PresetFieldControl DataContext="{Binding FinalMask}" />
+                            </Border>
+                        </Grid>
+                        <Grid ColumnDefinitions="200,*">
+                            <TextBlock Classes="fieldLabel" Text="{x:Static resx:ResUI.TbAetherExitDialMode}" />
+                            <Border Grid.Column="1" IsEnabled="{Binding ExitNode.IsFreedom}">
+                                <controls:PresetFieldControl DataContext="{Binding DialMode}" />
+                            </Border>
+                        </Grid>
+                    </StackPanel>
+                </Border>
+
+                <Border Padding="12,10" Classes="ArasSubCard" IsEnabled="{Binding NotRenewing}">
+                    <StackPanel Spacing="8">
+                        <TextBlock
+                            FontWeight="SemiBold"
+                            Foreground="{DynamicResource ArasTextPrimaryBrush}"
+                            Text="{x:Static resx:ResUI.TbAetherCommand}" />
+                        <TextBox
+                            x:Name="txtCommand"
+                            AcceptsReturn="True"
+                            MinHeight="64"
+                            FontFamily="Menlo,Consolas,monospace"
+                            Text="{Binding CommandText, Mode=TwoWay}"
+                            TextWrapping="Wrap" />
+                        <TextBlock
+                            Classes="fieldHint"
+                            IsVisible="{Binding CommandIsCustom}"
+                            Text="{x:Static resx:ResUI.TbAetherCommandCustom}" />
+                        <Button
+                            HorizontalAlignment="Left"
+                            Command="{Binding UseSettingsCmd}"
+                            Content="{x:Static resx:ResUI.TbAetherUseSettings}"
+                            IsVisible="{Binding CommandIsCustom}" />
+                    </StackPanel>
+                </Border>
+
+                <Border Padding="12,10" Classes="ArasSubCard">
+                    <StackPanel Spacing="8">
+                        <TextBlock
+                            FontWeight="SemiBold"
+                            Foreground="{DynamicResource ArasTextPrimaryBrush}"
+                            Text="{x:Static resx:ResUI.TbAetherLog}" />
+                        <controls:AetherLogControl DataContext="{Binding Log}" />
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+        </ScrollViewer>
+    </DockPanel>
+</Window>

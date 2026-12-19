@@ -132,6 +132,18 @@
                                     <Border Classes="ArasSettingDivider" />
                                     <Border Classes="ArasSettingRow">
                                         <Grid ColumnDefinitions="*,Auto">
+                                            <TextBlock Classes="ArasSettingLabel" Text="{x:Static resx:ResUI.TbSettingsAetherListenPort}" ToolTip.Tip="{x:Static resx:ResUI.TbSettingsAetherListenPortTip}" />
+                                            <TextBox
+                                                x:Name="txtAetherListenPort"
+                                                Grid.Column="1"
+                                                Width="112"
+                                                Classes="ArasRowInput"
+                                                TextAlignment="Right" />
+                                        </Grid>
+                                    </Border>
+                                    <Border Classes="ArasSettingDivider" />
+                                    <Border Classes="ArasSettingRow">
+                                        <Grid ColumnDefinitions="*,Auto">
                                             <TextBlock x:Name="labelForTogSecondLocalPortEnabled" Classes="ArasSettingLabel" Text="Second mixed port" ToolTip.Tip="Enable an additional local mixed inbound port" />
                                             <ToggleSwitch
                                                 x:Name="togSecondLocalPortEnabled" AutomationProperties.Name="{Binding Text, ElementName=labelForTogSecondLocalPortEnabled}"

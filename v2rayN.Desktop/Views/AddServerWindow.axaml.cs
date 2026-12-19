@@ -31,6 +31,8 @@ public partial class AddServerWindow : WindowBase<AddServerViewModel>
         cmbFingerprint.ItemsSource = Global.Fingerprints;
         cmbFingerprint2.ItemsSource = Global.Fingerprints;
         cmbAlpn.ItemsSource = Global.Alpns;
+        cmbTargetStrategy.ItemsSource = Global.TargetStrategies;
+        cmbAlpn.GetObservable(ComboBox.TextProperty).Subscribe(_ => UpdateRuleVisibility());
 
         gridTlsMore.IsVisible = false;
 
@@ -210,8 +212,8 @@ public partial class AddServerWindow : WindowBase<AddServerViewModel>
             this.Bind(ViewModel, vm => vm.SelectedSource.ShortId, v => v.txtShortId.Text).DisposeWith(disposables);
             this.Bind(ViewModel, vm => vm.SelectedSource.SpiderX, v => v.txtSpiderX.Text).DisposeWith(disposables);
             this.Bind(ViewModel, vm => vm.SelectedSource.Mldsa65Verify, v => v.txtMldsa65Verify.Text).DisposeWith(disposables);
-
-            this.Bind(ViewModel, vm => vm.SelectedSource.Finalmask, v => v.txtFinalmask.Text).DisposeWith(disposables);
+            this.Bind(ViewModel, vm => vm.TargetStrategy, v => v.cmbTargetStrategy.SelectedValue).DisposeWith(disposables);
+            this.Bind(ViewModel, vm => vm.TcpUserTimeout, v => v.txtTcpUserTimeout.Text).DisposeWith(disposables);
 
             this.BindCommand(ViewModel, vm => vm.FetchCertCmd, v => v.btnFetchCert).DisposeWith(disposables);
             this.BindCommand(ViewModel, vm => vm.FetchCertChainCmd, v => v.btnFetchCertChain).DisposeWith(disposables);
@@ -320,6 +322,35 @@ public partial class AddServerWindow : WindowBase<AddServerViewModel>
         }
         cmbStreamSecurity.ItemsSource = lstStreamSecurity;
         cmbStreamSecurity.SelectedItem = profileItem.StreamSecurity;
+        UpdateRuleVisibility();
+    }
+
+    private void UpdateRuleVisibility()
+    {
+        var vm = ViewModel;
+        if (vm?.SelectedSource == null)
+        {
+            return;
+        }
+        var profile = new ProfileItem
+        {
+            ConfigType = vm.SelectedSource.ConfigType,
+            Network = cmbNetwork.SelectedItem?.ToString() ?? vm.Network,
+            StreamSecurity = cmbStreamSecurity.SelectedItem?.ToString() ?? string.Empty,
+            Alpn = cmbAlpn.Text ?? string.Empty,
+        };
+        var tlsApplies = TlsSettingsCheck.AppliesTo(profile);
+        gridCipherSuites.IsVisible = tlsApplies;
+        if (tlsApplies)
+        {
+            var masqueOverHttp3 = TlsSettingsCheck.IsMasqueOverHttp3(profile);
+            presetCipherSuites.IsEnabled = !masqueOverHttp3;
+            if (profile.ConfigType == EConfigType.MASQUE)
+            {
+                cmbFingerprint.IsEnabled = !masqueOverHttp3;
+            }
+        }
+        gridTcpUserTimeout.IsVisible = TcpUserTimeoutRule.AppliesTo(profile);
     }
 
     private void Window_Loaded(object? sender, RoutedEventArgs e)
@@ -330,6 +361,7 @@ public partial class AddServerWindow : WindowBase<AddServerViewModel>
     private void CmbNetwork_SelectionChanged(object? sender, SelectionChangedEventArgs e)
     {
         SetTransportGridVisibility();
+        UpdateRuleVisibility();
     }
 
     private void CmbHeaderTypeRaw_SelectionChanged(object? sender, SelectionChangedEventArgs e)
@@ -355,6 +387,7 @@ public partial class AddServerWindow : WindowBase<AddServerViewModel>
             gridRealityMore.IsVisible = false;
             gridTlsMore.IsVisible = false;
         }
+        UpdateRuleVisibility();
     }
 
     private void btnGUID_Click(object? sender, RoutedEventArgs e)
