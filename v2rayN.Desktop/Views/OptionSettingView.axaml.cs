@@ -5,7 +5,7 @@ using ArasClient.Desktop.Motion;
 
 namespace ArasClient.Desktop.Views;
 
-public partial class OptionSettingWindow : WindowBase<OptionSettingViewModel>
+public partial class OptionSettingView : ReactiveUserControl<OptionSettingViewModel>
 {
     public static event Action<bool>? SettingsOpenChanged;
     private static Config _config;
@@ -13,7 +13,7 @@ public partial class OptionSettingWindow : WindowBase<OptionSettingViewModel>
     private readonly SurfaceEntrance _sheetEntrance;
     private readonly Dictionary<Control, SurfaceEntrance> _sectionEntrances = new();
 
-    public OptionSettingWindow()
+    public OptionSettingView()
     {
         InitializeComponent();
 
@@ -27,13 +27,33 @@ public partial class OptionSettingWindow : WindowBase<OptionSettingViewModel>
             if (!ArasMotionPreferences.SetUserReduced(togReduceMotion.IsChecked == true))
                 NoticeManager.Instance.Enqueue(NavigationStrings.Get("saveError"));
         };
+        HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Center;
+        VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center;
+        Width = 448;
+        Height = 660;
         settingsTabs.SelectionChanged += SettingsSectionChanged;
-        Loaded += Window_Loaded;
-        Opened += (_, _) => SettingsOpenChanged?.Invoke(true);
-        Closed += (_, _) => SettingsOpenChanged?.Invoke(false);
-        btnCancel.Click += (s, e) => Close();
-        btnOptClose.Click += (s, e) => Close();
-        brdOptHeader.PointerPressed += (_, e) => { if (e.GetCurrentPoint(this).Properties.IsLeftButtonPressed) BeginMoveDrag(e); };
+        Loaded += Sheet_Loaded;
+        AttachedToVisualTree += (_, _) =>
+        {
+            SettingsOpenChanged?.Invoke(true);
+            _owner = TopLevel.GetTopLevel(this) as Window;
+            if (_owner is not null)
+            {
+                _owner.SizeChanged += Owner_SizeChanged;
+                FitToOwner();
+            }
+        };
+        DetachedFromVisualTree += (_, _) =>
+        {
+            if (_owner is not null)
+            {
+                _owner.SizeChanged -= Owner_SizeChanged;
+                _owner = null;
+            }
+            SettingsOpenChanged?.Invoke(false);
+        };
+        btnCancel.Click += (s, e) => Close(false);
+        btnOptClose.Click += (s, e) => Close(false);
         UpdateOptBackdrop();
         _config = ConfigTextHandler.Config;
 
@@ -265,7 +285,26 @@ public partial class OptionSettingWindow : WindowBase<OptionSettingViewModel>
         optOpaqueBackdrop.IsVisible = true;
     }
 
-    private void Window_Loaded(object? sender, RoutedEventArgs e)
+    private Window? _owner;
+
+    private void Owner_SizeChanged(object? sender, SizeChangedEventArgs e) => FitToOwner();
+
+    private void FitToOwner()
+    {
+        if (_owner is null) return;
+        var width = _owner.ClientSize.Width;
+        var height = _owner.ClientSize.Height;
+        if (width <= 0 || height <= 0) return;
+        Width = Math.Clamp(width - 20, 320, 448);
+        Height = Math.Clamp(height - 20, 440, 660);
+    }
+
+    private void Close(bool result)
+    {
+        DialogHostAvalonia.DialogHost.Close(null, result);
+    }
+
+    private void Sheet_Loaded(object? sender, RoutedEventArgs e)
     {
         btnCancel.Focus();
         _sheetEntrance.Play(14, true, ArasMotionTokens.Dialog);
@@ -297,7 +336,7 @@ public partial class OptionSettingWindow : WindowBase<OptionSettingViewModel>
         wpThemeCards.Children.Clear();
         _themeCardMap.Clear();
 
-        // Sync preset count badge dynamically without modifying OptionSettingWindow.axaml
+        // Sync preset count badge dynamically without modifying OptionSettingView.axaml
         foreach (var tb in this.GetLogicalDescendants().OfType<TextBlock>())
         {
             if (tb.Text is not null && tb.Text.EndsWith("SIGNATURE PRESETS", StringComparison.OrdinalIgnoreCase))
@@ -494,12 +533,12 @@ public partial class OptionSettingWindow : WindowBase<OptionSettingViewModel>
         }
     }
 
-    protected override void OnClosed(EventArgs e)
+    protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
     {
         settingsTabs.SelectionChanged -= SettingsSectionChanged;
         _sheetEntrance.Dispose();
         foreach (var entrance in _sectionEntrances.Values) entrance.Dispose();
         ArasThemeManager.ThemeChanged -= _onThemeChanged;
-        base.OnClosed(e);
+        base.OnDetachedFromVisualTree(e);
     }
 }

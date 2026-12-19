@@ -26,7 +26,7 @@ public class SimpleViewLocator : IDataTemplate
         RegisterViewFactory<GlobalHotkeySettingViewModel, GlobalHotkeySettingWindow>();
         RegisterViewFactory<MainWindowViewModel, MainWindow>();
         RegisterViewFactory<MsgViewModel, MsgView>();
-        RegisterViewFactory<OptionSettingViewModel, OptionSettingWindow>();
+        RegisterViewFactory<OptionSettingViewModel, OptionSettingView>();
         RegisterViewFactory<ProfilesSelectViewModel, ProfilesSelectWindow>();
         RegisterViewFactory<ProfilesViewModel, ProfilesView>();
         RegisterViewFactory<RoutingRuleDetailsViewModel, RoutingRuleDetailsWindow>();

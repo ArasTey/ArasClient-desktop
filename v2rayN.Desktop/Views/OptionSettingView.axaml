@@ -1,5 +1,5 @@
-<Window
-    x:Class="ArasClient.Desktop.Views.OptionSettingWindow"
+<UserControl
+    x:Class="ArasClient.Desktop.Views.OptionSettingView"
     xmlns="https://github.com/avaloniaui"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
@@ -8,24 +8,8 @@
     xmlns:resx="clr-namespace:ServiceLib.Resx;assembly=ServiceLib"
     xmlns:lg="using:LiquidGlassAvaloniaUI"
     xmlns:vms="clr-namespace:ServiceLib.ViewModels;assembly=ServiceLib"
-    Title="{x:Static resx:ResUI.menuSetting}"
-    Width="448"
-    Height="660"
-    MinWidth="400"
-    MinHeight="520"
-    CanMaximize="False"
-    CanMinimize="False"
     x:DataType="vms:OptionSettingViewModel"
     Design.DataContext="{x:Static dd:DesignData.OptionSetting}"
-    ShowInTaskbar="False"
-    Background="Transparent"
-    TransparencyLevelHint="AcrylicBlur"
-    TransparencyBackgroundFallback="{DynamicResource ArasWindowBgBrush}"
-    WindowDecorations="None"
-    ExtendClientAreaToDecorationsHint="True"
-    ExtendClientAreaTitleBarHeightHint="-1"
-    CanResize="False"
-    WindowStartupLocation="CenterOwner"
     mc:Ignorable="d">
     <Border Classes="ArasIosSettings" CornerRadius="20" ClipToBounds="True" Background="Transparent">
     <Grid>
@@ -1117,4 +1101,4 @@
             IsHitTestVisible="False" />
     </Grid>
     </Border>
-</Window>
+</UserControl>

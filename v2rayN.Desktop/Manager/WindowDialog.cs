@@ -1,5 +1,6 @@
 using ArasClient.Desktop.Base;
 using ArasClient.Desktop.Common;
+using ArasClient.Desktop.Views;
 
 namespace ArasClient.Desktop.Manager;
 
@@ -8,6 +9,11 @@ public class WindowDialog : IWindowDialog
     public async Task<bool> ShowDialogAsync<TViewModel>(TViewModel vm)
         where TViewModel : class
     {
+        if (vm is OptionSettingViewModel settingsViewModel)
+        {
+            return await ShowInAppSheetAsync(settingsViewModel);
+        }
+
         var owner = TryGetOwnerWindow();
 
         var view = SimpleViewLocator.Instance.Build(vm);
@@ -26,6 +32,23 @@ public class WindowDialog : IWindowDialog
 
         var result = await window.ShowDialog<bool>(owner);
         return result;
+    }
+
+    private static async Task<bool> ShowInAppSheetAsync(OptionSettingViewModel vm)
+    {
+        var view = new OptionSettingView { ViewModel = vm };
+        void OnRequestClose(object? sender, EventArgs e) =>
+            Dispatcher.UIThread.Post(() => DialogHostAvalonia.DialogHost.Close(null, true));
+        vm.RequestClose += OnRequestClose;
+        try
+        {
+            var result = await DialogHostAvalonia.DialogHost.Show(view);
+            return result is true;
+        }
+        finally
+        {
+            vm.RequestClose -= OnRequestClose;
+        }
     }
 
     public static Window TryGetOwnerWindow()

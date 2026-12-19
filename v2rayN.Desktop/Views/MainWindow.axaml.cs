@@ -84,7 +84,7 @@ public partial class MainWindow : WindowBase<MainWindowViewModel>
         brdWindowDragArea.PointerPressed += (_, e) => { if (e.GetCurrentPoint(this).Properties.IsLeftButtonPressed) BeginMoveDrag(e); };
         brdCompactTopBar.PointerPressed += (_, e) => { if (e.GetCurrentPoint(this).Properties.IsLeftButtonPressed && e.Source is not Button) BeginMoveDrag(e); };
         SizeChanged += MainWindow_SizeChanged;
-        OptionSettingWindow.SettingsOpenChanged += OnSettingsOpenChanged;
+        OptionSettingView.SettingsOpenChanged += OnSettingsOpenChanged;
         ArasThemeManager.ThemeChanged += OnMainThemeChanged;
         ApplyMaterialChrome();
         UpdateCrystalAmbient();
@@ -673,7 +673,7 @@ public partial class MainWindow : WindowBase<MainWindowViewModel>
         _activeLayoutBindings = null;
         navTrack.LayoutUpdated -= NavTrackLayoutUpdated;
         foreach (var button in _navButtons) button.KeyDown -= CompactNavButton_KeyDown;
-        OptionSettingWindow.SettingsOpenChanged -= OnSettingsOpenChanged;
+        OptionSettingView.SettingsOpenChanged -= OnSettingsOpenChanged;
         ArasThemeManager.ThemeChanged -= OnMainThemeChanged;
         _connection.SnapshotChanged -= UpdateCompactConnectVisual;
         _connectionAttachment.Dispose();
