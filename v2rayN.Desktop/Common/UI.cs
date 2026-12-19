@@ -8,6 +8,14 @@ internal class UI
 {
     private static readonly string caption = Global.AppName;
 
+    public static async Task<int> ShowChoice(string? title, string msg, IReadOnlyList<string> buttons, int cancelIndex)
+    {
+        var owner = WindowDialog.TryGetOwnerWindow();
+        var dialog = new ChoiceDialog(title ?? caption, msg, buttons, cancelIndex);
+        var result = await dialog.ShowDialog<int?>(owner);
+        return result ?? -1;
+    }
+
     public static async Task<ButtonResult> ShowYesNo(string msg)
     {
         var owner = WindowDialog.TryGetOwnerWindow();

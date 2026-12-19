@@ -41,6 +41,8 @@ public partial class MainWindowViewModel : MyReactiveObject
     // PattN: the WARP keys window, beside "Add Aether config manually" (design 3.4)
     public ReactiveCommand<RxVoid, RxVoid> AetherKeysCmd { get; }
 
+    public ReactiveCommand<EConfigType, RxVoid> AddServerCmd { get; }
+
     public ReactiveCommand<RxVoid, RxVoid> AddCustomServerCmd { get; }
     public ReactiveCommand<RxVoid, RxVoid> AddCustomOutboundServerCmd { get; }
     public ReactiveCommand<RxVoid, RxVoid> AddPolicyGroupServerCmd { get; }
@@ -50,6 +52,7 @@ public partial class MainWindowViewModel : MyReactiveObject
     public ReactiveCommand<RxVoid, RxVoid> AddServerViaImageCmd { get; }
 
     //Subscription
+    public ReactiveCommand<RxVoid, RxVoid> AddSubCmd { get; }
     public ReactiveCommand<RxVoid, RxVoid> SubSettingCmd { get; }
 
     public ReactiveCommand<RxVoid, RxVoid> SubUpdateCmd { get; }
@@ -165,6 +168,10 @@ public partial class MainWindowViewModel : MyReactiveObject
         {
             await AppManager.Instance.WindowDialog.ShowDialogAsync(new AetherKeysViewModel());
         });
+        AddServerCmd = ReactiveCommand.CreateFromTask<EConfigType>(async configType =>
+        {
+            await AddServerAsync(configType);
+        });
         AddCustomServerCmd = ReactiveCommand.CreateFromTask(async () =>
         {
             await AddServerAsync(EConfigType.Custom);
@@ -195,6 +202,10 @@ public partial class MainWindowViewModel : MyReactiveObject
         });
 
         //Subscription
+        AddSubCmd = ReactiveCommand.CreateFromTask(async () =>
+        {
+            await ProfilesViewModel.AddSubAsync();
+        });
         SubSettingCmd = ReactiveCommand.CreateFromTask(async () =>
         {
             await SubSettingAsync();
@@ -288,6 +299,26 @@ public partial class MainWindowViewModel : MyReactiveObject
             .AsObservable()
             .ObserveOn(RxSchedulers.MainThreadScheduler)
             .SubscribeAsync(async _ => await AddServerViaClipboardAsync(null));
+
+        AppEvents.AddServerRequested
+            .AsObservable()
+            .ObserveOn(RxSchedulers.MainThreadScheduler)
+            .SubscribeAsync(async configType => await AddServerAsync(configType));
+
+        AppEvents.AetherKeysRequested
+            .AsObservable()
+            .ObserveOn(RxSchedulers.MainThreadScheduler)
+            .SubscribeAsync(async _ => await AppManager.Instance.WindowDialog.ShowDialogAsync(new AetherKeysViewModel()));
+
+        AppEvents.AddServerViaScanRequested
+            .AsObservable()
+            .ObserveOn(RxSchedulers.MainThreadScheduler)
+            .SubscribeAsync(async _ => await AddServerViaScanAsync());
+
+        AppEvents.AddServerViaImageRequested
+            .AsObservable()
+            .ObserveOn(RxSchedulers.MainThreadScheduler)
+            .SubscribeAsync(async _ => await AddServerViaImageAsync());
 
         AppEvents.HasUpdateNotified
             .AsObservable()

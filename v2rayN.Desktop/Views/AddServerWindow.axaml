@@ -1351,14 +1351,41 @@
                         Margin="{StaticResource Margin4}"
                         VerticalAlignment="Center"
                         Text="{x:Static resx:ResUI.TbFinalmask}" />
-                    <controls:PresetFieldControl
-                        x:Name="presetFinalmask"
+                    <StackPanel
                         Grid.Row="0"
                         Grid.Column="1"
-                        Width="400"
-                        Margin="{StaticResource Margin4}"
-                        HorizontalAlignment="Left"
-                        DataContext="{Binding FinalmaskPreset}" />
+                        Orientation="Horizontal">
+                        <Button
+                            Margin="{StaticResource MarginLr4}"
+                            HorizontalAlignment="Left"
+                            VerticalAlignment="Center"
+                            Classes="IconButton">
+                            <Button.Content>
+                                <PathIcon Data="{StaticResource SemiIconMore}">
+                                    <PathIcon.RenderTransform>
+                                        <RotateTransform Angle="90" />
+                                    </PathIcon.RenderTransform>
+                                </PathIcon>
+                            </Button.Content>
+                            <Button.Flyout>
+                                <Flyout>
+                                    <StackPanel>
+                                        <views:JsonEditor
+                                            x:Name="txtFinalmask"
+                                            Width="400"
+                                            MinHeight="100"
+                                            Margin="{StaticResource Margin4}"
+                                            HorizontalAlignment="Stretch"
+                                            VerticalAlignment="Center" />
+                                    </StackPanel>
+                                </Flyout>
+                            </Button.Flyout>
+                        </Button>
+                        <controls:PresetFieldControl
+                            x:Name="presetFinalmask"
+                            VerticalAlignment="Center"
+                            ShowsText="False" />
+                    </StackPanel>
 
                     <TextBlock
                         Grid.Row="1"
@@ -1372,8 +1399,7 @@
                         Grid.Column="1"
                         Width="400"
                         Margin="{StaticResource Margin4}"
-                        HorizontalAlignment="Left"
-                        DataContext="{Binding DialModePreset}" />
+                        HorizontalAlignment="Left" />
 
                     <TextBlock
                         Grid.Row="2"
@@ -1395,6 +1421,7 @@
                         Grid.ColumnSpan="2"
                         ColumnDefinitions="300,Auto">
                         <TextBlock
+                            x:Name="tbTcpUserTimeout"
                             Grid.Column="0"
                             Margin="{StaticResource Margin4}"
                             VerticalAlignment="Center"
@@ -1406,7 +1433,8 @@
                             <TextBox
                                 x:Name="txtTcpUserTimeout"
                                 Width="180"
-                                HorizontalAlignment="Left" />
+                                HorizontalAlignment="Left"
+                                PlaceholderText="{x:Static resx:ResUI.TbTcpUserTimeoutHint}" />
                             <TextBlock
                                 MaxWidth="400"
                                 FontSize="11.5"
@@ -1443,7 +1471,7 @@
                     Grid.Row="8"
                     ColumnDefinitions="300,Auto"
                     IsVisible="False"
-                    RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto">
+                    RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto">
 
                     <TextBlock
                         Grid.Row="1"
@@ -1484,58 +1512,132 @@
                         Grid.Row="3"
                         Grid.Column="1"
                         Width="200"
-                        Margin="{StaticResource Margin4}"
-                        IsEditable="True" />
+                        Margin="{StaticResource Margin4}" />
 
                     <TextBlock
                         Grid.Row="4"
+                        Grid.Column="0"
+                        Margin="4,10,4,4"
+                        VerticalAlignment="Top"
+                        Text="{x:Static resx:ResUI.TbCipherSuites}" />
+                    <controls:PresetFieldControl
+                        x:Name="presetCipherSuites"
+                        Grid.Row="4"
+                        Grid.Column="1"
+                        HorizontalAlignment="Left" />
+
+                    <TextBlock
+                        Grid.Row="5"
+                        Grid.Column="0"
+                        Margin="{StaticResource Margin4}"
+                        VerticalAlignment="Center"
+                        Text="{x:Static resx:ResUI.TbCurvePreferences}" />
+                    <ComboBox
+                        x:Name="cmbCurvePreferences"
+                        Grid.Row="5"
+                        Grid.Column="1"
+                        Width="240"
+                        Margin="{StaticResource Margin4}" />
+
+                    <TextBlock
+                        Grid.Row="6"
+                        Grid.Column="0"
+                        Margin="{StaticResource Margin4}"
+                        VerticalAlignment="Center"
+                        Text="{x:Static resx:ResUI.TbEnableSessionResumption}" />
+                    <ToggleSwitch
+                        x:Name="togEnableSessionResumption"
+                        Grid.Row="6"
+                        Grid.Column="1"
+                        Margin="{StaticResource Margin4}"
+                        HorizontalAlignment="Left" />
+
+                    <TextBlock
+                        Grid.Row="7"
                         Grid.Column="0"
                         Margin="{StaticResource Margin4}"
                         VerticalAlignment="Center"
                         Text="{x:Static resx:ResUI.TbAllowInsecure}" />
                     <ToggleSwitch
                         x:Name="togAllowInsecure"
-                        Grid.Row="4"
+                        Grid.Row="7"
                         Grid.Column="1"
                         Margin="{StaticResource Margin4}"
                         HorizontalAlignment="Left" />
 
                     <TextBlock
-                        Grid.Row="5"
+                        Grid.Row="8"
                         Grid.Column="0"
                         Margin="{StaticResource Margin4}"
                         VerticalAlignment="Center"
                         Text="{x:Static resx:ResUI.TbEchConfigList}" />
                     <TextBox
                         x:Name="txtEchConfigList"
-                        Grid.Row="5"
+                        Grid.Row="8"
                         Grid.Column="1"
                         Width="400"
                         Margin="{StaticResource Margin4}"
                         HorizontalAlignment="Left" />
 
                     <TextBlock
-                        Grid.Row="6"
+                        x:Name="tbEchOutbound"
+                        Grid.Row="9"
+                        Grid.Column="0"
+                        Margin="{StaticResource Margin4}"
+                        VerticalAlignment="Center"
+                        Text="{x:Static resx:ResUI.TbEchOutbound}" />
+                    <Button
+                        x:Name="btnEchOutbound"
+                        Grid.Row="9"
+                        Grid.Column="1"
+                        Margin="{StaticResource MarginLr4}"
+                        HorizontalAlignment="Left"
+                        VerticalAlignment="Center"
+                        Classes="IconButton">
+                        <Button.Content>
+                            <PathIcon Data="{StaticResource SemiIconMore}">
+                                <PathIcon.RenderTransform>
+                                    <RotateTransform Angle="90" />
+                                </PathIcon.RenderTransform>
+                            </PathIcon>
+                        </Button.Content>
+                        <Button.Flyout>
+                            <Flyout>
+                                <StackPanel>
+                                    <views:JsonEditor
+                                        x:Name="txtEchOutbound"
+                                        Width="400"
+                                        MinHeight="100"
+                                        Margin="{StaticResource Margin4}"
+                                        HorizontalAlignment="Stretch"
+                                        VerticalAlignment="Center" />
+                                </StackPanel>
+                            </Flyout>
+                        </Button.Flyout>
+                    </Button>
+
+                    <TextBlock
+                        Grid.Row="10"
                         Grid.Column="0"
                         Margin="{StaticResource Margin4}"
                         VerticalAlignment="Center"
                         Text="{x:Static resx:ResUI.TbVerifyPeerCertByName}" />
                     <TextBox
                         x:Name="txtVerifyPeerCertByName"
-                        Grid.Row="6"
+                        Grid.Row="10"
                         Grid.Column="1"
                         Width="400"
                         Margin="{StaticResource Margin4}"
                         HorizontalAlignment="Left" />
 
                     <TextBlock
-                        Grid.Row="7"
+                        Grid.Row="11"
                         Grid.Column="0"
                         Margin="{StaticResource Margin4}"
                         VerticalAlignment="Center"
                         Text="{x:Static resx:ResUI.TbCertPinning}" />
                     <StackPanel
-                        Grid.Row="7"
+                        Grid.Row="11"
                         Grid.Column="1"
                         VerticalAlignment="Center"
                         Orientation="Horizontal">
@@ -1605,25 +1707,6 @@
                             </Button.Flyout>
                         </Button>
                     </StackPanel>
-
-                    <Grid
-                        x:Name="gridCipherSuites"
-                        Grid.Row="8"
-                        Grid.ColumnSpan="2"
-                        ColumnDefinitions="300,Auto">
-                        <TextBlock
-                            Grid.Column="0"
-                            Margin="{StaticResource Margin4}"
-                            VerticalAlignment="Center"
-                            Text="{x:Static resx:ResUI.TbCipherSuites}" />
-                        <controls:PresetFieldControl
-                            x:Name="presetCipherSuites"
-                            Grid.Column="1"
-                            Width="400"
-                            Margin="{StaticResource Margin4}"
-                            HorizontalAlignment="Left"
-                            DataContext="{Binding CipherSuitesPreset}" />
-                    </Grid>
                 </Grid>
                 <Grid
                     x:Name="gridRealityMore"

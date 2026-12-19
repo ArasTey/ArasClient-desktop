@@ -2,639 +2,909 @@
     x:Class="ArasClient.Desktop.Views.AddServerAetherWindow"
     xmlns="https://github.com/avaloniaui"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-    xmlns:controls="using:ArasClient.Desktop.Controls"
-    xmlns:conv="using:ArasClient.Desktop.Converters"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-    xmlns:models="clr-namespace:ServiceLib.Models.Dto;assembly=ServiceLib"
     xmlns:resx="clr-namespace:ServiceLib.Resx;assembly=ServiceLib"
+    xmlns:controls="using:ArasClient.Desktop.Controls"
     xmlns:vms="clr-namespace:ServiceLib.ViewModels;assembly=ServiceLib"
     Title="{x:Static resx:ResUI.menuAddAetherServer}"
-    Width="860"
-    Height="820"
-    MinWidth="620"
-    MinHeight="520"
+    Width="900"
+    Height="760"
     x:DataType="vms:AddServerAetherViewModel"
     ShowInTaskbar="False"
     WindowStartupLocation="CenterScreen"
-    Background="{DynamicResource ArasWindowBgBrush}"
-    TransparencyLevelHint="AcrylicBlur"
-    TransparencyBackgroundFallback="{DynamicResource ArasWindowBgBrush}"
     mc:Ignorable="d">
-    <Window.Resources>
-        <conv:NonEmptyStringConverter x:Key="NonEmptyStringConverter" />
-    </Window.Resources>
-    <Window.Styles>
-        <Style Selector="TextBlock.fieldLabel">
-            <Setter Property="VerticalAlignment" Value="Center" />
-            <Setter Property="Foreground" Value="{DynamicResource ArasTextPrimaryBrush}" />
-            <Setter Property="Margin" Value="0,0,12,0" />
-        </Style>
-        <Style Selector="TextBlock.fieldHint">
-            <Setter Property="FontSize" Value="11.5" />
-            <Setter Property="Foreground" Value="{DynamicResource ArasTextSecondaryBrush}" />
-            <Setter Property="TextWrapping" Value="Wrap" />
-        </Style>
-        <Style Selector="TextBlock.noticeError">
-            <Setter Property="Foreground" Value="{DynamicResource ArasRedBrush}" />
-            <Setter Property="TextWrapping" Value="Wrap" />
-        </Style>
-        <Style Selector="TextBlock.noticeWarn">
-            <Setter Property="Foreground" Value="{DynamicResource ArasOrangeBrush}" />
-            <Setter Property="TextWrapping" Value="Wrap" />
-        </Style>
-        <Style Selector="TextBlock.sectionTitle">
-            <Setter Property="FontWeight" Value="SemiBold" />
-            <Setter Property="Foreground" Value="{DynamicResource ArasTextPrimaryBrush}" />
-        </Style>
-    </Window.Styles>
-
-    <DockPanel Margin="10">
-        <Border
-            Margin="0,10,0,0"
-            Padding="12,8"
-            Classes="ArasGlassBar"
-            DockPanel.Dock="Bottom">
-            <Grid ColumnDefinitions="*,Auto">
-                <TextBlock
-                    x:Name="txtScanBlocked"
-                    VerticalAlignment="Center"
-                    Classes="noticeWarn"
-                    FontSize="12"
-                    IsVisible="{Binding ShowScanBlocked}"
-                    Text="{x:Static resx:ResUI.MsgAetherScanBlocked}" />
-                <StackPanel
-                    Grid.Column="1"
-                    Orientation="Horizontal"
-                    Spacing="8">
+    <!--  PattN: fork-only window, the Aether editor (design 3.2): one row per setting, in PattNG's order, each shown as its settings call for  -->
+    <!--  A label beside a field taller than one line sits at the top, 10 px down (16 beside an expander), level with the  -->
+    <!--  field's first line; a hint beside a switch keeps 4 px above and below, apart from the hint of the next row  -->
+    <DockPanel Margin="{StaticResource Margin8}">
+        <StackPanel
+            Margin="{StaticResource Margin4}"
+            HorizontalAlignment="Center"
+            DockPanel.Dock="Bottom"
+            Orientation="Horizontal">
+            <Button
+                x:Name="btnSave"
+                MinWidth="100"
+                Content="{x:Static resx:ResUI.TbConfirm}"
+                IsDefault="True" />
+            <Button
+                x:Name="btnCancel"
+                MinWidth="100"
+                Margin="{StaticResource MarginLr8}"
+                Content="{x:Static resx:ResUI.TbCancel}"
+                IsCancel="True" />
+        </StackPanel>
+        <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto">
+            <StackPanel>
+                <!--  1. The WARP keys are shared by every Aether profile and got in a window of their own  -->
+                <Grid ColumnDefinitions="300,Auto">
+                    <TextBlock
+                        Grid.Column="0"
+                        Margin="{StaticResource Margin4}"
+                        VerticalAlignment="Center"
+                        Text="{x:Static resx:ResUI.menuServers}"
+                        TextWrapping="Wrap" />
                     <Button
-                        x:Name="btnScan"
-                        MinWidth="140"
-                        Command="{Binding ScanCmd}"
-                        Content="{Binding ScanText}"
-                        IsVisible="{Binding WarpUsed}" />
-                    <Button
-                        x:Name="btnCancelScan"
-                        MinWidth="104"
-                        Command="{Binding CancelScanCmd}"
-                        Content="{x:Static resx:ResUI.TbCancel}"
-                        IsVisible="{Binding IsScanning}" />
-                    <Button
-                        x:Name="btnCancel"
-                        MinWidth="104"
-                        Click="BtnCancel_Click"
-                        Content="{x:Static resx:ResUI.TbCancel}"
-                        IsCancel="True" />
-                    <Button
-                        x:Name="btnSave"
-                        MinWidth="104"
-                        Background="{DynamicResource ArasAccentBrush}"
-                        Command="{Binding SaveCmd}"
-                        Content="{x:Static resx:ResUI.TbConfirm}"
-                        FontWeight="SemiBold"
-                        Foreground="{DynamicResource ArasAccentFgBrush}"
-                        IsDefault="True" />
-                </StackPanel>
-            </Grid>
-        </Border>
+                        x:Name="btnRenewKey"
+                        Grid.Column="1"
+                        Margin="{StaticResource Margin4}"
+                        HorizontalAlignment="Left"
+                        Content="{x:Static resx:ResUI.TbAetherRenewKey}" />
+                </Grid>
 
-        <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
-            <StackPanel Margin="2,2,6,6" Spacing="10">
-                <TextBlock
-                    x:Name="txtCoreUnavailable"
-                    Classes="noticeError"
-                    Text="{x:Static resx:ResUI.MsgAetherCoreUnavailable}" />
+                <!--  2. Remarks  -->
+                <Grid ColumnDefinitions="300,Auto">
+                    <TextBlock
+                        Grid.Column="0"
+                        Margin="{StaticResource Margin4}"
+                        VerticalAlignment="Center"
+                        Text="{x:Static resx:ResUI.TbRemarks}"
+                        TextWrapping="Wrap" />
+                    <TextBox
+                        x:Name="txtRemarks"
+                        Grid.Column="1"
+                        Width="400"
+                        Margin="{StaticResource Margin4}"
+                        HorizontalAlignment="Left" />
+                </Grid>
 
-                <!-- Profile identity -->
-                <Border Padding="12,10" Classes="ArasSubCard">
-                    <StackPanel Spacing="10">
-                        <Grid ColumnDefinitions="220,*">
-                            <TextBlock Classes="fieldLabel" Text="{x:Static resx:ResUI.TbRemarks}" />
-                            <TextBox
-                                x:Name="txtRemarks"
-                                Grid.Column="1"
-                                Text="{Binding Remarks, Mode=TwoWay}" />
-                        </Grid>
-                        <Grid ColumnDefinitions="220,*" IsVisible="{Binding WarpUsed}">
-                            <TextBlock Classes="fieldLabel" Text="{x:Static resx:ResUI.TbAetherProtocol}" />
-                            <ComboBox
-                                x:Name="cmbProtocol"
-                                Grid.Column="1"
-                                MinWidth="220"
-                                HorizontalAlignment="Left"
-                                IsEnabled="{Binding NotScanning}"
-                                ItemsSource="{Binding ProtocolLabels}"
-                                SelectedIndex="{Binding ProtocolIndex, Mode=TwoWay}" />
-                        </Grid>
-                        <Grid ColumnDefinitions="220,*" IsVisible="{Binding ShowTransport}">
-                            <TextBlock Classes="fieldLabel" Text="{x:Static resx:ResUI.TbAetherTransport}" />
-                            <ComboBox
-                                x:Name="cmbTransport"
-                                Grid.Column="1"
-                                MinWidth="220"
-                                HorizontalAlignment="Left"
-                                ItemsSource="{Binding TransportLabels}"
-                                SelectedIndex="{Binding TransportIndex, Mode=TwoWay}" />
-                        </Grid>
-                        <Grid ColumnDefinitions="220,*" IsVisible="{Binding ShowTransport}">
-                            <TextBlock VerticalAlignment="Top" Classes="fieldLabel" Text="{x:Static resx:ResUI.TbAetherMasqueSni}" />
-                            <StackPanel Grid.Column="1" Spacing="3">
-                                <TextBox
-                                    x:Name="txtMasqueSni"
-                                    Text="{Binding MasqueSni, Mode=TwoWay}" />
-                                <TextBlock Classes="fieldHint" Text="{x:Static resx:ResUI.TbAetherMasqueSniHint}" />
-                            </StackPanel>
-                        </Grid>
+                <!--  3. Protocol  -->
+                <Grid x:Name="rowProtocol" ColumnDefinitions="300,Auto">
+                    <TextBlock
+                        Grid.Column="0"
+                        Margin="{StaticResource Margin4}"
+                        VerticalAlignment="Center"
+                        Text="{x:Static resx:ResUI.TbAetherProtocol}"
+                        TextWrapping="Wrap" />
+                    <ComboBox
+                        x:Name="cmbProtocol"
+                        Grid.Column="1"
+                        Width="400"
+                        Margin="{StaticResource Margin4}"
+                        HorizontalAlignment="Left" />
+                </Grid>
+
+                <!--  4. Transport  -->
+                <Grid x:Name="rowTransport" ColumnDefinitions="300,Auto">
+                    <TextBlock
+                        Grid.Column="0"
+                        Margin="{StaticResource Margin4}"
+                        VerticalAlignment="Center"
+                        Text="{x:Static resx:ResUI.TbAetherTransport}"
+                        TextWrapping="Wrap" />
+                    <ComboBox
+                        x:Name="cmbTransport"
+                        Grid.Column="1"
+                        Width="400"
+                        Margin="{StaticResource Margin4}"
+                        HorizontalAlignment="Left" />
+                </Grid>
+
+                <!--  5. MASQUE SNI: a name, a list a scan picks from, or auto  -->
+                <Grid x:Name="rowMasqueSni" ColumnDefinitions="300,Auto" RowDefinitions="Auto,Auto">
+                    <TextBlock
+                        Grid.Column="0"
+                        Margin="{StaticResource Margin4}"
+                        VerticalAlignment="Center"
+                        Text="{x:Static resx:ResUI.TbAetherMasqueSni}"
+                        TextWrapping="Wrap" />
+                    <TextBox
+                        x:Name="txtMasqueSni"
+                        Grid.Column="1"
+                        Width="400"
+                        Margin="{StaticResource Margin4}"
+                        HorizontalAlignment="Left" />
+                    <TextBlock
+                        Grid.Row="1"
+                        Grid.Column="1"
+                        Width="400"
+                        Margin="{StaticResource MarginLr8}"
+                        HorizontalAlignment="Left"
+                        Opacity="0.7"
+                        Text="{x:Static resx:ResUI.TbAetherMasqueSniHint}"
+                        TextWrapping="Wrap" />
+                </Grid>
+
+                <!--  6. Fragment ClientHello, over HTTP/2 chosen  -->
+                <Grid x:Name="rowFragment" ColumnDefinitions="300,Auto">
+                    <TextBlock
+                        Grid.Column="0"
+                        Margin="{StaticResource Margin4}"
+                        VerticalAlignment="Center"
+                        Text="{x:Static resx:ResUI.TbAetherFragment}"
+                        TextWrapping="Wrap" />
+                    <ToggleSwitch
+                        x:Name="togFragment"
+                        Grid.Column="1"
+                        Margin="{StaticResource Margin4}"
+                        HorizontalAlignment="Left" />
+                </Grid>
+
+                <!--  7. Fragment size  -->
+                <Grid x:Name="rowFragmentSize" ColumnDefinitions="300,Auto">
+                    <TextBlock
+                        Grid.Column="0"
+                        Margin="{StaticResource Margin4}"
+                        VerticalAlignment="Center"
+                        Text="{x:Static resx:ResUI.TbAetherFragmentSize}"
+                        TextWrapping="Wrap" />
+                    <TextBox
+                        x:Name="txtFragmentSize"
+                        Grid.Column="1"
+                        Width="200"
+                        Margin="{StaticResource Margin4}"
+                        HorizontalAlignment="Left"
+                        PlaceholderText="8-16" />
+                </Grid>
+
+                <!--  8. Fragment delay  -->
+                <Grid x:Name="rowFragmentDelay" ColumnDefinitions="300,Auto">
+                    <TextBlock
+                        Grid.Column="0"
+                        Margin="{StaticResource Margin4}"
+                        VerticalAlignment="Center"
+                        Text="{x:Static resx:ResUI.TbAetherFragmentDelay}"
+                        TextWrapping="Wrap" />
+                    <TextBox
+                        x:Name="txtFragmentDelay"
+                        Grid.Column="1"
+                        Width="200"
+                        Margin="{StaticResource Margin4}"
+                        HorizontalAlignment="Left"
+                        PlaceholderText="2-10" />
+                </Grid>
+
+                <!--  9. Encrypted Client Hello  -->
+                <Grid x:Name="rowEch" ColumnDefinitions="300,Auto">
+                    <TextBlock
+                        Grid.Column="0"
+                        Margin="{StaticResource Margin4}"
+                        VerticalAlignment="Center"
+                        Text="{x:Static resx:ResUI.TbAetherEch}"
+                        TextWrapping="Wrap" />
+                    <StackPanel Grid.Column="1" Orientation="Horizontal">
+                        <ToggleSwitch
+                            x:Name="togEch"
+                            Margin="{StaticResource Margin4}"
+                            HorizontalAlignment="Left" />
+                        <TextBlock
+                            Width="400"
+                            Margin="8,4"
+                            VerticalAlignment="Center"
+                            Text="{x:Static resx:ResUI.TbAetherEchHint}"
+                            TextWrapping="Wrap" />
                     </StackPanel>
-                </Border>
+                </Grid>
 
-                <!-- Scan / transport shape -->
-                <Border Padding="12,10" Classes="ArasSubCard" IsVisible="{Binding WarpUsed}">
-                    <StackPanel Spacing="10">
-                        <Grid ColumnDefinitions="220,*">
-                            <TextBlock Classes="fieldLabel" Text="{x:Static resx:ResUI.TbAetherScanMode}" />
-                            <ComboBox
-                                x:Name="cmbScanMode"
-                                Grid.Column="1"
-                                MinWidth="220"
-                                HorizontalAlignment="Left"
-                                ItemsSource="{Binding ScanModeLabels}"
-                                SelectedIndex="{Binding ScanModeIndex, Mode=TwoWay}" />
-                        </Grid>
-                        <Grid ColumnDefinitions="220,*" IsVisible="{Binding ShowObfuscation}">
-                            <TextBlock Classes="fieldLabel" Text="{x:Static resx:ResUI.TbAetherObfuscation}" />
-                            <ComboBox
-                                x:Name="cmbObfuscation"
-                                Grid.Column="1"
-                                MinWidth="220"
-                                HorizontalAlignment="Left"
-                                ItemsSource="{Binding ObfuscationLabels}"
-                                SelectedIndex="{Binding ObfuscationIndex, Mode=TwoWay}" />
-                        </Grid>
-                        <Grid ColumnDefinitions="220,*" IsVisible="{Binding ShowTransport}">
-                            <TextBlock Classes="fieldLabel" Text="{x:Static resx:ResUI.TbAetherFingerprint}" />
-                            <ComboBox
-                                x:Name="cmbFingerprint"
-                                Grid.Column="1"
-                                MinWidth="220"
-                                HorizontalAlignment="Left"
-                                ItemsSource="{Binding FingerprintLabels}"
-                                SelectedIndex="{Binding FingerprintIndex, Mode=TwoWay}" />
-                        </Grid>
-                        <Grid ColumnDefinitions="220,*" IsVisible="{Binding ShowOpener}">
-                            <StackPanel VerticalAlignment="Center" Orientation="Horizontal" Spacing="4">
-                                <TextBlock Classes="fieldLabel" Margin="0" Text="{x:Static resx:ResUI.TbAetherOpener}" />
-                            </StackPanel>
-                            <ComboBox
-                                x:Name="cmbOpener"
-                                Grid.Column="1"
-                                MinWidth="220"
-                                HorizontalAlignment="Left"
-                                ItemsSource="{Binding OpenerLabels}"
-                                SelectedIndex="{Binding OpenerIndex, Mode=TwoWay}"
-                                ToolTip.Tip="{x:Static resx:ResUI.TbAetherOpenerHint}" />
-                        </Grid>
-                        <Grid ColumnDefinitions="220,*">
-                            <TextBlock Classes="fieldLabel" Text="{x:Static resx:ResUI.TbAetherIpVersion}" />
-                            <ComboBox
-                                x:Name="cmbIpVersion"
-                                Grid.Column="1"
-                                MinWidth="220"
-                                HorizontalAlignment="Left"
-                                ItemsSource="{Binding IpVersionLabels}"
-                                SelectedIndex="{Binding IpVersionIndex, Mode=TwoWay}" />
-                        </Grid>
-                    </StackPanel>
-                </Border>
+                <!--  10. ECH DNS: a list to pick from that takes any other value the core does as well  -->
+                <Grid x:Name="rowEchDns" ColumnDefinitions="300,Auto">
+                    <TextBlock
+                        Grid.Column="0"
+                        Margin="{StaticResource Margin4}"
+                        VerticalAlignment="Center"
+                        Text="{x:Static resx:ResUI.TbAetherEchDns}"
+                        TextWrapping="Wrap" />
+                    <ComboBox
+                        x:Name="cmbEchDns"
+                        Grid.Column="1"
+                        Width="400"
+                        Margin="{StaticResource Margin4}"
+                        HorizontalAlignment="Left"
+                        IsEditable="True" />
+                </Grid>
 
-                <!-- Endpoint / hops -->
-                <Border Padding="12,10" Classes="ArasSubCard" IsVisible="{Binding WarpUsed}">
-                    <StackPanel Spacing="10">
-                        <StackPanel IsVisible="{Binding ShowHops}" Spacing="10">
-                            <Grid ColumnDefinitions="220,*">
-                                <TextBlock Classes="fieldLabel" Text="{x:Static resx:ResUI.TbAetherOuterHop}" />
-                                <TextBox
-                                    x:Name="txtWiwOuter"
-                                    Grid.Column="1"
-                                    Text="{Binding WiwOuter, Mode=TwoWay}"
-                                    PlaceholderText="{x:Static resx:ResUI.TbAetherEndpointHint}" />
-                            </Grid>
-                            <Grid ColumnDefinitions="220,*">
-                                <TextBlock Classes="fieldLabel" Text="{x:Static resx:ResUI.TbAetherInnerHop}" />
-                                <TextBox
-                                    x:Name="txtWiwInner"
-                                    Grid.Column="1"
-                                    Text="{Binding WiwInner, Mode=TwoWay}"
-                                    PlaceholderText="{Binding InnerHopHint}" />
-                            </Grid>
-                        </StackPanel>
-                        <StackPanel IsVisible="{Binding ShowEndpoint}" Spacing="10">
-                            <Grid ColumnDefinitions="220,*">
-                                <TextBlock Classes="fieldLabel" Text="{x:Static resx:ResUI.TbAddress}" />
-                                <TextBox
-                                    x:Name="txtAddress"
-                                    Grid.Column="1"
-                                    Text="{Binding Address, Mode=TwoWay}"
-                                    PlaceholderText="{Binding InnerHopHint}" />
-                            </Grid>
-                            <Grid ColumnDefinitions="220,*">
-                                <TextBlock Classes="fieldLabel" Text="{x:Static resx:ResUI.TbPort}" />
-                                <TextBox
-                                    x:Name="txtPort"
-                                    Grid.Column="1"
-                                    MinWidth="120"
-                                    HorizontalAlignment="Left"
-                                    Text="{Binding Port, Mode=TwoWay}" />
-                            </Grid>
-                        </StackPanel>
-                        <Grid ColumnDefinitions="220,*" IsVisible="{Binding ShowNat64}">
-                            <TextBlock Classes="fieldLabel" Text="{x:Static resx:ResUI.TbAetherNat64}" />
-                            <StackPanel Grid.Column="1" Spacing="3">
-                                <ComboBox
-                                    x:Name="cmbNat64"
-                                    HorizontalAlignment="Stretch"
-                                    IsEditable="True"
-                                    ItemsSource="{Binding Nat64Options}"
-                                    Text="{Binding Nat64, Mode=TwoWay}">
-                                    <ComboBox.ItemTemplate>
-                                        <DataTemplate x:DataType="models:ApiNameOption">
-                                            <TextBlock Text="{Binding Display}" />
-                                        </DataTemplate>
-                                    </ComboBox.ItemTemplate>
-                                </ComboBox>
-                                <TextBlock Classes="fieldHint" Text="{x:Static resx:ResUI.TbAetherNat64Hint}" />
-                            </StackPanel>
-                        </Grid>
-                    </StackPanel>
-                </Border>
+                <!--  11. ECH domain  -->
+                <Grid x:Name="rowEchDomain" ColumnDefinitions="300,Auto">
+                    <TextBlock
+                        Grid.Column="0"
+                        Margin="{StaticResource Margin4}"
+                        VerticalAlignment="Center"
+                        Text="{x:Static resx:ResUI.TbAetherEchDomain}"
+                        TextWrapping="Wrap" />
+                    <ComboBox
+                        x:Name="cmbEchDomain"
+                        Grid.Column="1"
+                        Width="400"
+                        Margin="{StaticResource Margin4}"
+                        HorizontalAlignment="Left"
+                        IsEditable="True" />
+                </Grid>
 
-                <!-- Fragment / ECH -->
-                <Border Padding="12,10" Classes="ArasSubCard" IsVisible="{Binding WarpUsed}">
-                    <StackPanel Spacing="10">
-                        <Grid ColumnDefinitions="220,*" IsVisible="{Binding ShowFragment}">
-                            <StackPanel VerticalAlignment="Center" Orientation="Horizontal" Spacing="4">
-                                <TextBlock Classes="fieldLabel" Margin="0" Text="{x:Static resx:ResUI.TbAetherFragment}" />
-                            </StackPanel>
-                            <ToggleSwitch
-                                x:Name="togFragment"
-                                Grid.Column="1"
-                                HorizontalAlignment="Left"
-                                IsChecked="{Binding Fragment, Mode=TwoWay}" />
-                        </Grid>
-                        <StackPanel IsVisible="{Binding ShowFragmentSizes}" Spacing="10">
-                            <Grid ColumnDefinitions="220,*">
-                                <TextBlock Classes="fieldLabel" Text="{x:Static resx:ResUI.TbAetherFragmentSize}" />
-                                <TextBox
-                                    x:Name="txtFragmentSize"
-                                    Grid.Column="1"
-                                    MinWidth="160"
-                                    HorizontalAlignment="Left"
-                                    Text="{Binding FragmentSize, Mode=TwoWay}" />
-                            </Grid>
-                            <Grid ColumnDefinitions="220,*">
-                                <TextBlock Classes="fieldLabel" Text="{x:Static resx:ResUI.TbAetherFragmentDelay}" />
-                                <TextBox
-                                    x:Name="txtFragmentDelay"
-                                    Grid.Column="1"
-                                    MinWidth="160"
-                                    HorizontalAlignment="Left"
-                                    Text="{Binding FragmentDelay, Mode=TwoWay}" />
-                            </Grid>
-                        </StackPanel>
-                        <Grid ColumnDefinitions="220,*" IsVisible="{Binding ShowEch}">
-                            <StackPanel VerticalAlignment="Center" Orientation="Horizontal" Spacing="4">
-                                <TextBlock Classes="fieldLabel" Margin="0" Text="{x:Static resx:ResUI.TbAetherEch}" />
-                            </StackPanel>
-                            <StackPanel Grid.Column="1" Spacing="3">
-                                <ToggleSwitch
-                                    x:Name="togEch"
-                                    HorizontalAlignment="Left"
-                                    IsChecked="{Binding Ech, Mode=TwoWay}" />
-                                <TextBlock Classes="fieldHint" Text="{x:Static resx:ResUI.TbAetherEchHint}" />
-                            </StackPanel>
-                        </Grid>
-                        <StackPanel IsVisible="{Binding ShowEchFields}" Spacing="10">
-                            <Grid ColumnDefinitions="220,*">
-                                <TextBlock Classes="fieldLabel" Text="{x:Static resx:ResUI.TbAetherEchDns}" />
-                                <ComboBox
-                                    x:Name="cmbEchDns"
-                                    Grid.Column="1"
-                                    HorizontalAlignment="Stretch"
-                                    IsEditable="True"
-                                    ItemsSource="{Binding EchDnsOptions}"
-                                    Text="{Binding EchDns, Mode=TwoWay}" />
-                            </Grid>
-                            <Grid ColumnDefinitions="220,*">
-                                <TextBlock Classes="fieldLabel" Text="{x:Static resx:ResUI.TbAetherEchDomain}" />
-                                <ComboBox
-                                    x:Name="cmbEchDomain"
-                                    Grid.Column="1"
-                                    HorizontalAlignment="Stretch"
-                                    IsEditable="True"
-                                    ItemsSource="{Binding EchDomainOptions}"
-                                    Text="{Binding EchDomain, Mode=TwoWay}" />
-                            </Grid>
-                        </StackPanel>
-                    </StackPanel>
-                </Border>
+                <!--  12. Scan mode  -->
+                <Grid x:Name="rowScanMode" ColumnDefinitions="300,Auto">
+                    <TextBlock
+                        Grid.Column="0"
+                        Margin="{StaticResource Margin4}"
+                        VerticalAlignment="Center"
+                        Text="{x:Static resx:ResUI.TbAetherScanMode}"
+                        TextWrapping="Wrap" />
+                    <ComboBox
+                        x:Name="cmbScanMode"
+                        Grid.Column="1"
+                        Width="400"
+                        Margin="{StaticResource Margin4}"
+                        HorizontalAlignment="Left" />
+                </Grid>
 
-                <!-- Exit node -->
-                <Border Padding="12,10" Classes="ArasSubCard">
-                    <StackPanel Spacing="10">
-                        <Grid ColumnDefinitions="220,*">
+                <!--  13. Obfuscation, not over HTTP/2  -->
+                <Grid x:Name="rowObfuscation" ColumnDefinitions="300,Auto">
+                    <TextBlock
+                        Grid.Column="0"
+                        Margin="{StaticResource Margin4}"
+                        VerticalAlignment="Center"
+                        Text="{x:Static resx:ResUI.TbAetherObfuscation}"
+                        TextWrapping="Wrap" />
+                    <ComboBox
+                        x:Name="cmbObfuscation"
+                        Grid.Column="1"
+                        Width="400"
+                        Margin="{StaticResource Margin4}"
+                        HorizontalAlignment="Left" />
+                </Grid>
+
+                <!--  14. Fingerprint, over MASQUE on either carrier  -->
+                <Grid x:Name="rowFingerprint" ColumnDefinitions="300,Auto">
+                    <TextBlock
+                        Grid.Column="0"
+                        Margin="{StaticResource Margin4}"
+                        VerticalAlignment="Center"
+                        Text="{x:Static resx:ResUI.TbAetherFingerprint}"
+                        TextWrapping="Wrap" />
+                    <ComboBox
+                        x:Name="cmbFingerprint"
+                        Grid.Column="1"
+                        Width="400"
+                        Margin="{StaticResource Margin4}"
+                        HorizontalAlignment="Left" />
+                </Grid>
+
+                <!--  14a. Opener, ahead of every HTTP/3 handshake, which MASQUE over HTTP/2 makes none of  -->
+                <Grid x:Name="rowOpener" ColumnDefinitions="300,Auto" RowDefinitions="Auto,Auto">
+                    <TextBlock
+                        Grid.Column="0"
+                        Margin="{StaticResource Margin4}"
+                        VerticalAlignment="Center"
+                        Text="{x:Static resx:ResUI.TbAetherOpener}"
+                        TextWrapping="Wrap" />
+                    <ComboBox
+                        x:Name="cmbOpener"
+                        Grid.Column="1"
+                        Width="400"
+                        Margin="{StaticResource Margin4}"
+                        HorizontalAlignment="Left" />
+                    <TextBlock
+                        Grid.Row="1"
+                        Grid.Column="1"
+                        Width="400"
+                        Margin="{StaticResource MarginLr8}"
+                        HorizontalAlignment="Left"
+                        Opacity="0.7"
+                        Text="{x:Static resx:ResUI.TbAetherOpenerHint}"
+                        TextWrapping="Wrap" />
+                </Grid>
+
+                <!--  15. exit-node  -->
+                <Grid ColumnDefinitions="300,Auto">
+                    <TextBlock
+                        Grid.Column="0"
+                        Margin="4,10,4,4"
+                        VerticalAlignment="Top"
+                        Text="{x:Static resx:ResUI.TbAetherExitNode}"
+                        TextWrapping="Wrap" />
+                    <controls:ExitNodeFieldControl x:Name="exitNodeField" Grid.Column="1" />
+                </Grid>
+
+                <!--  16. exit-node finalMask, for freedom  -->
+                <Grid ColumnDefinitions="300,Auto">
+                    <TextBlock
+                        Grid.Column="0"
+                        Margin="4,10,4,4"
+                        VerticalAlignment="Top"
+                        Text="{x:Static resx:ResUI.TbAetherExitFinalMask}"
+                        TextWrapping="Wrap" />
+                    <controls:PresetFieldControl
+                        x:Name="presetFinalMask"
+                        Grid.Column="1"
+                        IsMultiline="True" />
+                </Grid>
+
+                <!--  17. exit-node dialMode, for freedom  -->
+                <Grid ColumnDefinitions="300,Auto">
+                    <TextBlock
+                        Grid.Column="0"
+                        Margin="4,10,4,4"
+                        VerticalAlignment="Top"
+                        Text="{x:Static resx:ResUI.TbAetherExitDialMode}"
+                        TextWrapping="Wrap" />
+                    <controls:PresetFieldControl x:Name="presetDialMode" Grid.Column="1" />
+                </Grid>
+
+                <!--  18. Psiphon  -->
+                <Grid ColumnDefinitions="300,Auto">
+                    <TextBlock
+                        Grid.Column="0"
+                        Margin="{StaticResource Margin4}"
+                        VerticalAlignment="Center"
+                        Text="{x:Static resx:ResUI.TbAetherPsiphon}"
+                        TextWrapping="Wrap" />
+                    <ComboBox
+                        x:Name="cmbPsiphon"
+                        Grid.Column="1"
+                        Width="400"
+                        Margin="{StaticResource Margin4}"
+                        HorizontalAlignment="Left" />
+                </Grid>
+
+                <!--  18a. The HTTP/3 handshake made through Psiphon in a region abroad, then handed over to this line; the Psiphon  -->
+                <!--  settings below are that Psiphon's as well, but the exit country  -->
+                <Grid x:Name="rowHandshakeVia" ColumnDefinitions="300,Auto" RowDefinitions="Auto,Auto">
+                    <TextBlock
+                        Grid.Column="0"
+                        Margin="{StaticResource Margin4}"
+                        VerticalAlignment="Center"
+                        Text="{x:Static resx:ResUI.TbAetherHandshakeVia}"
+                        TextWrapping="Wrap" />
+                    <ComboBox
+                        x:Name="cmbHandshakeVia"
+                        Grid.Column="1"
+                        Width="400"
+                        Margin="{StaticResource Margin4}"
+                        HorizontalAlignment="Left"
+                        MaxDropDownHeight="1000" />
+                    <TextBlock
+                        Grid.Row="1"
+                        Grid.Column="1"
+                        Width="400"
+                        Margin="{StaticResource MarginLr8}"
+                        HorizontalAlignment="Left"
+                        Opacity="0.7"
+                        Text="{x:Static resx:ResUI.TbAetherHandshakeViaHint}"
+                        TextWrapping="Wrap" />
+                </Grid>
+
+                <!--  19. No Psiphon client in the core folder  -->
+                <Grid x:Name="rowPsiphonUnavailable" ColumnDefinitions="300,Auto">
+                    <TextBlock
+                        Grid.Column="1"
+                        Width="400"
+                        Margin="{StaticResource Margin4}"
+                        Foreground="IndianRed"
+                        Text="{x:Static resx:ResUI.MsgAetherPsiphonUnavailable}"
+                        TextWrapping="Wrap" />
+                </Grid>
+
+                <!--  20. Psiphon connection  -->
+                <Grid x:Name="rowPsiphonMode" ColumnDefinitions="300,Auto">
+                    <TextBlock
+                        Grid.Column="0"
+                        Margin="{StaticResource Margin4}"
+                        VerticalAlignment="Center"
+                        Text="{x:Static resx:ResUI.TbAetherPsiphonMode}"
+                        TextWrapping="Wrap" />
+                    <ComboBox
+                        x:Name="cmbPsiphonMode"
+                        Grid.Column="1"
+                        Width="400"
+                        Margin="{StaticResource Margin4}"
+                        HorizontalAlignment="Left" />
+                </Grid>
+
+                <!--  20a. Psiphon tactics  -->
+                <Grid x:Name="rowPsiphonTactics" ColumnDefinitions="300,Auto" RowDefinitions="Auto,Auto">
+                    <TextBlock
+                        Grid.Column="0"
+                        Margin="{StaticResource Margin4}"
+                        VerticalAlignment="Center"
+                        Text="{x:Static resx:ResUI.TbAetherPsiphonTactics}"
+                        TextWrapping="Wrap" />
+                    <ComboBox
+                        x:Name="cmbPsiphonTactics"
+                        Grid.Column="1"
+                        Width="400"
+                        Margin="{StaticResource Margin4}"
+                        HorizontalAlignment="Left" />
+                    <TextBlock
+                        Grid.Row="1"
+                        Grid.Column="1"
+                        Width="400"
+                        Margin="{StaticResource MarginLr8}"
+                        HorizontalAlignment="Left"
+                        Opacity="0.7"
+                        Text="{x:Static resx:ResUI.TbAetherPsiphonTacticsHint}"
+                        TextWrapping="Wrap" />
+                </Grid>
+
+                <!--  21. CDN fronting IPs  -->
+                <Grid x:Name="rowPsiphonCdnIps" ColumnDefinitions="300,Auto">
+                    <TextBlock
+                        Grid.Column="0"
+                        Margin="{StaticResource Margin4}"
+                        VerticalAlignment="Center"
+                        Text="{x:Static resx:ResUI.TbAetherPsiphonCdnIps}"
+                        TextWrapping="Wrap" />
+                    <TextBox
+                        x:Name="txtPsiphonCdnIps"
+                        Grid.Column="1"
+                        Width="400"
+                        Margin="{StaticResource Margin4}"
+                        HorizontalAlignment="Left"
+                        PlaceholderText="{x:Static resx:ResUI.TbAetherPsiphonListHint}" />
+                </Grid>
+
+                <!--  22. CDN fronting server names, beside IPs of one's own  -->
+                <Grid x:Name="rowPsiphonCdnSni" ColumnDefinitions="300,Auto">
+                    <TextBlock
+                        Grid.Column="0"
+                        Margin="{StaticResource Margin4}"
+                        VerticalAlignment="Center"
+                        Text="{x:Static resx:ResUI.TbAetherPsiphonCdnSni}"
+                        TextWrapping="Wrap" />
+                    <TextBox
+                        x:Name="txtPsiphonCdnSni"
+                        Grid.Column="1"
+                        Width="400"
+                        Margin="{StaticResource Margin4}"
+                        HorizontalAlignment="Left"
+                        PlaceholderText="{x:Static resx:ResUI.TbAetherPsiphonListHint}" />
+                </Grid>
+
+                <!--  23. CDN edge lists to scan, folded behind a line that names the choice  -->
+                <Grid x:Name="rowPsiphonCdnSets" ColumnDefinitions="300,Auto">
+                    <TextBlock
+                        Grid.Column="0"
+                        Margin="4,16,4,4"
+                        VerticalAlignment="Top"
+                        Text="{x:Static resx:ResUI.TbAetherPsiphonCdnSets}"
+                        TextWrapping="Wrap" />
+                    <Expander
+                        x:Name="expPsiphonCdnSets"
+                        Grid.Column="1"
+                        Width="400"
+                        Margin="{StaticResource Margin4}"
+                        HorizontalAlignment="Left">
+                        <Expander.Header>
                             <TextBlock
-                                VerticalAlignment="Top"
-                                Classes="fieldLabel"
-                                Text="{x:Static resx:ResUI.TbAetherExitNode}"
-                                ToolTip.Tip="{x:Static resx:ResUI.TbAetherExitNodeHint}" />
-                            <controls:ExitNodeFieldControl Grid.Column="1" DataContext="{Binding ExitNode}" />
+                                x:Name="txtPsiphonCdnSetsSummary"
+                                FontWeight="Normal"
+                                TextWrapping="Wrap" />
+                        </Expander.Header>
+                        <StackPanel>
+                            <TextBlock
+                                Margin="{StaticResource Margin4}"
+                                Opacity="0.7"
+                                Text="{x:Static resx:ResUI.TbAetherPsiphonCdnSetsHint}"
+                                TextWrapping="Wrap" />
+                            <ItemsControl x:Name="lstPsiphonCdnSets">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="vms:AetherCdnSetOption">
+                                        <CheckBox
+                                            Margin="{StaticResource Margin4}"
+                                            Content="{Binding Label}"
+                                            IsChecked="{Binding IsChecked}" />
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </Expander>
+                </Grid>
+
+                <!--  24. Exit country, while Psiphon is on: the Psiphon of the handshake leaves from its own region  -->
+                <Grid x:Name="rowPsiphonRegion" ColumnDefinitions="300,Auto">
+                    <TextBlock
+                        Grid.Column="0"
+                        Margin="{StaticResource Margin4}"
+                        VerticalAlignment="Center"
+                        Text="{x:Static resx:ResUI.TbAetherPsiphonRegion}"
+                        TextWrapping="Wrap" />
+                    <ComboBox
+                        x:Name="cmbPsiphonRegion"
+                        Grid.Column="1"
+                        Width="400"
+                        Margin="{StaticResource Margin4}"
+                        HorizontalAlignment="Left"
+                        MaxDropDownHeight="1000" />
+                </Grid>
+
+                <!--  25. Start from the bundled server list  -->
+                <Grid x:Name="rowPsiphonBundledList" ColumnDefinitions="300,Auto">
+                    <TextBlock
+                        Grid.Column="0"
+                        Margin="{StaticResource Margin4}"
+                        VerticalAlignment="Center"
+                        Text="{x:Static resx:ResUI.TbAetherPsiphonBundledList}"
+                        TextWrapping="Wrap" />
+                    <StackPanel Grid.Column="1" Orientation="Horizontal">
+                        <ToggleSwitch
+                            x:Name="togPsiphonBundledList"
+                            Margin="{StaticResource Margin4}"
+                            HorizontalAlignment="Left" />
+                        <TextBlock
+                            Width="400"
+                            Margin="8,4"
+                            VerticalAlignment="Center"
+                            Text="{x:Static resx:ResUI.TbAetherPsiphonBundledListHint}"
+                            TextWrapping="Wrap" />
+                    </StackPanel>
+                </Grid>
+
+                <!--  26. Clear Psiphon data, shared by every profile, only while no session runs on it  -->
+                <Grid x:Name="rowClearPsiphon" ColumnDefinitions="300,Auto">
+                    <StackPanel Grid.Column="1">
+                        <Button
+                            x:Name="btnClearPsiphon"
+                            Margin="{StaticResource Margin4}"
+                            HorizontalAlignment="Left"
+                            Content="{x:Static resx:ResUI.TbAetherClearPsiphon}" />
+                        <TextBlock
+                            Width="400"
+                            Margin="{StaticResource MarginLr8}"
+                            HorizontalAlignment="Left"
+                            Opacity="0.7"
+                            Text="{x:Static resx:ResUI.TbAetherClearPsiphonHint}"
+                            TextWrapping="Wrap" />
+                    </StackPanel>
+                </Grid>
+
+                <!--  27. Tor  -->
+                <Grid ColumnDefinitions="300,Auto">
+                    <TextBlock
+                        Grid.Column="0"
+                        Margin="{StaticResource Margin4}"
+                        VerticalAlignment="Center"
+                        Text="{x:Static resx:ResUI.TbAetherTor}"
+                        TextWrapping="Wrap" />
+                    <ComboBox
+                        x:Name="cmbTor"
+                        Grid.Column="1"
+                        Width="400"
+                        Margin="{StaticResource Margin4}"
+                        HorizontalAlignment="Left" />
+                </Grid>
+
+                <!--  28. No pluggable transport in the core folder  -->
+                <Grid x:Name="rowTorTransportsUnavailable" ColumnDefinitions="300,Auto">
+                    <TextBlock
+                        Grid.Column="1"
+                        Width="400"
+                        Margin="{StaticResource Margin4}"
+                        Foreground="IndianRed"
+                        Text="{x:Static resx:ResUI.MsgAetherTorTransportsUnavailable}"
+                        TextWrapping="Wrap" />
+                </Grid>
+
+                <!--  29. Bridges  -->
+                <Grid x:Name="rowTorBridges" ColumnDefinitions="300,Auto">
+                    <TextBlock
+                        Grid.Column="0"
+                        Margin="{StaticResource Margin4}"
+                        VerticalAlignment="Center"
+                        Text="{x:Static resx:ResUI.TbAetherTorBridges}"
+                        TextWrapping="Wrap" />
+                    <ComboBox
+                        x:Name="cmbTorBridges"
+                        Grid.Column="1"
+                        Width="400"
+                        Margin="{StaticResource Margin4}"
+                        HorizontalAlignment="Left" />
+                </Grid>
+
+                <!--  30. Bridge sources  -->
+                <Grid x:Name="rowTorRelays" ColumnDefinitions="300,Auto">
+                    <TextBlock
+                        Grid.Column="0"
+                        Margin="{StaticResource Margin4}"
+                        VerticalAlignment="Center"
+                        Text="{x:Static resx:ResUI.TbAetherTorRelays}"
+                        TextWrapping="Wrap" />
+                    <ComboBox
+                        x:Name="cmbTorRelays"
+                        Grid.Column="1"
+                        Width="400"
+                        Margin="{StaticResource Margin4}"
+                        HorizontalAlignment="Left" />
+                </Grid>
+
+                <!--  31. Bridge lines of one's own  -->
+                <Grid x:Name="rowTorBridgeLines" ColumnDefinitions="300,Auto">
+                    <TextBlock
+                        Grid.Column="0"
+                        Margin="4,10,4,4"
+                        VerticalAlignment="Top"
+                        Text="{x:Static resx:ResUI.TbAetherTorBridgeLines}"
+                        TextWrapping="Wrap" />
+                    <TextBox
+                        x:Name="txtTorBridgeLines"
+                        Grid.Column="1"
+                        Width="400"
+                        Margin="{StaticResource Margin4}"
+                        HorizontalAlignment="Left"
+                        AcceptsReturn="True"
+                        Classes="TextArea"
+                        MaxLines="6"
+                        MinLines="3"
+                        PlaceholderText="{x:Static resx:ResUI.TbAetherTorBridgeLinesHint}"
+                        TextWrapping="NoWrap" />
+                </Grid>
+
+                <!--  32/33. Outer and inner hop of a two-hop protocol  -->
+                <Grid x:Name="rowOuterHop" ColumnDefinitions="300,Auto">
+                    <TextBlock
+                        Grid.Column="0"
+                        Margin="{StaticResource Margin4}"
+                        VerticalAlignment="Center"
+                        Text="{x:Static resx:ResUI.TbAetherOuterHop}"
+                        TextWrapping="Wrap" />
+                    <TextBox
+                        x:Name="txtWiwOuter"
+                        Grid.Column="1"
+                        Width="400"
+                        Margin="{StaticResource Margin4}"
+                        HorizontalAlignment="Left"
+                        PlaceholderText="{x:Static resx:ResUI.TbAetherEndpointHint}" />
+                </Grid>
+                <Grid x:Name="rowInnerHop" ColumnDefinitions="300,Auto">
+                    <TextBlock
+                        Grid.Column="0"
+                        Margin="{StaticResource Margin4}"
+                        VerticalAlignment="Center"
+                        Text="{x:Static resx:ResUI.TbAetherInnerHop}"
+                        TextWrapping="Wrap" />
+                    <TextBox
+                        x:Name="txtWiwInner"
+                        Grid.Column="1"
+                        Width="400"
+                        Margin="{StaticResource Margin4}"
+                        HorizontalAlignment="Left" />
+                </Grid>
+
+                <!--  33a. How WireGuard over MASQUE reaches that endpoint: blank, through a public NAT64, whose country the tunnel  -->
+                <!--  then leaves from; typed, or picked: default, which blanks it, off, or a country  -->
+                <Grid x:Name="rowNat64" ColumnDefinitions="300,Auto" RowDefinitions="Auto,Auto">
+                    <TextBlock
+                        Grid.Column="0"
+                        Margin="{StaticResource Margin4}"
+                        VerticalAlignment="Center"
+                        Text="{x:Static resx:ResUI.TbAetherNat64}"
+                        TextWrapping="Wrap" />
+                    <ComboBox
+                        x:Name="cmbNat64"
+                        Grid.Column="1"
+                        Width="400"
+                        Margin="{StaticResource Margin4}"
+                        HorizontalAlignment="Left"
+                        IsEditable="True" />
+                    <TextBlock
+                        Grid.Row="1"
+                        Grid.Column="1"
+                        Width="400"
+                        Margin="{StaticResource MarginLr8}"
+                        HorizontalAlignment="Left"
+                        Opacity="0.7"
+                        Text="{x:Static resx:ResUI.TbAetherNat64Hint}"
+                        TextWrapping="Wrap" />
+                </Grid>
+
+                <!--  32'/33'. Address and port of a one-hop protocol: blank to scan  -->
+                <Grid x:Name="rowAddress" ColumnDefinitions="300,Auto">
+                    <TextBlock
+                        Grid.Column="0"
+                        Margin="{StaticResource Margin4}"
+                        VerticalAlignment="Center"
+                        Text="{x:Static resx:ResUI.TbAddress}"
+                        TextWrapping="Wrap" />
+                    <TextBox
+                        x:Name="txtAddress"
+                        Grid.Column="1"
+                        Width="400"
+                        Margin="{StaticResource Margin4}"
+                        HorizontalAlignment="Left"
+                        PlaceholderText="{x:Static resx:ResUI.TbAetherEndpointHint}" />
+                </Grid>
+                <Grid x:Name="rowPort" ColumnDefinitions="300,Auto">
+                    <TextBlock
+                        Grid.Column="0"
+                        Margin="{StaticResource Margin4}"
+                        VerticalAlignment="Center"
+                        Text="{x:Static resx:ResUI.TbPort}"
+                        TextWrapping="Wrap" />
+                    <TextBox
+                        x:Name="txtPort"
+                        Grid.Column="1"
+                        Width="200"
+                        Margin="{StaticResource Margin4}"
+                        HorizontalAlignment="Left" />
+                </Grid>
+
+                <!--  34. IP version, just before the scan  -->
+                <Grid x:Name="rowIpVersion" ColumnDefinitions="300,Auto">
+                    <TextBlock
+                        Grid.Column="0"
+                        Margin="{StaticResource Margin4}"
+                        VerticalAlignment="Center"
+                        Text="{x:Static resx:ResUI.TbAetherIpVersion}"
+                        TextWrapping="Wrap" />
+                    <ComboBox
+                        x:Name="cmbIpVersion"
+                        Grid.Column="1"
+                        Width="400"
+                        Margin="{StaticResource Margin4}"
+                        HorizontalAlignment="Left" />
+                </Grid>
+
+                <!--  35-38. Other settings, folded away unless one holds a value of its own  -->
+                <Expander
+                    x:Name="expOtherSettings"
+                    Margin="{StaticResource Margin4}"
+                    HorizontalAlignment="Stretch"
+                    Header="{x:Static resx:ResUI.TbAetherOtherSettings}">
+                    <StackPanel>
+                        <Grid x:Name="rowDns" ColumnDefinitions="280,Auto">
+                            <TextBlock
+                                Grid.Column="0"
+                                Margin="{StaticResource Margin4}"
+                                VerticalAlignment="Center"
+                                Text="{x:Static resx:ResUI.TbAetherDns}"
+                                TextWrapping="Wrap" />
+                            <TextBox
+                                x:Name="txtDns"
+                                Grid.Column="1"
+                                Width="400"
+                                Margin="{StaticResource Margin4}"
+                                HorizontalAlignment="Left"
+                                PlaceholderText="{x:Static resx:ResUI.TbAetherDnsHint}" />
                         </Grid>
-                        <Grid ColumnDefinitions="220,*">
-                            <TextBlock Classes="fieldLabel" Text="{x:Static resx:ResUI.TbAetherExitFinalMask}" />
-                            <Border Grid.Column="1" IsEnabled="{Binding ExitNode.IsFreedom}">
-                                <controls:PresetFieldControl DataContext="{Binding FinalMask}" />
-                            </Border>
+                        <Grid x:Name="rowExitLoc" ColumnDefinitions="280,Auto">
+                            <TextBlock
+                                Grid.Column="0"
+                                Margin="{StaticResource Margin4}"
+                                VerticalAlignment="Center"
+                                Text="{x:Static resx:ResUI.TbAetherExitLoc}"
+                                TextWrapping="Wrap" />
+                            <TextBox
+                                x:Name="txtExitLoc"
+                                Grid.Column="1"
+                                Width="400"
+                                Margin="{StaticResource Margin4}"
+                                HorizontalAlignment="Left"
+                                PlaceholderText="{x:Static resx:ResUI.TbAetherExitLocHint}" />
                         </Grid>
-                        <Grid ColumnDefinitions="220,*">
-                            <TextBlock Classes="fieldLabel" Text="{x:Static resx:ResUI.TbAetherExitDialMode}" />
-                            <Border Grid.Column="1" IsEnabled="{Binding ExitNode.IsFreedom}">
-                                <controls:PresetFieldControl DataContext="{Binding DialMode}" />
-                            </Border>
-                        </Grid>
-                        <Grid ColumnDefinitions="220,*" IsVisible="{Binding ShowTcpUserTimeout}">
-                            <TextBlock Classes="fieldLabel" Text="{x:Static resx:ResUI.TbAetherExitTcpUserTimeout}" />
+                        <!--  The tcpUserTimeout of the freedom exit-node, only where the core connects out over TCP  -->
+                        <Grid x:Name="rowTcpUserTimeout" ColumnDefinitions="280,Auto">
+                            <TextBlock
+                                Grid.Column="0"
+                                Margin="{StaticResource Margin4}"
+                                VerticalAlignment="Center"
+                                Text="{x:Static resx:ResUI.TbAetherExitTcpUserTimeout}"
+                                TextWrapping="Wrap" />
                             <TextBox
                                 x:Name="txtTcpUserTimeout"
                                 Grid.Column="1"
-                                MinWidth="160"
+                                Width="400"
+                                Margin="{StaticResource Margin4}"
+                                HorizontalAlignment="Left"
+                                PlaceholderText="{x:Static resx:ResUI.TbTcpUserTimeoutHint}" />
+                        </Grid>
+                        <Grid ColumnDefinitions="280,Auto">
+                            <TextBlock
+                                Grid.Column="0"
+                                Margin="{StaticResource Margin4}"
+                                VerticalAlignment="Center"
+                                Text="{x:Static resx:ResUI.TbTargetStrategy}"
+                                TextWrapping="Wrap" />
+                            <ComboBox
+                                x:Name="cmbTargetStrategy"
+                                Grid.Column="1"
+                                Width="200"
+                                Margin="{StaticResource Margin4}"
                                 HorizontalAlignment="Left" />
                         </Grid>
                     </StackPanel>
-                </Border>
+                </Expander>
 
-                <!-- Psiphon -->
-                <Border Padding="12,10" Classes="ArasSubCard">
-                    <StackPanel Spacing="10">
-                        <Grid ColumnDefinitions="220,*">
-                            <TextBlock Classes="fieldLabel" Text="{x:Static resx:ResUI.TbAetherPsiphon}" />
-                            <ComboBox
-                                x:Name="cmbPsiphon"
-                                Grid.Column="1"
-                                MinWidth="220"
-                                HorizontalAlignment="Left"
-                                IsEnabled="{Binding NotScanning}"
-                                ItemsSource="{Binding PsiphonLabels}"
-                                SelectedIndex="{Binding PsiphonIndex, Mode=TwoWay}" />
-                        </Grid>
-                        <Grid ColumnDefinitions="220,*" IsVisible="{Binding ShowHandshakeVia}">
-                            <TextBlock Classes="fieldLabel" Text="{x:Static resx:ResUI.TbAetherHandshakeVia}" />
-                            <StackPanel Grid.Column="1" Spacing="3">
-                                <ComboBox
-                                    x:Name="cmbHandshakeVia"
-                                    MinWidth="220"
-                                    HorizontalAlignment="Left"
-                                    ItemsSource="{Binding HandshakeViaLabels}"
-                                    SelectedIndex="{Binding HandshakeViaIndex, Mode=TwoWay}" />
-                                <TextBlock Classes="fieldHint" Text="{x:Static resx:ResUI.TbAetherHandshakeViaHint}" />
-                            </StackPanel>
-                        </Grid>
-                        <TextBlock
-                            Classes="noticeError"
-                            IsVisible="{Binding ShowPsiphonUnavailable}"
-                            Text="{x:Static resx:ResUI.MsgAetherPsiphonUnavailable}" />
-                        <StackPanel IsVisible="{Binding ShowPsiphonSettings}" Spacing="10">
-                            <Grid ColumnDefinitions="220,*">
-                                <TextBlock Classes="fieldLabel" Text="{x:Static resx:ResUI.TbAetherPsiphonMode}" />
-                                <ComboBox
-                                    x:Name="cmbPsiphonMode"
-                                    Grid.Column="1"
-                                    MinWidth="220"
-                                    HorizontalAlignment="Left"
-                                    ItemsSource="{Binding PsiphonModeLabels}"
-                                    SelectedIndex="{Binding PsiphonModeIndex, Mode=TwoWay}" />
-                            </Grid>
-                            <Grid ColumnDefinitions="220,*">
-                                <TextBlock Classes="fieldLabel" Text="{x:Static resx:ResUI.TbAetherPsiphonTactics}" />
-                                <StackPanel Grid.Column="1" Spacing="3">
-                                    <ComboBox
-                                        x:Name="cmbPsiphonTactics"
-                                        MinWidth="220"
-                                        HorizontalAlignment="Left"
-                                        ItemsSource="{Binding PsiphonTacticsLabels}"
-                                        SelectedIndex="{Binding PsiphonTacticsIndex, Mode=TwoWay}" />
-                                    <TextBlock Classes="fieldHint" Text="{x:Static resx:ResUI.TbAetherPsiphonTacticsHint}" />
-                                </StackPanel>
-                            </Grid>
-                            <StackPanel IsVisible="{Binding PsiphonCdnShown}" Spacing="10">
-                                <Grid ColumnDefinitions="220,*">
-                                    <TextBlock Classes="fieldLabel" Text="{x:Static resx:ResUI.TbAetherPsiphonCdnIps}" />
-                                    <StackPanel Grid.Column="1" Spacing="3">
-                                        <TextBox
-                                            x:Name="txtPsiphonCdnIps"
-                                            Text="{Binding PsiphonCdnIps, Mode=TwoWay}" />
-                                        <TextBlock Classes="fieldHint" Text="{x:Static resx:ResUI.TbAetherPsiphonListHint}" />
-                                    </StackPanel>
-                                </Grid>
-                                <Grid ColumnDefinitions="220,*" IsVisible="{Binding PsiphonCdnSniShown}">
-                                    <TextBlock Classes="fieldLabel" Text="{x:Static resx:ResUI.TbAetherPsiphonCdnSni}" />
-                                    <TextBox
-                                        x:Name="txtPsiphonCdnSni"
-                                        Grid.Column="1"
-                                        Text="{Binding PsiphonCdnSni, Mode=TwoWay}" />
-                                </Grid>
-                                <Grid ColumnDefinitions="220,*">
-                                    <TextBlock Classes="fieldLabel" Text="{x:Static resx:ResUI.TbAetherPsiphonCdnSets}" />
-                                    <StackPanel Grid.Column="1" Spacing="4">
-                                        <TextBlock
-                                            Foreground="{DynamicResource ArasTextPrimaryBrush}"
-                                            Text="{Binding PsiphonCdnSetsSummary}" />
-                                        <Expander IsExpanded="{Binding PsiphonCdnSetsExpanded, Mode=TwoWay}">
-                                            <Expander.Header>
-                                                <TextBlock Text="{x:Static resx:ResUI.TbAetherPsiphonCdnSets}" />
-                                            </Expander.Header>
-                                            <StackPanel Spacing="6">
-                                                <TextBlock Classes="fieldHint" Text="{x:Static resx:ResUI.TbAetherPsiphonCdnSetsHint}" />
-                                                <ItemsControl ItemsSource="{Binding PsiphonCdnSetOptions}">
-                                                    <ItemsControl.ItemsPanel>
-                                                        <ItemsPanelTemplate>
-                                                            <WrapPanel />
-                                                        </ItemsPanelTemplate>
-                                                    </ItemsControl.ItemsPanel>
-                                                    <ItemsControl.ItemTemplate>
-                                                        <DataTemplate x:DataType="vms:AetherCdnSetOption">
-                                                            <CheckBox
-                                                                Margin="0,0,14,4"
-                                                                Content="{Binding Label}"
-                                                                IsChecked="{Binding IsChecked, Mode=TwoWay}" />
-                                                        </DataTemplate>
-                                                    </ItemsControl.ItemTemplate>
-                                                </ItemsControl>
-                                            </StackPanel>
-                                        </Expander>
-                                    </StackPanel>
-                                </Grid>
-                            </StackPanel>
-                            <Grid ColumnDefinitions="220,*" IsVisible="{Binding PsiphonOn}">
-                                <TextBlock Classes="fieldLabel" Text="{x:Static resx:ResUI.TbAetherPsiphonRegion}" />
-                                <ComboBox
-                                    x:Name="cmbPsiphonRegion"
-                                    Grid.Column="1"
-                                    MinWidth="220"
-                                    HorizontalAlignment="Left"
-                                    ItemsSource="{Binding PsiphonRegionLabels}"
-                                    SelectedIndex="{Binding PsiphonRegionIndex, Mode=TwoWay}" />
-                            </Grid>
-                            <Grid ColumnDefinitions="220,*">
-                                <TextBlock Classes="fieldLabel" Text="{x:Static resx:ResUI.TbAetherPsiphonBundledList}" />
-                                <StackPanel Grid.Column="1" Spacing="3">
-                                    <ToggleSwitch
-                                        x:Name="togPsiphonBundledList"
-                                        HorizontalAlignment="Left"
-                                        IsChecked="{Binding PsiphonBundledList, Mode=TwoWay}" />
-                                    <TextBlock Classes="fieldHint" Text="{x:Static resx:ResUI.TbAetherPsiphonBundledListHint}" />
-                                </StackPanel>
-                            </Grid>
-                            <Button
-                                HorizontalAlignment="Left"
-                                Command="{Binding ClearPsiphonCmd}"
-                                Content="{x:Static resx:ResUI.TbAetherClearPsiphon}"
-                                ToolTip.Tip="{x:Static resx:ResUI.TbAetherClearPsiphonHint}" />
-                        </StackPanel>
+                <!--  39-41. Scan, after every setting it runs on  -->
+                <Grid x:Name="rowScan" ColumnDefinitions="300,Auto">
+                    <StackPanel Grid.Column="1" Orientation="Horizontal">
+                        <Button
+                            x:Name="btnScan"
+                            MinWidth="160"
+                            Margin="{StaticResource Margin4}" />
+                        <ProgressBar
+                            x:Name="barScanning"
+                            Width="80"
+                            Margin="{StaticResource Margin4}"
+                            VerticalAlignment="Center"
+                            IsIndeterminate="True" />
+                        <Button
+                            x:Name="btnCancelScan"
+                            Margin="{StaticResource Margin4}"
+                            Content="{x:Static resx:ResUI.TbCancel}" />
                     </StackPanel>
-                </Border>
+                </Grid>
+                <Grid x:Name="rowScanBlocked" ColumnDefinitions="300,Auto">
+                    <TextBlock
+                        Grid.Column="1"
+                        Width="400"
+                        Margin="{StaticResource Margin4}"
+                        Opacity="0.7"
+                        Text="{x:Static resx:ResUI.MsgAetherScanBlocked}"
+                        TextWrapping="Wrap" />
+                </Grid>
+                <Grid x:Name="rowCoreUnavailable" ColumnDefinitions="300,Auto">
+                    <TextBlock
+                        Grid.Column="1"
+                        Width="400"
+                        Margin="{StaticResource Margin4}"
+                        Foreground="IndianRed"
+                        Text="{x:Static resx:ResUI.MsgAetherCoreUnavailable}"
+                        TextWrapping="Wrap" />
+                </Grid>
 
-                <!-- Tor -->
-                <Border Padding="12,10" Classes="ArasSubCard">
-                    <StackPanel Spacing="10">
-                        <Grid ColumnDefinitions="220,*">
-                            <TextBlock Classes="fieldLabel" Text="{x:Static resx:ResUI.TbAetherTor}" />
-                            <ComboBox
-                                x:Name="cmbTor"
-                                Grid.Column="1"
-                                MinWidth="220"
-                                HorizontalAlignment="Left"
-                                IsEnabled="{Binding NotScanning}"
-                                ItemsSource="{Binding TorLabels}"
-                                SelectedIndex="{Binding TorIndex, Mode=TwoWay}" />
-                        </Grid>
-                        <StackPanel IsVisible="{Binding TorOn}" Spacing="10">
-                            <Grid ColumnDefinitions="220,*">
-                                <TextBlock Classes="fieldLabel" Text="{x:Static resx:ResUI.TbAetherTorBridges}" />
-                                <ComboBox
-                                    x:Name="cmbTorBridges"
-                                    Grid.Column="1"
-                                    MinWidth="220"
-                                    HorizontalAlignment="Left"
-                                    ItemsSource="{Binding TorBridgesLabels}"
-                                    SelectedIndex="{Binding TorBridgesIndex, Mode=TwoWay}" />
-                            </Grid>
-                            <TextBlock
-                                Classes="noticeError"
-                                IsVisible="{Binding ShowTorTransportsUnavailable}"
-                                Text="{x:Static resx:ResUI.MsgAetherTorTransportsUnavailable}" />
-                            <Grid ColumnDefinitions="220,*" IsVisible="{Binding TorRelaysShown}">
-                                <TextBlock Classes="fieldLabel" Text="{x:Static resx:ResUI.TbAetherTorRelays}" />
-                                <ComboBox
-                                    x:Name="cmbTorRelays"
-                                    Grid.Column="1"
-                                    MinWidth="220"
-                                    HorizontalAlignment="Left"
-                                    ItemsSource="{Binding TorRelaysLabels}"
-                                    SelectedIndex="{Binding TorRelaysIndex, Mode=TwoWay}" />
-                            </Grid>
-                            <Grid ColumnDefinitions="220,*" IsVisible="{Binding TorBridgeLinesShown}">
-                                <TextBlock VerticalAlignment="Top" Classes="fieldLabel" Text="{x:Static resx:ResUI.TbAetherTorBridgeLines}" />
-                                <StackPanel Grid.Column="1" Spacing="3">
-                                    <TextBox
-                                        x:Name="txtTorBridgeLines"
-                                        AcceptsReturn="True"
-                                        MinHeight="64"
-                                        FontFamily="Menlo,Consolas,monospace"
-                                        Text="{Binding TorBridgeLines, Mode=TwoWay}"
-                                        TextWrapping="Wrap" />
-                                    <TextBlock Classes="fieldHint" Text="{x:Static resx:ResUI.TbAetherTorBridgeLinesHint}" />
-                                </StackPanel>
-                            </Grid>
-                        </StackPanel>
-                    </StackPanel>
-                </Border>
+                <Separator Margin="{StaticResource MarginTb8}" />
 
-                <!-- Other settings -->
-                <Border Padding="12,10" Classes="ArasSubCard">
-                    <Expander IsExpanded="{Binding OtherSettingsExpanded, Mode=TwoWay}">
-                        <Expander.Header>
-                            <TextBlock Classes="sectionTitle" Text="{x:Static resx:ResUI.TbAetherOtherSettings}" />
-                        </Expander.Header>
-                        <StackPanel Spacing="10">
-                            <Grid ColumnDefinitions="220,*" IsVisible="{Binding WarpUsed}">
-                                <TextBlock Classes="fieldLabel" Text="{x:Static resx:ResUI.TbAetherDns}" />
-                                <StackPanel Grid.Column="1" Spacing="3">
-                                    <TextBox
-                                        x:Name="txtDns"
-                                        Text="{Binding Dns, Mode=TwoWay}" />
-                                    <TextBlock Classes="fieldHint" Text="{x:Static resx:ResUI.TbAetherDnsHint}" />
-                                </StackPanel>
-                            </Grid>
-                            <Grid ColumnDefinitions="220,*" IsVisible="{Binding WarpUsed}">
-                                <TextBlock Classes="fieldLabel" Text="{x:Static resx:ResUI.TbAetherExitLoc}" />
-                                <StackPanel Grid.Column="1" Spacing="3">
-                                    <TextBox
-                                        x:Name="txtExitLoc"
-                                        Text="{Binding ExitLoc, Mode=TwoWay}" />
-                                    <TextBlock Classes="fieldHint" Text="{x:Static resx:ResUI.TbAetherExitLocHint}" />
-                                </StackPanel>
-                            </Grid>
-                            <Grid ColumnDefinitions="220,*">
-                                <TextBlock Classes="fieldLabel" Text="{x:Static resx:ResUI.TbTargetStrategy}" />
-                                <ComboBox
-                                    x:Name="cmbTargetStrategy"
-                                    Grid.Column="1"
-                                    MinWidth="220"
-                                    HorizontalAlignment="Left"
-                                    ItemsSource="{Binding TargetStrategyLabels}"
-                                    SelectedIndex="{Binding TargetStrategyIndex, Mode=TwoWay}" />
-                            </Grid>
-                        </StackPanel>
-                    </Expander>
-                </Border>
-
-                <!-- Command -->
-                <Border Padding="12,10" Classes="ArasSubCard">
-                    <StackPanel Spacing="8">
-                        <TextBlock Classes="sectionTitle" Text="{x:Static resx:ResUI.TbAetherCommand}" />
+                <!--  42. The command the core is started with, built from the settings above and open to a hand  -->
+                <Grid ColumnDefinitions="300,Auto">
+                    <TextBlock
+                        Grid.Column="0"
+                        Margin="4,10,4,4"
+                        VerticalAlignment="Top"
+                        Text="{x:Static resx:ResUI.TbAetherCommand}"
+                        TextWrapping="Wrap" />
+                    <StackPanel Grid.Column="1">
                         <TextBox
                             x:Name="txtCommand"
-                            AcceptsReturn="True"
-                            MinHeight="64"
-                            FontFamily="Menlo,Consolas,monospace"
-                            Text="{Binding CommandText, Mode=TwoWay}"
-                            TextWrapping="Wrap" />
-                        <TextBlock
-                            Classes="fieldHint"
-                            IsVisible="{Binding CommandIsCustom}"
-                            Text="{x:Static resx:ResUI.TbAetherCommandCustom}" />
-                        <Button
+                            Width="500"
+                            Margin="{StaticResource Margin4}"
                             HorizontalAlignment="Left"
-                            Command="{Binding UseSettingsCmd}"
-                            Content="{x:Static resx:ResUI.TbAetherUseSettings}"
-                            IsVisible="{Binding CommandIsCustom}" />
-                    </StackPanel>
-                </Border>
-
-                <!-- Log -->
-                <Border Padding="12,10" Classes="ArasSubCard">
-                    <StackPanel Spacing="8">
-                        <Grid ColumnDefinitions="*,Auto">
-                            <TextBlock VerticalAlignment="Center" Classes="sectionTitle" Text="{x:Static resx:ResUI.TbAetherLog}" />
+                            AcceptsReturn="True"
+                            Classes="TextArea"
+                            FontFamily="Cascadia Code,Consolas,Monospace"
+                            MaxLines="8"
+                            MinLines="3"
+                            TextWrapping="Wrap" />
+                        <StackPanel x:Name="panelCommandCustom">
+                            <TextBlock
+                                Width="500"
+                                Margin="{StaticResource MarginLr8}"
+                                HorizontalAlignment="Left"
+                                Text="{x:Static resx:ResUI.TbAetherCommandCustom}"
+                                TextWrapping="Wrap" />
                             <Button
-                                x:Name="btnOpenKeys"
-                                Grid.Column="1"
-                                Command="{Binding OpenKeysCmd}"
-                                Content="{x:Static resx:ResUI.TbAetherRenewKey}" />
-                        </Grid>
-                        <controls:AetherLogControl DataContext="{Binding Log}" />
+                                x:Name="btnUseSettings"
+                                Margin="{StaticResource Margin4}"
+                                HorizontalAlignment="Left"
+                                Content="{x:Static resx:ResUI.TbAetherUseSettings}" />
+                        </StackPanel>
                     </StackPanel>
-                </Border>
+                </Grid>
+
+                <!--  43. Log  -->
+                <!--  As wide as the label column and the command box: inside the horizontal ScrollViewer a log without a width of its own would take the width of its longest line and never wrap  -->
+                <controls:AetherLogControl
+                    x:Name="logPanel"
+                    Width="808"
+                    Margin="{StaticResource Margin4}"
+                    HorizontalAlignment="Left" />
             </StackPanel>
         </ScrollViewer>
     </DockPanel>

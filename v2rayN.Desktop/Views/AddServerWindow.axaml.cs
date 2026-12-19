@@ -13,6 +13,7 @@ public partial class AddServerWindow : WindowBase<AddServerViewModel>
         cmbNetwork.SelectionChanged += CmbNetwork_SelectionChanged;
         cmbHeaderTypeRaw.SelectionChanged += CmbHeaderTypeRaw_SelectionChanged;
         cmbStreamSecurity.SelectionChanged += CmbStreamSecurity_SelectionChanged;
+        cmbAlpn.SelectionChanged += CmbAlpn_SelectionChanged;
         btnGUID.Click += btnGUID_Click;
         btnGUID5.Click += btnGUID_Click;
 
@@ -30,9 +31,7 @@ public partial class AddServerWindow : WindowBase<AddServerViewModel>
 
         cmbFingerprint.ItemsSource = Global.Fingerprints;
         cmbFingerprint2.ItemsSource = Global.Fingerprints;
-        cmbAlpn.ItemsSource = Global.Alpns;
         cmbTargetStrategy.ItemsSource = Global.TargetStrategies;
-        cmbAlpn.GetObservable(ComboBox.TextProperty).Subscribe(_ => UpdateRuleVisibility());
 
         gridTlsMore.IsVisible = false;
 
@@ -98,7 +97,6 @@ public partial class AddServerWindow : WindowBase<AddServerViewModel>
 
                         case EConfigType.Trojan:
                             this.Bind(ViewModel, vm => vm.SelectedSource.Password, v => v.txtId6.Text).DisposeWith(currentTypeDisposables);
-                            this.Bind(ViewModel, vm => vm.Flow, v => v.cmbFlow6.SelectedValue).DisposeWith(currentTypeDisposables);
                             this.Bind(ViewModel, vm => vm.MuxEnabled, v => v.togmuxEnabled6.IsChecked).DisposeWith(currentTypeDisposables);
                             break;
 
@@ -198,11 +196,15 @@ public partial class AddServerWindow : WindowBase<AddServerViewModel>
             this.Bind(ViewModel, vm => vm.SelectedSource.Sni, v => v.txtSNI.Text).DisposeWith(disposables);
             this.Bind(ViewModel, vm => vm.AllowInsecure, v => v.togAllowInsecure.IsChecked).DisposeWith(disposables);
             this.Bind(ViewModel, vm => vm.SelectedSource.Fingerprint, v => v.cmbFingerprint.Text).DisposeWith(disposables);
-            this.Bind(ViewModel, vm => vm.SelectedSource.Alpn, v => v.cmbAlpn.Text).DisposeWith(disposables);
+            this.Bind(ViewModel, vm => vm.SelectedSource.Alpn, v => v.cmbAlpn.SelectedValue).DisposeWith(disposables);
+            this.OneWayBind(ViewModel, vm => vm.CipherSuitesPreset, v => v.presetCipherSuites.DataContext).DisposeWith(disposables);
+            this.Bind(ViewModel, vm => vm.SelectedSource.CurvePreferences, v => v.cmbCurvePreferences.SelectedValue).DisposeWith(disposables);
+            this.Bind(ViewModel, vm => vm.SelectedSource.EnableSessionResumption, v => v.togEnableSessionResumption.IsChecked).DisposeWith(disposables);
             this.Bind(ViewModel, vm => vm.CertSha, v => v.txtCertSha256Pinning.Text).DisposeWith(disposables);
             this.Bind(ViewModel, vm => vm.CertTip, v => v.labCertPinning.Text).DisposeWith(disposables);
             this.Bind(ViewModel, vm => vm.Cert, v => v.txtCert.Text).DisposeWith(disposables);
             this.Bind(ViewModel, vm => vm.SelectedSource.EchConfigList, v => v.txtEchConfigList.Text).DisposeWith(disposables);
+            this.Bind(ViewModel, vm => vm.SelectedSource.EchOutbound, v => v.txtEchOutbound.Text).DisposeWith(disposables);
             this.Bind(ViewModel, vm => vm.SelectedSource.VerifyPeerCertByName, v => v.txtVerifyPeerCertByName.Text).DisposeWith(disposables);
 
             //reality
@@ -212,8 +214,12 @@ public partial class AddServerWindow : WindowBase<AddServerViewModel>
             this.Bind(ViewModel, vm => vm.SelectedSource.ShortId, v => v.txtShortId.Text).DisposeWith(disposables);
             this.Bind(ViewModel, vm => vm.SelectedSource.SpiderX, v => v.txtSpiderX.Text).DisposeWith(disposables);
             this.Bind(ViewModel, vm => vm.SelectedSource.Mldsa65Verify, v => v.txtMldsa65Verify.Text).DisposeWith(disposables);
-            this.Bind(ViewModel, vm => vm.TargetStrategy, v => v.cmbTargetStrategy.SelectedValue).DisposeWith(disposables);
+
+            this.Bind(ViewModel, vm => vm.FinalmaskPreset.Text, v => v.txtFinalmask.Text).DisposeWith(disposables);
+            this.OneWayBind(ViewModel, vm => vm.FinalmaskPreset, v => v.presetFinalmask.DataContext).DisposeWith(disposables);
+            this.OneWayBind(ViewModel, vm => vm.DialModePreset, v => v.presetDialMode.DataContext).DisposeWith(disposables);
             this.Bind(ViewModel, vm => vm.TcpUserTimeout, v => v.txtTcpUserTimeout.Text).DisposeWith(disposables);
+            this.Bind(ViewModel, vm => vm.TargetStrategy, v => v.cmbTargetStrategy.SelectedValue).DisposeWith(disposables);
 
             this.BindCommand(ViewModel, vm => vm.FetchCertCmd, v => v.btnFetchCert).DisposeWith(disposables);
             this.BindCommand(ViewModel, vm => vm.FetchCertChainCmd, v => v.btnFetchCertChain).DisposeWith(disposables);
@@ -224,6 +230,8 @@ public partial class AddServerWindow : WindowBase<AddServerViewModel>
     private void InitializeData(ProfileItem profileItem)
     {
         Title = $"{profileItem.ConfigType}";
+        cmbAlpn.ItemsSource = DropdownChoices.With(Global.Alpns, profileItem.Alpn);
+        cmbCurvePreferences.ItemsSource = DropdownChoices.With(Global.CurvePreferences, profileItem.CurvePreferences);
         var lstStreamSecurity = new List<string> { string.Empty, Global.StreamSecurity };
         switch (profileItem.ConfigType)
         {
@@ -256,7 +264,6 @@ public partial class AddServerWindow : WindowBase<AddServerViewModel>
             case EConfigType.Trojan:
                 gridTrojan.IsVisible = true;
                 lstStreamSecurity.Add(Global.StreamSecurityReality);
-                cmbFlow6.ItemsSource = Global.Flows;
                 break;
 
             case EConfigType.Hysteria2:
@@ -265,6 +272,9 @@ public partial class AddServerWindow : WindowBase<AddServerViewModel>
                 gridTransport.IsVisible = false;
                 cmbFingerprint.IsEnabled = false;
                 cmbAlpn.IsEnabled = false;
+                presetCipherSuites.IsEnabled = false;
+                cmbCurvePreferences.IsEnabled = false;
+                togEnableSessionResumption.IsEnabled = false;
                 break;
 
             case EConfigType.TUIC:
@@ -274,6 +284,8 @@ public partial class AddServerWindow : WindowBase<AddServerViewModel>
                 cmbCoreType.IsEnabled = false;
                 cmbFingerprint.IsEnabled = false;
                 gridFinalmask.IsVisible = false;
+                tbEchOutbound.IsVisible = false;
+                btnEchOutbound.IsVisible = false;
 
                 cmbCongestionControl8.ItemsSource = Global.TuicCongestionControls;
                 break;
@@ -294,6 +306,8 @@ public partial class AddServerWindow : WindowBase<AddServerViewModel>
                 lstStreamSecurity.Add(Global.StreamSecurityReality);
                 cmbCoreType.IsEnabled = false;
                 gridFinalmask.IsVisible = false;
+                tbEchOutbound.IsVisible = false;
+                btnEchOutbound.IsVisible = false;
                 break;
 
             case EConfigType.Naive:
@@ -302,8 +316,13 @@ public partial class AddServerWindow : WindowBase<AddServerViewModel>
                 gridTransport.IsVisible = false;
                 cmbCoreType.IsEnabled = false;
                 gridFinalmask.IsVisible = false;
+                tbEchOutbound.IsVisible = false;
+                btnEchOutbound.IsVisible = false;
                 cmbFingerprint.IsEnabled = false;
                 cmbAlpn.IsEnabled = false;
+                presetCipherSuites.IsEnabled = false;
+                cmbCurvePreferences.IsEnabled = false;
+                togEnableSessionResumption.IsEnabled = false;
                 togAllowInsecure.IsEnabled = false;
 
                 cmbCongestionControl12.ItemsSource = Global.NaiveCongestionControls;
@@ -318,39 +337,12 @@ public partial class AddServerWindow : WindowBase<AddServerViewModel>
                 {
                     profileItem.StreamSecurity = lstStreamSecurity.First();
                 }
+                SetMasqueTlsFields(profileItem.Alpn);
                 break;
         }
         cmbStreamSecurity.ItemsSource = lstStreamSecurity;
         cmbStreamSecurity.SelectedItem = profileItem.StreamSecurity;
-        UpdateRuleVisibility();
-    }
-
-    private void UpdateRuleVisibility()
-    {
-        var vm = ViewModel;
-        if (vm?.SelectedSource == null)
-        {
-            return;
-        }
-        var profile = new ProfileItem
-        {
-            ConfigType = vm.SelectedSource.ConfigType,
-            Network = cmbNetwork.SelectedItem?.ToString() ?? vm.Network,
-            StreamSecurity = cmbStreamSecurity.SelectedItem?.ToString() ?? string.Empty,
-            Alpn = cmbAlpn.Text ?? string.Empty,
-        };
-        var tlsApplies = TlsSettingsCheck.AppliesTo(profile);
-        gridCipherSuites.IsVisible = tlsApplies;
-        if (tlsApplies)
-        {
-            var masqueOverHttp3 = TlsSettingsCheck.IsMasqueOverHttp3(profile);
-            presetCipherSuites.IsEnabled = !masqueOverHttp3;
-            if (profile.ConfigType == EConfigType.MASQUE)
-            {
-                cmbFingerprint.IsEnabled = !masqueOverHttp3;
-            }
-        }
-        gridTcpUserTimeout.IsVisible = TcpUserTimeoutRule.AppliesTo(profile);
+        SetTcpUserTimeoutVisibility();
     }
 
     private void Window_Loaded(object? sender, RoutedEventArgs e)
@@ -361,12 +353,37 @@ public partial class AddServerWindow : WindowBase<AddServerViewModel>
     private void CmbNetwork_SelectionChanged(object? sender, SelectionChangedEventArgs e)
     {
         SetTransportGridVisibility();
-        UpdateRuleVisibility();
+        SetTcpUserTimeoutVisibility();
     }
 
     private void CmbHeaderTypeRaw_SelectionChanged(object? sender, SelectionChangedEventArgs e)
     {
         SetRawHttpFieldsVisibility();
+    }
+
+    private void CmbAlpn_SelectionChanged(object? sender, SelectionChangedEventArgs e)
+    {
+        if (ViewModel?.SelectedSource?.ConfigType == EConfigType.MASQUE)
+        {
+            SetMasqueTlsFields(cmbAlpn.SelectedItem?.ToString());
+        }
+        SetTcpUserTimeoutVisibility();
+    }
+
+    private void SetMasqueTlsFields(string? alpn)
+    {
+        var http2 = TlsSettingsCheck.MasqueAlpnIsHttp2(alpn);
+        cmbFingerprint.IsEnabled = http2;
+        presetCipherSuites.IsEnabled = http2;
+    }
+
+    private void SetTcpUserTimeoutVisibility()
+    {
+        var configType = ViewModel?.SelectedSource?.ConfigType;
+        var visible = configType != null && TcpUserTimeoutRule.Applies(configType.Value, cmbNetwork.SelectedItem?.ToString(),
+            cmbStreamSecurity.SelectedItem?.ToString(), cmbAlpn.SelectedItem?.ToString());
+        tbTcpUserTimeout.IsVisible = visible;
+        txtTcpUserTimeout.IsVisible = visible;
     }
 
     private void CmbStreamSecurity_SelectionChanged(object? sender, SelectionChangedEventArgs e)
@@ -387,7 +404,7 @@ public partial class AddServerWindow : WindowBase<AddServerViewModel>
             gridRealityMore.IsVisible = false;
             gridTlsMore.IsVisible = false;
         }
-        UpdateRuleVisibility();
+        SetTcpUserTimeoutVisibility();
     }
 
     private void btnGUID_Click(object? sender, RoutedEventArgs e)

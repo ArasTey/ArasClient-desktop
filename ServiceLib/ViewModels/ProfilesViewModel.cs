@@ -89,6 +89,13 @@ public partial class ProfilesViewModel : MyReactiveObject
     public ReactiveCommand<RxVoid, RxVoid> EditSubCmd { get; }
     public ReactiveCommand<RxVoid, RxVoid> DeleteSubCmd { get; }
 
+    //server add (routed to MainWindowViewModel through AppEvents)
+    public ReactiveCommand<EConfigType, RxVoid> AddServerCmd { get; }
+    public ReactiveCommand<RxVoid, RxVoid> AetherKeysCmd { get; }
+    public ReactiveCommand<RxVoid, RxVoid> AddServerViaClipboardCmd { get; }
+    public ReactiveCommand<RxVoid, RxVoid> AddServerViaScanCmd { get; }
+    public ReactiveCommand<RxVoid, RxVoid> AddServerViaImageCmd { get; }
+
     #endregion Menu
 
     #region Init
@@ -238,6 +245,33 @@ public partial class ProfilesViewModel : MyReactiveObject
         DeleteSubCmd = ReactiveCommand.CreateFromTask(async () =>
         {
             await DeleteSubAsync();
+        });
+
+        //server add: the dialogs belong to MainWindowViewModel, so publish the request and let it own them
+        AddServerCmd = ReactiveCommand.CreateFromTask<EConfigType>(async configType =>
+        {
+            AppEvents.AddServerRequested.Publish(configType);
+            await Task.CompletedTask;
+        });
+        AetherKeysCmd = ReactiveCommand.CreateFromTask(async () =>
+        {
+            AppEvents.AetherKeysRequested.Publish();
+            await Task.CompletedTask;
+        });
+        AddServerViaClipboardCmd = ReactiveCommand.CreateFromTask(async () =>
+        {
+            AppEvents.AddServerViaClipboardRequested.Publish();
+            await Task.CompletedTask;
+        });
+        AddServerViaScanCmd = ReactiveCommand.CreateFromTask(async () =>
+        {
+            AppEvents.AddServerViaScanRequested.Publish();
+            await Task.CompletedTask;
+        });
+        AddServerViaImageCmd = ReactiveCommand.CreateFromTask(async () =>
+        {
+            AppEvents.AddServerViaImageRequested.Publish();
+            await Task.CompletedTask;
         });
 
         #endregion WhenAnyValue && ReactiveCommand
@@ -923,6 +957,11 @@ public partial class ProfilesViewModel : MyReactiveObject
     #endregion Add Servers
 
     #region Subscription
+
+    public async Task AddSubAsync()
+    {
+        await EditSubAsync(true);
+    }
 
     private async Task EditSubAsync(bool blNew)
     {

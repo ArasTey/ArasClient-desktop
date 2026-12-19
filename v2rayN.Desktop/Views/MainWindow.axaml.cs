@@ -75,10 +75,6 @@ public partial class MainWindow : WindowBase<MainWindowViewModel>
             if (!_settingsOpen) ViewModel?.OptionSettingCmd?.Execute().Subscribe();
         };
         btnCompactConnect.Click += BtnCompactConnect_Click;
-        cMenuPlusPaste.Click += (_, _) => AppEvents.AddServerViaClipboardRequested.Publish();
-        cMenuPlusAddSub.Click += (_, _) => ViewModel?.SubSettingCmd?.Execute().Subscribe();
-        cMenuPlusAddServer.Click += (_, _) => ViewModel?.AddVlessServerCmd?.Execute().Subscribe();
-        cMenuPlusImportQr.Click += (_, _) => ViewModel?.AddServerViaImageCmd?.Execute().Subscribe();
         _connection.SnapshotChanged += UpdateCompactConnectVisual;
         _connectionAttachment = this.WhenAnyValue(w => w.ViewModel).Subscribe(AttachConnection);
         UpdateCompactConnectVisual();
@@ -139,6 +135,7 @@ public partial class MainWindow : WindowBase<MainWindowViewModel>
             this.BindCommand(ViewModel, vm => vm.RegionalPresetDefaultCmd, v => v.menuRegionalPresetsDefault).DisposeWith(disposables);
             this.BindCommand(ViewModel, vm => vm.RegionalPresetRussiaCmd, v => v.menuRegionalPresetsRussia).DisposeWith(disposables);
             this.BindCommand(ViewModel, vm => vm.RegionalPresetIranCmd, v => v.menuRegionalPresetsIran).DisposeWith(disposables);
+            this.BindCommand(ViewModel, vm => vm.RegionalPresetChinaCmd, v => v.menuRegionalPresetsChina).DisposeWith(disposables);
 
             this.BindCommand(ViewModel, vm => vm.ReloadCmd, v => v.menuReload).DisposeWith(disposables);
             this.OneWayBind(ViewModel, vm => vm.BlReloadEnabled, v => v.menuReload.IsEnabled).DisposeWith(disposables);
@@ -224,6 +221,7 @@ public partial class MainWindow : WindowBase<MainWindowViewModel>
         {
             Title = "ArasClient";
             menuAddServerViaScan.IsVisible = false;
+            cMenuPlusScan.IsVisible = false;
         }
 
         if (_config.UiItem.AutoHideStartup && Utils.IsWindows())

@@ -44,6 +44,8 @@ public partial class ProfilesView : ReactiveUserControl<ProfilesViewModel>
             }
         };
         btnEmptyImportClipboard.Click += BtnEmptyImportClipboard_Click;
+        menuQuickAddScan.IsVisible = Utils.IsWindows();
+        menuEmptyAddScan.IsVisible = Utils.IsWindows();
         SetupColumnHeaderContextMenu();
 
         this.WhenActivated(disposables =>
@@ -98,7 +100,6 @@ public partial class ProfilesView : ReactiveUserControl<ProfilesViewModel>
             // this.OneWayBind(ViewModel, vm => vm.SubItems, v => v.lstGroup.ItemsSource).DisposeWith(disposables);
             this.Bind(ViewModel, vm => vm.SelectedSub, v => v.lstGroup.SelectedItem).DisposeWith(disposables);
             this.Bind(ViewModel, vm => vm.ServerFilter, v => v.txtServerFilter.Text).DisposeWith(disposables);
-            this.BindCommand(ViewModel, vm => vm.AddSubCmd, v => v.btnAddSub).DisposeWith(disposables);
             this.BindCommand(ViewModel, vm => vm.EditSubCmd, v => v.btnEditSub).DisposeWith(disposables);
             this.BindCommand(ViewModel, vm => vm.EditSubCmd, v => v.menuSubEdit).DisposeWith(disposables);
             this.BindCommand(ViewModel, vm => vm.AddSubCmd, v => v.menuSubAdd).DisposeWith(disposables);

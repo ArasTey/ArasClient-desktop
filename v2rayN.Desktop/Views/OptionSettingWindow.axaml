@@ -665,6 +665,13 @@
                                     <Border Classes="ArasSettingDivider" />
                                     <Border Classes="ArasSettingRow">
                                         <Grid ColumnDefinitions="*,Auto">
+                                            <TextBlock Classes="ArasSettingLabel" Text="{x:Static resx:ResUI.TbSettingsEnableAutoAdjustMainLvColWidth}" />
+                                            <ToggleSwitch x:Name="togEnableAutoAdjustMainLvColWidth" Grid.Column="1" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                                        </Grid>
+                                    </Border>
+                                    <Border Classes="ArasSettingDivider" />
+                                    <Border Classes="ArasSettingRow">
+                                        <Grid ColumnDefinitions="*,Auto">
                                             <TextBlock Classes="ArasSettingLabel" Text="{x:Static resx:ResUI.TbSettingsMainGirdOrientation}" />
                                             <ComboBox x:Name="cmbMainGirdOrientation" Grid.Column="1" Width="176" HorizontalAlignment="Right" />
                                         </Grid>
