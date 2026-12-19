@@ -24,6 +24,7 @@ namespace LiquidGlassAvaloniaUI
         private readonly LiquidGlassDrawParameters _parameters;
         private readonly LiquidGlassBackdropSnapshot? _backdropSnapshot;
         private readonly LiquidGlassDrawPass _pass;
+        private int _released;
 
         public LiquidGlassDrawOperation(
             Rect bounds,
@@ -39,7 +40,8 @@ namespace LiquidGlassAvaloniaUI
 
         public void Dispose()
         {
-            _backdropSnapshot?.ReleaseLease();
+            if (System.Threading.Interlocked.Exchange(ref _released, 1) == 0)
+                _backdropSnapshot?.ReleaseLease();
         }
 
         public bool HitTest(Point p)
@@ -404,19 +406,19 @@ namespace LiquidGlassAvaloniaUI
             if (needsColorControls)
             {
                 using SKColorFilter? colorFilter = SKColorFilter.CreateColorMatrix(CreateColorControlsColorMatrix(brightness, contrast, saturation));
-                filter = SKImageFilter.CreateColorFilter(colorFilter, filter);
+                ReplaceFilter(ref filter, SKImageFilter.CreateColorFilter(colorFilter, filter));
             }
 
             if (Math.Abs(exposureEv) > 0.0005f)
             {
                 using SKColorFilter? colorFilter = SKColorFilter.CreateColorMatrix(CreateExposureColorMatrix(exposureEv));
-                filter = SKImageFilter.CreateColorFilter(colorFilter, filter);
+                ReplaceFilter(ref filter, SKImageFilter.CreateColorFilter(colorFilter, filter));
             }
 
             if (Math.Abs(opacity - 1.0f) > 0.0005f)
             {
                 using SKColorFilter? colorFilter = SKColorFilter.CreateColorMatrix(CreateOpacityColorMatrix(opacity));
-                filter = SKImageFilter.CreateColorFilter(colorFilter, filter);
+                ReplaceFilter(ref filter, SKImageFilter.CreateColorFilter(colorFilter, filter));
             }
 
             if (blurSigmaPx > 0.0005f)
@@ -424,7 +426,7 @@ namespace LiquidGlassAvaloniaUI
                 // Use TileMode.Clamp: Skia's default tile mode can introduce alpha falloff near image edges (kDecal),
                 // which shows up as darkened borders when the snapshot is clipped by the window bounds.
                 SKRect filterCropRect = new(0, 0, filterSource.Width, filterSource.Height);
-                filter = SKImageFilter.CreateBlur(blurSigmaPx, blurSigmaPx, SKShaderTileMode.Clamp, filter, filterCropRect);
+                ReplaceFilter(ref filter, SKImageFilter.CreateBlur(blurSigmaPx, blurSigmaPx, SKShaderTileMode.Clamp, filter, filterCropRect));
             }
 
             if (filter is null)
@@ -458,6 +460,15 @@ namespace LiquidGlassAvaloniaUI
                 SKImage? filteredImage = surface.Snapshot();
                 return new LiquidGlassBackdropSnapshot.FilteredResult(filteredImage, filteredOrigin);
             }
+        }
+
+        private static void ReplaceFilter(ref SKImageFilter? current, SKImageFilter? next)
+        {
+            // The next native filter retains its input; release each prior wrapper
+            // immediately instead of relying on finalizers for the intermediate chain.
+            var previous = current;
+            current = next;
+            if (!ReferenceEquals(previous, next)) previous?.Dispose();
         }
 
         private static SKRectI CalculateFilterCrop(

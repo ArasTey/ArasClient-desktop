@@ -1,3 +1,4 @@
+using ArasClient.Desktop.Common;
 using Avalonia.Automation;
 using Avalonia.Input.Platform;
 using Avalonia.Layout;
@@ -43,7 +44,6 @@ public partial class DonateWindow : Window
         column.Children.Add(field);
         var copy = new Button
         {
-            Content = ResUI.menuEditCopy,
             HorizontalAlignment = HorizontalAlignment.Right,
             MinWidth = 104,
         };
@@ -51,6 +51,11 @@ public partial class DonateWindow : Window
         AutomationProperties.SetName(copy, $"{ResUI.menuEditCopy} {network}");
         column.Children.Add(copy);
 
+        var copyContent = ArasIcons.CreateLabel(ResUI.menuEditCopy, ArasGlyph.Copy, 14).Panel;
+        var copiedContent = ArasIcons.CreateLabel(
+            CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "fa" ? "کپی شد" : "Copied",
+            ArasGlyph.Check, 14).Panel;
+        copy.Content = copyContent;
         var click = 0;
         copy.Click += async (_, _) =>
         {
@@ -69,9 +74,9 @@ public partial class DonateWindow : Window
                 Logging.SaveLog(nameof(DonateWindow), ex);
             }
             if (!IsVisible || revision != click) return;
-            copy.Content = success ? "✓" : (CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "fa" ? "کپی نشد" : "Copy failed");
+            copy.Content = success ? copiedContent : (CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "fa" ? "کپی نشد" : "Copy failed");
             await Task.Delay(1250);
-            if (IsVisible && revision == click) copy.Content = ResUI.menuEditCopy;
+            if (IsVisible && revision == click) copy.Content = copyContent;
         };
         return row;
     }

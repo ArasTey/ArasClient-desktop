@@ -312,7 +312,7 @@ public partial class OptionSettingViewModel : MyReactiveObject, ICloseable
         if (LocalPort.ToString().IsNullOrEmpty() || !Utils.IsNumeric(LocalPort.ToString())
            || LocalPort <= 0 || LocalPort >= Global.MaxPort)
         {
-            NoticeManager.Instance.Enqueue(ResUI.FillLocalListeningPort);
+            NoticeManager.Instance.Enqueue(ResUI.FillLocalListeningPort, NoticeKind.Warning);
             return;
         }
         // PattN: the Aether listen port, checked against the mixed port of this dialog, so that moving either one onto
@@ -322,7 +322,7 @@ public partial class OptionSettingViewModel : MyReactiveObject, ICloseable
             AetherPorts.ListenPortOf(_config.CoreBasicItem.AetherListenPort));
         if (aetherPortsProblem != null)
         {
-            NoticeManager.Instance.Enqueue(aetherPortsProblem);
+            NoticeManager.Instance.Enqueue(aetherPortsProblem, NoticeKind.Warning);
             return;
         }
         var fragmentLengths = Utils.String2List(FragmentLengths) ?? [];
@@ -331,7 +331,7 @@ public partial class OptionSettingViewModel : MyReactiveObject, ICloseable
             || fragmentDelays.Any(item => !Utils.TryParseRange(item, 0, int.MaxValue, out _, out _))
             || (FragmentMaxSplit.IsNotEmpty() && !Utils.TryParseMaxSplit(FragmentMaxSplit, 0, 10000, out _, out _)))
         {
-            NoticeManager.Instance.Enqueue(ResUI.FillFragmentParameterError);
+            NoticeManager.Instance.Enqueue(ResUI.FillFragmentParameterError, NoticeKind.Warning);
             return;
         }
         var needReboot = EnableStatistics != _config.GuiItem.EnableStatistics
@@ -435,12 +435,13 @@ public partial class OptionSettingViewModel : MyReactiveObject, ICloseable
             await AutoStartupHandler.UpdateTask(_config);
             AppManager.Instance.Reset();
 
-            NoticeManager.Instance.Enqueue(needReboot ? ResUI.NeedRebootTips : ResUI.OperationSuccess);
+            NoticeManager.Instance.Enqueue(needReboot ? ResUI.NeedRebootTips : ResUI.OperationSuccess,
+                needReboot ? NoticeKind.Information : NoticeKind.Success);
             RequestClose?.Invoke(this, EventArgs.Empty);
         }
         else
         {
-            NoticeManager.Instance.Enqueue(ResUI.OperationFailed);
+            NoticeManager.Instance.Enqueue(ResUI.OperationFailed, NoticeKind.Error);
         }
     }
 

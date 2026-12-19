@@ -103,6 +103,72 @@ class MotionProbe : Application
                 Check(!motion.IsRunning && displayed == 0, "acknowledged minimize settles without waiting for a new animation frame");
                 b.WindowState = WindowState.Normal; await Until(() => b.WindowState == WindowState.Normal, "window manager did not restore");
             }
+            // Side-by-side on the same real mapped window: track count, app runtime, OS,
+            // and input sequence are identical, and none of these operations access VPN state.
+            int firstPaints = 0, secondPaints = 0, thirdPaints = 0;
+            bool stopSibling = false;
+            ArasMotionTrack? second = null;
+            using var first = new ArasMotionTrack(panel, 0, _ =>
+            {
+                firstPaints++;
+                if (stopSibling) { stopSibling = false; second!.Snap(55); }
+            });
+            using var middle = new ArasMotionTrack(panel, 0, _ => secondPaints++);
+            second = middle;
+            using var third = new ArasMotionTrack(panel, 0, _ => thirdPaints++);
+            first.To(10, slow); middle.To(20, slow); third.To(-10, slow);
+            System.Reflection.BindingFlags fields = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
+            static object? Field(object instance, string name, System.Reflection.BindingFlags fields) =>
+                instance.GetType().GetField(name, fields)?.GetValue(instance);
+            var tickets = new[] { first, middle, third }.Select(track =>
+                Field(Field(track, "_batch", fields) ?? track, "_lease", fields))
+                .Where(x => x is not null).Distinct(ReferenceEqualityComparer.Instance).Count();
+            Console.WriteLine("ACTIVE_NATIVE_FRAME_TICKETS " + tickets);
+            if (Environment.GetEnvironmentVariable("ARAS_EXPECT_MOTION_BATCH") == "1")
+                Check(tickets == 1, "three active siblings share one native frame ticket");
+            stopSibling = true;
+            await Until(() => firstPaints >= 2 && thirdPaints >= 2, "sibling motion did not reach native frames");
+            Check(!middle.IsRunning && middle.Value == 55 && secondPaints == 1 && first.IsRunning && third.IsRunning,
+                "synchronously stopping a sibling does not skip later callbacks");
+            first.To(-5, shortTrack); third.To(30, shortTrack);
+            await Until(() => !first.IsRunning && !third.IsRunning, "native sibling retarget did not land");
+            Check(first.Value == -5 && third.Value == 30, "concurrent retargets keep independent exact targets");
+            // A sibling can be retargeted synchronously after FrameBatch captures its
+            // timestamp. Its turn in the same frame must not rewind its sampling clock.
+            var sample = typeof(ArasMotionTrack).GetMethod("Sample", fields)!;
+            var sequenceFailures = 0;
+            first.To(20, slow);
+            for (int i = 0; i < 1000; i++)
+            {
+                var beforeRetarget = (long)Field(first, "_last", fields)!;
+                first.To((i & 1) == 0 ? 10 : 20, slow);
+                var afterRetarget = (long)Field(first, "_last", fields)!;
+                var value = first.Value;
+                sample.Invoke(first, [beforeRetarget - 1]);
+                if ((long)Field(first, "_last", fields)! != afterRetarget || first.Value != value)
+                    sequenceFailures++;
+            }
+            Check(sequenceFailures == 0,
+                $"1,000 interrupted channels keep monotonic sampling (failures={sequenceFailures})");
+            first.To(0, shortTrack);
+            await Until(() => !first.IsRunning && first.Value == 0, "interrupted channel failed to settle");
+            for (var i = 0; i < 50; ++i) Pulse();
+            long beforeAlloc = GC.GetAllocatedBytesForCurrentThread();
+            var perfStarted = Stopwatch.GetTimestamp();
+            for (var i = 0; i < 600; ++i) Pulse();
+            Console.WriteLine($"THREE_TRACK_600_RESTART_ALLOC_BYTES {GC.GetAllocatedBytesForCurrentThread()-beforeAlloc}");
+            Console.WriteLine($"THREE_TRACK_600_RESTART_ELAPSED_MS {Stopwatch.GetElapsedTime(perfStarted).TotalMilliseconds:F3}");
+            void Pulse()
+            {
+                first.To(1, slow); middle.To(2, slow); third.To(3, slow);
+                first.Snap(0); middle.Snap(0); third.Snap(0);
+            }
+            first.To(11, slow); middle.To(22, slow); third.To(33, slow);
+            ArasMotionPreferences.SetUserReduced(true);
+            Check(!first.IsRunning && !middle.IsRunning && !third.IsRunning &&
+                first.Value == 11 && middle.Value == 22 && third.Value == 33,
+                "one live reduced-motion change settles every active sibling");
+            ArasMotionPreferences.SetUserReduced(false);
             motion.To(50, slow); motion.Dispose();
             int afterDisposal = paints; await Task.Delay(250); motion.To(60, shortTrack);
             Check(!motion.IsRunning && afterDisposal == paints, "disposing cancels delivery and prevents further presentation writes");

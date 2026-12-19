@@ -31,6 +31,13 @@ public partial class OptionSettingView : ReactiveUserControl<OptionSettingViewMo
         VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center;
         Width = 448;
         Height = 660;
+        referencePaletteLaunch.Click += async (_, _) =>
+        {
+            if (!ArasThemeManager.IsMaterialActive || TopLevel.GetTopLevel(this) is not Window owner) return;
+            try { await new MaterialPaletteDialog().ShowDialog(owner); }
+            finally { if (referencePaletteLaunch.IsEffectivelyVisible) referencePaletteLaunch.Focus(); }
+        };
+        SizeChanged += (_, _) => SetReferenceHeadingSize();
         settingsTabs.SelectionChanged += SettingsSectionChanged;
         Loaded += Sheet_Loaded;
         AttachedToVisualTree += (_, _) =>
@@ -281,6 +288,7 @@ public partial class OptionSettingView : ReactiveUserControl<OptionSettingViewMo
 
     private void UpdateOptBackdrop()
     {
+        ConfigureReferenceSettings();
         optAcrylicBackdrop.IsVisible = false;
         optOpaqueBackdrop.IsVisible = true;
     }
@@ -312,6 +320,7 @@ public partial class OptionSettingView : ReactiveUserControl<OptionSettingViewMo
 
     private void SettingsSectionChanged(object? sender, SelectionChangedEventArgs e)
     {
+        if (ReferenceEquals(e.Source, settingsTabs)) UpdateReferenceTabHeaders();
         // Ignore bubbled combo/list changes. Tab contents, focus, edits and scroll positions stay intact.
         if (!ReferenceEquals(e.Source, settingsTabs) || !IsLoaded ||
             settingsTabs.SelectedItem is not TabItem { Content: Control section }) return;

@@ -159,6 +159,13 @@ public class ProfileItem
         return true;
     }
 
+    // These ordinary typed profiles store opaque metadata, never executable config. Do not widen
+    // custom-file, group or Aether handling or undo their deliberate sanitization.
+    private bool PreserveStoredExtras => ConfigType is EConfigType.VMess or EConfigType.VLESS
+        or EConfigType.Shadowsocks or EConfigType.SOCKS or EConfigType.HTTP or EConfigType.Trojan
+        or EConfigType.Hysteria2 or EConfigType.TUIC or EConfigType.WireGuard or EConfigType.Anytls
+        or EConfigType.Naive or EConfigType.MASQUE;
+
     public ProtocolExtraItem GetProtocolExtra()
     {
         return _protocolExtraCache ??= JsonUtils.Deserialize<ProtocolExtraItem>(ProtoExtra) ?? new ProtocolExtraItem();
@@ -167,7 +174,7 @@ public class ProfileItem
     public void SetProtocolExtra(ProtocolExtraItem extraItem)
     {
         _protocolExtraCache = extraItem;
-        ProtoExtra = JsonUtils.Serialize(extraItem, false);
+        ProtoExtra = PreserveStoredExtras ? JsonUtils.SerializeStoredExtras(extraItem, ProtoExtra) : JsonUtils.Serialize(extraItem, false);
     }
 
     public TransportExtraItem GetTransportExtra()
@@ -178,7 +185,7 @@ public class ProfileItem
     public void SetTransportExtra(TransportExtraItem transportExtra)
     {
         _transportExtraCache = transportExtra;
-        TransportExtra = JsonUtils.Serialize(transportExtra, false);
+        TransportExtra = PreserveStoredExtras ? JsonUtils.SerializeStoredExtras(transportExtra, TransportExtra) : JsonUtils.Serialize(transportExtra, false);
     }
 
     public bool GetAllowInsecure()

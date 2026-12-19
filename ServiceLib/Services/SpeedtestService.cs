@@ -7,6 +7,9 @@ public class SpeedtestService(Config config, Func<SpeedTestResult, Task> updateF
     private static readonly string _tag = "SpeedtestService";
     private readonly Config? _config = config;
     private readonly Func<SpeedTestResult, Task>? _updateFunc = updateFunc;
+    // Each async run carries its own immutable stamp through parallel awaits. The same service can run
+    // tests for different profiles concurrently; a new test only supersedes the same profile IDs.
+    private readonly AsyncLocal<long> _probeStamp = new();
     private readonly Lock _runLock = new();
     private readonly List<CancellationTokenSource> _runCtsList = [];
     private readonly int _speedTestPageSize = config.SpeedTestItem.SpeedTestPageSize ?? Global.SpeedTestPageSize;
@@ -57,6 +60,9 @@ public class SpeedtestService(Config config, Func<SpeedTestResult, Task> updateF
 
     private async Task RunLoopAsync(ESpeedActionType actionType, List<ProfileItem> selecteds, CancellationTokenSource runCts)
     {
+        var ids = selecteds.Where(p => p.ConfigType != EConfigType.Custom && !string.IsNullOrEmpty(p.IndexId))
+            .Select(p => p.IndexId).Distinct(StringComparer.Ordinal).ToArray();
+        _probeStamp.Value = ProfileExManager.Instance.Probes.Begin(ids);
         try
         {
             await RunAsync(actionType, selecteds, runCts.Token);
@@ -69,6 +75,13 @@ public class SpeedtestService(Config config, Func<SpeedTestResult, Task> updateF
         {
             try
             {
+                // Paths with a failed process start, a DNS error or a skipped batch must not stick on “Testing”.
+                foreach (var id in ids)
+                {
+                    var book = ProfileExManager.Instance.Probes;
+                    if (book.IsCurrent(id, _probeStamp.Value) && book.Read(id, 0).State == LatencyState.Pending)
+                        await ReportLatency(id, new(runCts.IsCancellationRequested ? LatencyState.Cancelled : LatencyState.Error, null), ResUI.SpeedtestingSkip);
+                }
                 await ProfileExManager.Instance.SaveTo();
             }
             finally
@@ -195,18 +208,18 @@ public class SpeedtestService(Config config, Func<SpeedTestResult, Task> updateF
                 case ESpeedActionType.Tcping:
                 case ESpeedActionType.Realping:
                 case ESpeedActionType.UdpTest:
-                    await UpdateFunc(it.IndexId, message, "");
+                    await ReportLatency(it.IndexId, new(message == ResUI.Speedtesting ? LatencyState.Pending : LatencyState.Cancelled, null), message);
                     break;
 
                 case ESpeedActionType.Speedtest:
                     // A skipped or failed test must not leave the last speed behind for sorting.
-                    ProfileExManager.Instance.SetTestSpeed(it.IndexId, 0);
+                    ApplyMetadata(it.IndexId, () => ProfileExManager.Instance.SetTestSpeed(it.IndexId, 0));
                     await UpdateFunc(it.IndexId, "", message);
                     break;
 
                 case ESpeedActionType.Mixedtest:
-                    ProfileExManager.Instance.SetTestSpeed(it.IndexId, 0);
-                    await UpdateFunc(it.IndexId, message, message);
+                    ApplyMetadata(it.IndexId, () => ProfileExManager.Instance.SetTestSpeed(it.IndexId, 0));
+                    await ReportLatency(it.IndexId, new(message == ResUI.Speedtesting ? LatencyState.Pending : LatencyState.Cancelled, null), message, message);
                     break;
             }
         }
@@ -234,8 +247,7 @@ public class SpeedtestService(Config config, Func<SpeedTestResult, Task> updateF
                 {
                     var responseTime = await GetTcpingTime(item.Address, item.Port, innerCt);
 
-                    ProfileExManager.Instance.SetTestDelay(item.IndexId, responseTime);
-                    await UpdateFunc(item.IndexId, responseTime.ToString());
+                    await ReportLatency(item.IndexId, ProfileLatency.FromMeasurement(responseTime), responseTime.ToString(System.Globalization.CultureInfo.InvariantCulture));
                     completedIds.TryAdd(item.IndexId, 0);
                 }
                 catch (OperationCanceledException) when (ct.IsCancellationRequested)
@@ -314,7 +326,7 @@ public class SpeedtestService(Config config, Func<SpeedTestResult, Task> updateF
             {
                 if (!it.AllowTest)
                 {
-                    await UpdateFunc(it.IndexId, ResUI.SpeedtestingSkip);
+                    await ReportLatency(it.IndexId, new(LatencyState.Unavailable, null), ResUI.SpeedtestingSkip);
                     completedIds.TryAdd(it.IndexId, 0);
                     return;
                 }
@@ -405,7 +417,7 @@ public class SpeedtestService(Config config, Func<SpeedTestResult, Task> updateF
             {
                 if (!it.AllowTest)
                 {
-                    await UpdateFunc(it.IndexId, ResUI.SpeedtestingSkip);
+                    await ReportLatency(it.IndexId, new(LatencyState.Unavailable, null), ResUI.SpeedtestingSkip);
                     completedIds.TryAdd(it.IndexId, 0);
                     return;
                 }
@@ -510,8 +522,7 @@ public class SpeedtestService(Config config, Func<SpeedTestResult, Task> updateF
             using var client = new HttpClient(handler, false);
             responseTime = await ConnectionHandler.GetRealPingTime(client, ct);
 
-            ProfileExManager.Instance.SetTestDelay(it.IndexId, responseTime);
-            await UpdateFunc(it.IndexId, responseTime.ToString());
+            await ReportLatency(it.IndexId, ProfileLatency.FromMeasurement(responseTime), responseTime.ToString(System.Globalization.CultureInfo.InvariantCulture));
 
             if (!_config.UiItem.HideColumnIpInfo && responseTime > 0)
             {
@@ -522,7 +533,7 @@ public class SpeedtestService(Config config, Func<SpeedTestResult, Task> updateF
                 };
                 var ipInfo = await ConnectionHandler.GetIPInfo(downloadHandle, ct);
                 var ipStr = ipInfo?.ToString() ?? Global.None;
-                ProfileExManager.Instance.SetTestIpInfo(it.IndexId, ipStr);
+                ApplyMetadata(it.IndexId, () => ProfileExManager.Instance.SetTestIpInfo(it.IndexId, ipStr));
                 await UpdateIpInfoFunc(it.IndexId, ipStr);
             }
             else
@@ -564,7 +575,7 @@ public class SpeedtestService(Config config, Func<SpeedTestResult, Task> updateF
             decimal.TryParse(msg, out var dec);
             if (dec > 0)
             {
-                ProfileExManager.Instance.SetTestSpeed(it.IndexId, dec);
+                ApplyMetadata(it.IndexId, () => ProfileExManager.Instance.SetTestSpeed(it.IndexId, dec));
             }
             await UpdateFunc(it.IndexId, "", msg);
         }, linkedCt);
@@ -578,7 +589,7 @@ public class SpeedtestService(Config config, Func<SpeedTestResult, Task> updateF
         try
         {
             var udpService = UdpTestService.CreateFromTarget(_config?.SpeedTestItem.UdpTestTarget, out var udpTestUrl);
-            responseTime = (int)(await udpService.SendUdpRequestAsync(udpTestUrl, it.Port, ct)).TotalMilliseconds;
+            responseTime = Math.Max(1, (int)Math.Ceiling((await udpService.SendUdpRequestAsync(udpTestUrl, it.Port, ct)).TotalMilliseconds));
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
         {
@@ -589,8 +600,7 @@ public class SpeedtestService(Config config, Func<SpeedTestResult, Task> updateF
             // Ignore
         }
 
-        ProfileExManager.Instance.SetTestDelay(it.IndexId, responseTime);
-        await UpdateFunc(it.IndexId, responseTime.ToString());
+        await ReportLatency(it.IndexId, ProfileLatency.FromMeasurement(responseTime), responseTime.ToString(System.Globalization.CultureInfo.InvariantCulture));
         completedIds.TryAdd(it.IndexId, 0);
         return responseTime;
     }
@@ -619,7 +629,7 @@ public class SpeedtestService(Config config, Func<SpeedTestResult, Task> updateF
             using var timeoutCts = new CancellationTokenSource(TimeSpan.FromSeconds(5));
             using var linkedCts = CancellationTokenSource.CreateLinkedTokenSource(ct, timeoutCts.Token);
             await clientSocket.ConnectAsync(endPoint, linkedCts.Token).ConfigureAwait(false);
-            responseTime = (int)timer.ElapsedMilliseconds;
+            responseTime = Math.Max(1, (int)Math.Ceiling(timer.Elapsed.TotalMilliseconds));
         }
         catch
         {
@@ -656,18 +666,33 @@ public class SpeedtestService(Config config, Func<SpeedTestResult, Task> updateF
         return lstTest;
     }
 
+    private void ApplyMetadata(string id, Action write) =>
+        ProfileExManager.Instance.Probes.Apply(id, _probeStamp.Value, null, write);
+
+    private async Task ReportLatency(string id, ProfileLatency sample, string label, string speed = "")
+    {
+        var stamp = _probeStamp.Value;
+        if (!ProfileExManager.Instance.TrySetProbeDelay(id, stamp, sample)) return;
+        if (!string.IsNullOrEmpty(speed)) ApplyMetadata(id, () => ProfileExManager.Instance.SetTestMessage(id, speed));
+        await _updateFunc!(new() { IndexId = id, Generation = stamp, Latency = sample, Delay = label, Speed = speed });
+    }
+
     private async Task UpdateFunc(string indexId, string delay, string speed = "")
     {
-        await _updateFunc?.Invoke(new() { IndexId = indexId, Delay = delay, Speed = speed });
-        if (indexId.IsNotEmpty() && speed.IsNotEmpty())
+        var stamp = _probeStamp.Value;
+        if (!string.IsNullOrEmpty(indexId))
         {
-            ProfileExManager.Instance.SetTestMessage(indexId, speed);
+            if (!ProfileExManager.Instance.Probes.IsCurrent(indexId, stamp)) return;
+            if (!string.IsNullOrEmpty(speed)) ApplyMetadata(indexId, () => ProfileExManager.Instance.SetTestMessage(indexId, speed));
         }
+        await _updateFunc!(new() { IndexId = indexId, Generation = stamp, Delay = delay, Speed = speed });
     }
 
     private async Task UpdateIpInfoFunc(string indexId, string ip)
     {
-        await _updateFunc?.Invoke(new() { IndexId = indexId, IpInfo = ip });
+        var stamp = _probeStamp.Value;
+        if (!ProfileExManager.Instance.Probes.IsCurrent(indexId, stamp)) return;
+        await _updateFunc!(new() { IndexId = indexId, Generation = stamp, IpInfo = ip });
     }
 
     #region PattN: Aether
@@ -717,7 +742,7 @@ public class SpeedtestService(Config config, Func<SpeedTestResult, Task> updateF
                         break;
 
                     default:
-                        await UpdateFunc(it.IndexId, ResUI.SpeedtestingSkip);
+                        await ReportLatency(it.IndexId, new(LatencyState.Unavailable, null), ResUI.SpeedtestingSkip);
                         completedIds.TryAdd(it.IndexId, 0);
                         break;
                 }
@@ -730,7 +755,7 @@ public class SpeedtestService(Config config, Func<SpeedTestResult, Task> updateF
             {
                 Logging.SaveLog(_tag, ex);
                 // Not left showing that it is being tested.
-                await UpdateFunc(it.IndexId, ResUI.SpeedtestingSkip);
+                await ReportLatency(it.IndexId, new(LatencyState.Unavailable, null), ResUI.SpeedtestingSkip);
                 completedIds.TryAdd(it.IndexId, 0);
             }
         }
@@ -811,8 +836,8 @@ public class SpeedtestService(Config config, Func<SpeedTestResult, Task> updateF
     /// </summary>
     private async Task ShowAetherDelay(ServerTestItem it, AetherTestResult result)
     {
-        ProfileExManager.Instance.SetTestDelay(it.IndexId, result.Delay);
-        await UpdateFunc(it.IndexId, result.IsUntested ? result.Reason ?? ResUI.SpeedtestingSkip : result.Delay.ToString());
+        var sample = result.IsUntested ? new ProfileLatency(LatencyState.Unavailable, null) : ProfileLatency.FromMeasurement(result.Delay);
+        await ReportLatency(it.IndexId, sample, result.IsUntested ? result.Reason ?? ResUI.SpeedtestingSkip : result.Delay.ToString(System.Globalization.CultureInfo.InvariantCulture));
     }
 
     /// <summary>PattN: the IP information of a profile that answered, through the tunnel it was measured through, as <see cref="DoRealPing" /> gets it.</summary>
@@ -827,7 +852,7 @@ public class SpeedtestService(Config config, Func<SpeedTestResult, Task> updateF
             };
             var ipInfo = await ConnectionHandler.GetIPInfo(downloadHandle, ct);
             var ipStr = ipInfo?.ToString() ?? Global.None;
-            ProfileExManager.Instance.SetTestIpInfo(it.IndexId, ipStr);
+            ApplyMetadata(it.IndexId, () => ProfileExManager.Instance.SetTestIpInfo(it.IndexId, ipStr));
             await UpdateIpInfoFunc(it.IndexId, ipStr);
         }
         else

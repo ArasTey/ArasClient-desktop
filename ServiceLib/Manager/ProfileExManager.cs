@@ -5,6 +5,7 @@ public class ProfileExManager
     private static readonly Lazy<ProfileExManager> _instance = new(() => new());
     private ConcurrentDictionary<string, ProfileExItem> _dicProfileEx = new();
     private readonly ConcurrentQueue<string> _queIndexIds = new();
+    public ProfileProbeBook Probes { get; } = new();
     private readonly Lock _profileExLock = new();
     private int _maxSort;
     public static ProfileExManager Instance => _instance.Value;
@@ -17,6 +18,7 @@ public class ProfileExManager
 
     public async Task Init()
     {
+        Probes.Clear();
         await InitData();
     }
 
@@ -118,6 +120,7 @@ public class ProfileExManager
 
     public async Task ClearAll()
     {
+        Probes.Clear();
         await SQLiteHelper.Instance.ExecuteAsync($"delete from ProfileExItem ");
         lock (_profileExLock)
         {
@@ -140,10 +143,32 @@ public class ProfileExManager
 
     public void SetTestDelay(string indexId, int delay)
     {
-        var profileEx = GetProfileExItem(indexId);
+        var sample = ProfileLatency.FromMeasurement(delay);
+        TrySetProbeDelay(indexId, 0, sample);
+    }
 
-        profileEx.Delay = delay;
-        IndexIdEnqueue(indexId);
+    public bool TrySetProbeDelay(string indexId, long stamp, ProfileLatency sample)
+    {
+        return Probes.Apply(indexId, stamp, sample, () =>
+        {
+            GetProfileExItem(indexId).Delay = sample.StorageValue;
+            IndexIdEnqueue(indexId);
+        });
+    }
+
+    // An edit can keep the primary key while replacing the physical endpoint or transport.
+    // Results from the old endpoint must no longer be presented, including after a restart.
+    public void InvalidateMeasurement(string id)
+    {
+        Probes.Forget(id, () =>
+        {
+            if (!_dicProfileEx.TryGetValue(id, out var ex)) return;
+            ex.Delay = 0;
+            ex.Speed = 0;
+            ex.IpInfo = string.Empty;
+            ex.Message = string.Empty;
+            IndexIdEnqueue(id);
+        });
     }
 
     public void SetTestSpeed(string indexId, decimal speed)

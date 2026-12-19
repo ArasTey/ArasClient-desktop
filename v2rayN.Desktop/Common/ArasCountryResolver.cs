@@ -1,20 +1,10 @@
-using System.Collections.Concurrent;
-using System.Net;
-using System.Net.Http;
 using System.Text;
-using System.Text.Json;
 using System.Text.RegularExpressions;
 
 namespace ArasClient.Desktop.Common;
 
 public static class ArasCountryResolver
 {
-    private static readonly ConcurrentDictionary<string, string?> IpCountryCache = new(StringComparer.OrdinalIgnoreCase);
-    private static readonly ConcurrentDictionary<string, byte> PendingLookups = new(StringComparer.OrdinalIgnoreCase);
-    private static readonly HttpClient GeoHttp = new() { Timeout = TimeSpan.FromSeconds(4) };
-
-    public static event Action<string, string>? HostCountryResolved;
-
     private static readonly HashSet<string> ValidIso2 = new(StringComparer.OrdinalIgnoreCase)
     {
         "AD","AE","AF","AG","AL","AM","AO","AR","AT","AU","AZ",
@@ -116,7 +106,7 @@ public static class ArasCountryResolver
         @"^(?:[\uD83C][\uDDE6-\uDDFF][\uD83C][\uDDE6-\uDDFF]\s*|[A-Z]{2}(?=\s+[A-Za-z\u0600-\u06FF]))",
         RegexOptions.Compiled);
 
-    public static string? Resolve(string? remarks, string? address = null, bool allowAsyncIpLookup = true)
+    public static string? Resolve(string? remarks, string? address = null, bool allowAsyncIpLookup = false)
     {
         // 1. Check Regional Indicator emoji flags (e.g. 🇩🇪 -> DE)
         if (!string.IsNullOrWhiteSpace(remarks))
@@ -147,21 +137,8 @@ public static class ArasCountryResolver
             }
         }
 
-        // 4. Check cached IP/Host GeoIP lookup
-        var host = ExtractHost(address);
-        if (!string.IsNullOrEmpty(host))
-        {
-            if (IpCountryCache.TryGetValue(host, out var cached))
-            {
-                return cached;
-            }
-
-            if (allowAsyncIpLookup && !IsPrivateOrLocal(host))
-            {
-                QueueGeoLookup(host);
-            }
-        }
-
+        // Labels are local profile metadata, never a tunnel exit measurement.
+        // Unknown addresses remain unknown; do not send profile hosts to a third party.
         return null;
     }
 
@@ -210,75 +187,4 @@ public static class ArasCountryResolver
         return null;
     }
 
-    private static string? ExtractHost(string? address)
-    {
-        if (string.IsNullOrWhiteSpace(address)) return null;
-        var s = address.Trim();
-        if (s.StartsWith('['))
-        {
-            var end = s.IndexOf(']');
-            return end > 1 ? s[1..end] : null;
-        }
-        var colon = s.LastIndexOf(':');
-        if (colon > 0 && s.IndexOf(':') == colon)
-        {
-            s = s[..colon];
-        }
-        return string.IsNullOrWhiteSpace(s) ? null : s;
-    }
-
-    private static bool IsPrivateOrLocal(string host)
-    {
-        if (host.Equals("localhost", StringComparison.OrdinalIgnoreCase)) return true;
-        if (IPAddress.TryParse(host, out var ip))
-        {
-            if (IPAddress.IsLoopback(ip)) return true;
-            var b = ip.GetAddressBytes();
-            if (b.Length == 4)
-            {
-                if (b[0] == 10 || b[0] == 127) return true;
-                if (b[0] == 172 && b[1] >= 16 && b[1] <= 31) return true;
-                if (b[0] == 192 && b[1] == 168) return true;
-            }
-        }
-        return false;
-    }
-
-    private static void QueueGeoLookup(string host)
-    {
-        if (!PendingLookups.TryAdd(host, 1)) return;
-        _ = Task.Run(async () =>
-        {
-            try
-            {
-                string? code = null;
-                try
-                {
-                    var json = await GeoHttp.GetStringAsync($"http://ip-api.com/json/{Uri.EscapeDataString(host)}?fields=status,countryCode");
-                    using var doc = JsonDocument.Parse(json);
-                    if (doc.RootElement.TryGetProperty("status", out var st) && st.GetString() == "success"
-                        && doc.RootElement.TryGetProperty("countryCode", out var cc))
-                    {
-                        var val = cc.GetString();
-                        if (!string.IsNullOrWhiteSpace(val) && ValidIso2.Contains(val))
-                            code = NormalizeCode(val);
-                    }
-                }
-                catch
-                {
-                    // Fallback silently if offline
-                }
-
-                IpCountryCache[host] = code;
-                if (!string.IsNullOrEmpty(code))
-                {
-                    HostCountryResolved?.Invoke(host, code);
-                }
-            }
-            finally
-            {
-                PendingLookups.TryRemove(host, out _);
-            }
-        });
-    }
 }

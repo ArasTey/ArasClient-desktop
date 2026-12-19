@@ -1,5 +1,6 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="using:ArasClient.Desktop.Controls"
              xmlns:dto="clr-namespace:ServiceLib.Models.Dto;assembly=ServiceLib"
              xmlns:resx="clr-namespace:ServiceLib.Resx;assembly=ServiceLib"
              x:Class="ArasClient.Desktop.Views.SubscriptionWorkflowView"
@@ -12,7 +13,9 @@
                            TextWrapping="Wrap" AutomationProperties.HeadingLevel="1"/>
                 <TextBlock Name="txtBusy" Classes="ArasCaption" Foreground="{DynamicResource ArasTextSecondaryBrush}"
                            IsVisible="False" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"/>
-                <ProgressBar Name="progress" MinHeight="3" IsIndeterminate="True" IsVisible="False"/>
+                <ProgressBar Name="workflowActivity" MinHeight="3" IsVisible="False"
+                             AutomationProperties.AccessibilityView="Raw" IsHitTestVisible="False" />
+                <Button Name="btnWorkflowRetry" Classes="ArasSecondaryButton" HorizontalAlignment="Left" IsVisible="False"/>
             </StackPanel>
             <StackPanel DockPanel.Dock="Bottom" Spacing="8" Margin="0,8,0,0">
                 <Border Name="panelConfirm" IsVisible="False" Classes="ArasSubCard" Padding="12">
@@ -48,6 +51,9 @@
                                        Foreground="{DynamicResource ArasTextPrimaryBrush}"/>
                             <TextBlock Name="txtEmpty" IsVisible="False" Text="{x:Static resx:ResUI.LvSubscriptionWorkflowNoSubscriptions}"
                                        TextWrapping="Wrap" Foreground="{DynamicResource ArasTextSecondaryBrush}"/>
+                            <controls:AdaptiveSkeleton x:Name="subscriptionsSkeleton"
+                                Shape="Subscriptions" Height="88" IsHitTestVisible="False" Focusable="False" IsVisible="False"
+                                AutomationProperties.AccessibilityView="Raw" BarBrush="{DynamicResource ArasTextPrimaryBrush}" />
                             <ItemsControl Name="subscriptionList">
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate x:DataType="dto:SubscriptionWorkflowModel">

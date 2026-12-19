@@ -7,9 +7,9 @@ namespace ArasClient.Desktop.Controls;
 /// </summary>
 internal static class MaterialConnectionGeometry
 {
-    public const int Nodes = 64;
+    public const int Nodes = 96;
     internal readonly record struct Vertex(float X, float Y);
-    private static readonly Vertex[] Circle = new Vertex[Nodes];
+    private static readonly Vertex[] Star = new Vertex[Nodes];
     private static readonly Vertex[] Cookie = new Vertex[Nodes];
     private static readonly Vertex[] Diamond = new Vertex[Nodes];
 
@@ -21,7 +21,15 @@ internal static class MaterialConnectionGeometry
         {
             var angle = i * (2 * Math.PI / Nodes);
             var x = Math.Cos(angle); var y = Math.Sin(angle);
-            var cookieRadius = .949 + .051 * Math.Cos(8 * angle);
+            // The peaks of the eight-point offline star and twelve-lobed online
+            // seal share an optical center. A softened square root places a tighter
+            // valley between the round petals without a cusp or a flat shoulder.
+            var starRadius = .902 + .098 * Math.Cos(8 * angle);
+            var crest = .5 + .5 * Math.Cos(12 * angle);
+            const double fillet = .04;
+            var petal = (Math.Sqrt(crest + fillet) - Math.Sqrt(fillet)) /
+                        (Math.Sqrt(1 + fillet) - Math.Sqrt(fillet));
+            var cookieRadius = .908 + .092 * petal;
             // Intersect the same ray with a superellipse turned 45°. p=5 rounds
             // the four tips without introducing cusps or changing vertex order.
             var u = (x + y) / Math.Sqrt(2);
@@ -35,13 +43,15 @@ internal static class MaterialConnectionGeometry
             var warningRadius = Math.Pow(2, 1/q-.5) /
                 Math.Pow(Math.Pow(Math.Abs(x),q) + Math.Pow(Math.Abs(y),q),1/q);
             Warning[i] = new((float)(warningRadius*x),(float)(warningRadius*y));
-            Circle[i] = new((float)x, (float)y);
+            Star[i] = new((float)(starRadius * x), (float)(starRadius * y));
             Cookie[i] = new((float)(cookieRadius * x), (float)(cookieRadius * y));
             Diamond[i] = new((float)(diamondRadius * x), (float)(diamondRadius * y));
         }
     }
 
-    public static void Fill(Span<Vertex> path, float busy, float online, float rejected = 0)
+    internal readonly record struct Weights(float Idle, float Busy, float Online, float Rejected);
+
+    internal static Weights Normalize(float busy, float online, float rejected)
     {
         busy = Math.Clamp(busy, 0, 1);
         online = Math.Clamp(online, 0, 1);
@@ -50,9 +60,14 @@ internal static class MaterialConnectionGeometry
         rejected = Math.Clamp(rejected, 0, 1);
         var sum = busy + online + rejected;
         if (sum > 1) { busy /= sum; online /= sum; rejected /= sum; }
-        var idle = 1 - busy - online - rejected;
+        return new(Math.Max(0, 1 - busy - online - rejected), busy, online, rejected);
+    }
+
+    public static void Fill(Span<Vertex> path, float busy, float online, float rejected = 0)
+    {
+        var w = Normalize(busy, online, rejected);
         for (var i = 0; i < Nodes; i++)
-            path[i] = new(Cookie[i].X * idle + Diamond[i].X * busy + Circle[i].X * online + Warning[i].X * rejected,
-                          Cookie[i].Y * idle + Diamond[i].Y * busy + Circle[i].Y * online + Warning[i].Y * rejected);
+            path[i] = new(Star[i].X*w.Idle + Diamond[i].X*w.Busy + Cookie[i].X*w.Online + Warning[i].X*w.Rejected,
+                          Star[i].Y*w.Idle + Diamond[i].Y*w.Busy + Cookie[i].Y*w.Online + Warning[i].Y*w.Rejected);
     }
 }

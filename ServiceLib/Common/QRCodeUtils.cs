@@ -59,9 +59,9 @@ public class QRCodeUtils
 
         try
         {
-            var image = SKImage.FromEncodedData(fileName);
-            var bitmap = SKBitmap.FromImage(image);
-
+            using var image = SKImage.FromEncodedData(fileName);
+            if (image is null) return null;
+            using var bitmap = SKBitmap.FromImage(image);
             return ReaderBarcode(bitmap);
         }
         catch
@@ -76,11 +76,7 @@ public class QRCodeUtils
     {
         try
         {
-            var bitmap = SKBitmap.Decode(bytes);
-            //using var stream = new FileStream("test2.png", FileMode.Create, FileAccess.Write);
-            //using var image = SKImage.FromBitmap(bitmap);
-            //using var encodedImage = image.Encode();
-            //encodedImage.SaveTo(stream);
+            using var bitmap = SKBitmap.Decode(bytes);
             return ReaderBarcode(bitmap);
         }
         catch
@@ -93,6 +89,7 @@ public class QRCodeUtils
 
     private static string? ReaderBarcode(SKBitmap? bitmap)
     {
+        if (bitmap is null) return null;
         var reader = new BarcodeReader();
         var result = reader.Decode(bitmap);
 
@@ -102,7 +99,8 @@ public class QRCodeUtils
         }
 
         //FlipBitmap
-        var result2 = reader.Decode(FlipBitmap(bitmap));
+        using var flipped = FlipBitmap(bitmap);
+        var result2 = reader.Decode(flipped);
         return result2?.Text;
     }
 
@@ -111,15 +109,18 @@ public class QRCodeUtils
         // Create a bitmap (to return)
         var flipped = new SKBitmap(bmp.Width, bmp.Height, bmp.Info.ColorType, bmp.Info.AlphaType);
 
-        // Create a canvas to draw into the bitmap
-        using var canvas = new SKCanvas(flipped);
-
-        // Set a transform matrix which moves the bitmap to the right,
-        // and then "scales" it by -1, which just flips the pixels
-        // horizontally
-        canvas.Translate(bmp.Width, 0);
-        canvas.Scale(-1, 1);
-        canvas.DrawBitmap(bmp, 0, 0, SKSamplingOptions.Default);
-        return flipped;
+        try
+        {
+            using var canvas = new SKCanvas(flipped);
+            canvas.Translate(bmp.Width, 0);
+            canvas.Scale(-1, 1);
+            canvas.DrawBitmap(bmp, 0, 0, SKSamplingOptions.Default);
+            return flipped;
+        }
+        catch
+        {
+            flipped.Dispose();
+            throw;
+        }
     }
 }

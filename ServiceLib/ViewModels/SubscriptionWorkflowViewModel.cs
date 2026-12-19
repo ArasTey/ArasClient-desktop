@@ -4,6 +4,16 @@ public partial class SubscriptionWorkflowViewModel : MyReactiveObject
 {
     private readonly Config _config;
     private readonly ProfilesViewModel _profilesViewModel;
+    private Task<List<SubItem>?>? _subscriptionRead;
+    private int _loadRevision;
+    private bool _loadingSubscriptions;
+    private LocalFetchState _subscriptionLoad;
+    public bool IsLoadingLocalSubscriptions => _loadingSubscriptions;
+    public LocalFetchState SubscriptionLoad
+    {
+        get => _subscriptionLoad;
+        private set => this.RaiseAndSetIfChanged(ref _subscriptionLoad, value);
+    }
 
     public Task? RunningTask { get; private set; }
 
@@ -25,17 +35,24 @@ public partial class SubscriptionWorkflowViewModel : MyReactiveObject
         RunCmd = ReactiveCommand.Create(RunWorkflow, this.WhenAnyValue(x => x.IsBusy, busy => !busy));
     }
 
-    public async Task LoadSubscriptionsAsync()
+    public async Task LoadSubscriptionsAsync(CancellationToken cancellationToken = default)
     {
-        if (IsBusy)
-        {
-            return;
-        }
+        if (IsBusy && !_loadingSubscriptions || cancellationToken.IsCancellationRequested) return;
 
+        var revision = ++_loadRevision;
+        var hasSnapshot = SubscriptionLoad.HasSnapshot;
+        _loadingSubscriptions = true;
         IsBusy = true;
+        SubscriptionLoad = LocalFetchState.Reading(hasSnapshot);
         try
         {
-            var subscriptions = await ConfigDbQuery.SubscriptionSubItems() ?? throw new InvalidOperationException("Could not load subscriptions.");
+            // SQLite has no cancellable row API here. Closing cancels this consumer;
+            // a fast reopen shares the still-running read instead of queuing another.
+            if (_subscriptionRead is null || _subscriptionRead.IsCompleted)
+                _subscriptionRead = ReadLocalSubscriptionDirectoryAsync();
+            var subscriptions = await _subscriptionRead.WaitAsync(cancellationToken)
+                ?? throw new InvalidOperationException("Could not load subscriptions.");
+            if (revision != _loadRevision || cancellationToken.IsCancellationRequested) return;
             var options = _config.SubscriptionWorkflowItem;
             UseProxy = options.UseProxy;
             AutoTestAfterUpdateSubscription = options.AutoTestAfterUpdateSubscription;
@@ -52,22 +69,38 @@ public partial class SubscriptionWorkflowViewModel : MyReactiveObject
                 })
                 .ToList();
             Subscriptions.ReplaceRange(availableSubscriptions);
+            SubscriptionLoad = new(LocalFetchStage.Ready, true);
             if (Subscriptions.Count == 0)
             {
                 NoticeManager.Instance.SendMessageAndEnqueue(ResUI.LvSubscriptionWorkflowNoSubscriptions);
             }
         }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            if (revision == _loadRevision) SubscriptionLoad = new(LocalFetchStage.Cancelled, hasSnapshot);
+        }
         catch (Exception ex)
         {
-            Subscriptions.Clear();
+            if (revision != _loadRevision) return;
+            SubscriptionLoad = new(LocalFetchStage.Failed, hasSnapshot);
+            // Do not turn either a failed read or a good cached list into a false empty state.
             Logging.SaveLog(nameof(LoadSubscriptionsAsync), ex);
-            NoticeManager.Instance.SendMessageAndEnqueue($"Could not load subscriptions: {ex.Message}");
         }
         finally
         {
-            IsBusy = false;
+            if (revision == _loadRevision)
+            {
+                if (_subscriptionRead is { IsCompleted: true }) _subscriptionRead = null;
+                _loadingSubscriptions = false;
+                IsBusy = false;
+            }
         }
     }
+
+    private static async Task<List<SubItem>?> ReadLocalSubscriptionDirectoryAsync()
+        => DesktopConnectionPolicy.UseExplicitConnect
+            ? await ConfigDbQuery.SubscriptionSubItemsForDesktop().ConfigureAwait(false)
+            : await ConfigDbQuery.SubscriptionSubItems().ConfigureAwait(false);
 
     private void SaveOptions()
     {

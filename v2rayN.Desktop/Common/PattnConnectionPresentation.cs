@@ -93,6 +93,7 @@ internal sealed class PattnConnectionPresentation
             if (!core.IsRunning || core.Epoch != epoch ||
                 !string.Equals(ConfigTextHandler.Config.IndexId, profileId, StringComparison.Ordinal))
                 return;
+            if (available) DesktopSessionTrace.Mark("availability-observed");
             _verifiedEpoch = available ? epoch : 0;
             _verifiedProfile = available ? profileId : null;
             Refresh();
@@ -143,7 +144,9 @@ internal sealed class PattnConnectionPresentation
             core.Epoch, core.ProfileId, selectedProfile, core.IsRunning ? core.StartedUtc : null,
             config.SystemProxyItem.SysProxyType, core.IsTunRunning);
         if (snapshot == Snapshot) return;
+        var previouslyVerified = Snapshot.IsVerified;
         Snapshot = snapshot;
+        if (snapshot.IsVerified && !previouslyVerified) DesktopSessionTrace.Mark("verified-ui-published");
         SnapshotChanged?.Invoke();
     }
 
@@ -158,6 +161,7 @@ internal sealed class PattnConnectionPresentation
             return;
         }
 
+        DesktopSessionTrace.Mark(process.IsRunning ? "stop-gesture" : "start-gesture");
         await RunAsync(vm, process.IsRunning ? Request.Stop : Request.Start, async () =>
         {
             if (process.IsRunning)
@@ -170,10 +174,8 @@ internal sealed class PattnConnectionPresentation
             var running = CoreManager.Instance.ReadDesktopCore();
             if (!MatchesSelection(running)) return false;
 
-            // Preserve the original orb's explicitly requested system-proxy action.
-            // The setting is separate from, and doesn't attest to, backend readiness.
-            await vm.StatusBarViewModel.SetDesktopSystemProxyAsync(ESysProxyType.ForcedChange);
-            return MatchesSelection(CoreManager.Instance.ReadDesktopCore());
+            // MainWindow applied the selected mode once. Manual does not mean system proxy.
+            return true;
         });
     }
 
@@ -183,17 +185,8 @@ internal sealed class PattnConnectionPresentation
         if (_viewModel is not { } vm || Snapshot.IsBusy || !Enum.IsDefined(mode)) return;
         if (mode == ESysProxyType.Pac && !OperatingSystem.IsWindows()) return;
 
-        var startsCore = mode is ESysProxyType.ForcedChange or ESysProxyType.Pac &&
-            !MatchesSelection(CoreManager.Instance.ReadDesktopCore());
-        await RunAsync(vm, startsCore ? Request.Start : Request.Mode, async () =>
+        await RunAsync(vm, Request.Mode, async () =>
         {
-            if (mode is ESysProxyType.ForcedChange or ESysProxyType.Pac)
-            {
-                if (string.IsNullOrWhiteSpace(ConfigTextHandler.Config.IndexId)) return false;
-                if (!MatchesSelection(CoreManager.Instance.ReadDesktopCore()))
-                    await vm.ReloadDesktopCoreAsync();
-                if (!MatchesSelection(CoreManager.Instance.ReadDesktopCore())) return false;
-            }
             await vm.StatusBarViewModel.SetDesktopSystemProxyAsync(mode);
             return true;
         });
@@ -234,6 +227,7 @@ internal sealed class PattnConnectionPresentation
         _request = request;
         _failed = _cancelled = false;
         Refresh();
+        if (request is Request.Start or Request.Stop) DesktopSessionTrace.Mark(request == Request.Start ? "starting-ui-published" : "stopping-ui-published");
         try
         {
             var ok = await call();
@@ -246,7 +240,11 @@ internal sealed class PattnConnectionPresentation
         catch (Exception error)
         {
             Logging.SaveLog(nameof(PattnConnectionPresentation), error);
-            if (ReferenceEquals(_viewModel, vm)) _failed = true;
+            if (ReferenceEquals(_viewModel, vm))
+            {
+                _failed = true;
+                if (request == Request.Stop) NoticeManager.Instance.Enqueue(ResUI.OperationFailed + ": " + ResUI.TipChangeSystemProxy);
+            }
         }
         finally
         {

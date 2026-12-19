@@ -51,8 +51,6 @@ public class ArasCountryFlagControl : Control
     {
         Width = 32;
         Height = 32;
-        ArasCountryResolver.HostCountryResolved += OnHostCountryResolved;
-        DetachedFromVisualTree += (_, _) => ArasCountryResolver.HostCountryResolved -= OnHostCountryResolved;
     }
 
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
@@ -62,18 +60,8 @@ public class ArasCountryFlagControl : Control
         {
             _resolvedCode = !string.IsNullOrWhiteSpace(CountryCode)
                 ? CountryCode.Trim().ToUpperInvariant()
-                : ArasCountryResolver.Resolve(Remarks, Address, allowAsyncIpLookup: true);
+                : ArasCountryResolver.Resolve(Remarks, Address, allowAsyncIpLookup: false);
             InvalidateVisual();
-        }
-    }
-
-    private void OnHostCountryResolved(string host, string code)
-    {
-        if (string.IsNullOrEmpty(_resolvedCode) && !string.IsNullOrWhiteSpace(Address)
-            && Address.Contains(host, StringComparison.OrdinalIgnoreCase))
-        {
-            _resolvedCode = code;
-            Dispatcher.UIThread.Post(InvalidateVisual);
         }
     }
 

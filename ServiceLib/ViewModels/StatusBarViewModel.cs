@@ -18,6 +18,24 @@ public partial class StatusBarViewModel : MyReactiveObject
     /// <summary>Completed check scoped to its actual owned process and selected profile.</summary>
     public event Action<long, string, bool>? DesktopAvailabilityObserved;
 
+    private sealed record DesktopProbeDisplay(DesktopProbeScope Scope, string Text, string? Exit);
+    private volatile DesktopProbeDisplay? _desktopProbeDisplay;
+    private long _availabilitySequence;
+
+    // Never substitute a configured name, flag, or a different session's persisted result.
+    public string? MeasuredExit(long epoch, string? profileId)
+    {
+        var display = _desktopProbeDisplay;
+        return display is not null && display.Scope.Matches(true, epoch, profileId) ? display.Exit : null;
+    }
+
+    public string? ReadDesktopAvailability(bool running, long epoch, string? selectedProfile)
+    {
+        var display = _desktopProbeDisplay;
+        return display is null ? RunningInfoDisplay :
+            display.Scope.Matches(running, epoch, selectedProfile) ? display.Text : null;
+    }
+
     #region ObservableCollection
 
     public BulkObservableCollection<RoutingItem> RoutingItems { get; } = [];
@@ -97,6 +115,8 @@ public partial class StatusBarViewModel : MyReactiveObject
     public StatusBarViewModel()
     {
         _config = ConfigTextHandler.Config;
+        if (DesktopConnectionPolicy.UseExplicitConnect)
+            CoreManager.Instance.DesktopCoreChanged += ObserveDesktopCoreExit;
         SelectedRouting = new();
         RunningServerToolTipText = GetRunningServerToolTipText("-");
         BlSystemProxyPacVisible = Utils.IsWindows();
@@ -278,73 +298,80 @@ public partial class StatusBarViewModel : MyReactiveObject
     public async Task<AvailabilityCheckResult?> TestServerAvailability()
     {
         var item = await ConfigTextHandler.GetDefaultServer();
-        if (item == null)
+        if (item is null) return null;
+
+        var coreBefore = CoreManager.Instance.ReadDesktopCore();
+        var useDesktopScope = DesktopConnectionPolicy.UseExplicitConnect;
+        var scope = useDesktopScope ? DesktopProbeScope.Capture(coreBefore, item.IndexId) : null;
+        if (useDesktopScope && (scope is null || !string.Equals(item.IndexId, _config.IndexId, StringComparison.Ordinal)))
+            return null; // Selection and a stopped listener are never an observed session.
+
+        var probes = ProfileExManager.Instance.Probes;
+        var stamp = probes.Begin([item.IndexId]);
+        var sequence = Interlocked.Increment(ref _availabilitySequence);
+
+        bool StillCurrent()
         {
-            return null;
+            var latest = Interlocked.Read(ref _availabilitySequence);
+            var selected = _config.IndexId;
+            var core = CoreManager.Instance.ReadDesktopCore();
+            if (scope is { } owner) return owner.IsCurrent(core, selected, sequence, latest);
+            return sequence == latest && string.Equals(selected, item.IndexId, StringComparison.Ordinal) &&
+                (!coreBefore.IsRunning || (core.IsRunning && coreBefore.Epoch == core.Epoch));
         }
 
-        var desktopCoreBeforeCheck = CoreManager.Instance.ReadDesktopCore();
+        void Publish(string message, string? exit = null, bool? available = null)
+        {
+            RxSchedulers.MainThreadScheduler.Schedule(() =>
+            {
+                // Arrival at the dispatcher is a distinct race from the HTTP completion.
+                if (!StillCurrent()) return;
+                if (scope is { } owner)
+                    _desktopProbeDisplay = new(owner, message, exit);
+                RunningInfoDisplay = message;
+                if (scope is { } observed && available is { } success &&
+                    DesktopAvailabilityObserved is { } handlers)
+                    foreach (Action<long, string, bool> handler in handlers.GetInvocationList())
+                    {
+                        try { handler(observed.Epoch, observed.ProfileId, success); }
+                        catch (Exception error) { Logging.SaveLog(nameof(DesktopAvailabilityObserved), error); }
+                    }
+            });
+        }
 
-        await TestServerAvailabilitySub(ResUI.Speedtesting);
+        Publish(ResUI.Speedtesting);
 
-        // PattN: an Aether core still connecting is waited for within a test's budget, and reported rather than failed
-        // when it still connects or is gone by then (critique 20, PattNG measureV2rayDelay)
+        // Keep existing Aether readiness and its wait/error behavior; this only gates what may be displayed.
         if (await AetherCoreManager.Instance.AwaitTestableAsync() is { } aetherNotReady)
         {
+            if (!StillCurrent() || !probes.IsCurrent(item.IndexId, stamp)) return null;
             NoticeManager.Instance.SendMessageEx(aetherNotReady);
-            await TestServerAvailabilitySub(aetherNotReady);
-            return new AvailabilityCheckResult(-1, Global.None);
+            Publish(aetherNotReady);
+            return new AvailabilityCheckResult(-1, Global.None) { ProbeGeneration = stamp };
         }
 
+        if (!StillCurrent()) return null;
         var result = await Task.Run(ConnectionHandler.RunAvailabilityCheck);
-        var coreAfterCheck = CoreManager.Instance.ReadDesktopCore();
-        if (!string.Equals(_config.IndexId, item.IndexId, StringComparison.Ordinal) ||
-            (desktopCoreBeforeCheck.IsRunning && (!coreAfterCheck.IsRunning ||
-                desktopCoreBeforeCheck.Epoch != coreAfterCheck.Epoch)))
-        {
-            // A successful old probe must not overwrite the new native status.
-            return null;
-        }
-        if (desktopCoreBeforeCheck.IsRunning && item.IndexId is { Length: > 0 } profileId &&
-            string.Equals(desktopCoreBeforeCheck.ProfileId, profileId, StringComparison.Ordinal))
-        {
-            if (DesktopAvailabilityObserved is { } handlers)
-                foreach (Action<long, string, bool> handler in handlers.GetInvocationList())
-                {
-                    try { handler(coreAfterCheck.Epoch, profileId, result.Time > 0); }
-                    catch (Exception error) { Logging.SaveLog(nameof(DesktopAvailabilityObserved), error); }
-                }
-        }
-        var msg = string.Format(ResUI.TestMeOutput, result.Time, result.Ip);
+        if (!StillCurrent()) return null;
 
+        var msg = string.Format(ResUI.TestMeOutput, result.Time, result.Ip);
         var ip = result.GetValidIp();
         if (ip.IsNotEmpty())
-        {
-            ProfileExManager.Instance.SetTestIpInfo(item.IndexId, ip);
-        }
+            probes.Apply(item.IndexId, stamp, null, () => ProfileExManager.Instance.SetTestIpInfo(item.IndexId, ip));
         if (result.Time > 0)
-        {
-            ProfileExManager.Instance.SetTestDelay(item.IndexId, result.Time);
-        }
+            ProfileExManager.Instance.TrySetProbeDelay(item.IndexId, stamp, ProfileLatency.FromMeasurement(result.Time));
 
         NoticeManager.Instance.SendMessageEx(msg);
-        await TestServerAvailabilitySub(msg);
-        return result;
+        Publish(msg, ip, result.Time > 0);
+        return result with { ProbeGeneration = stamp };
     }
 
-    private async Task TestServerAvailabilitySub(string msg)
+    public Task TestServerAvailabilityResult(string msg)
     {
-        RxSchedulers.MainThreadScheduler.Schedule(() =>
-        {
-            _ = TestServerAvailabilityResult(msg);
-        });
-        await Task.CompletedTask;
-    }
-
-    public async Task TestServerAvailabilityResult(string msg)
-    {
+        // A readiness/ended notice is not an IP or latency observation.
+        _desktopProbeDisplay = null;
         RunningInfoDisplay = msg;
-        await Task.CompletedTask;
+        return Task.CompletedTask;
     }
 
     #region System proxy and Routings
@@ -355,6 +382,17 @@ public partial class StatusBarViewModel : MyReactiveObject
         {
             return;
         }
+        if (DesktopConnectionPolicy.UseExplicitConnect)
+        {
+            // Store an offline preference without redirecting the OS to a stopped listener.
+            // Online: do not persist a requested change until the OS helper accepted it.
+            if (CoreManager.Instance.ReadDesktopCore().IsRunning)
+            {
+                if (!await ApplyDesktopProxyAsync(type)) throw new InvalidOperationException(ResUI.OperationFailed);
+            }
+            else if (type is ESysProxyType.Unchanged or ESysProxyType.ForcedClear)
+                await ReleaseDesktopProxyAsync(); // retry cleanup if an exited session still owns the proxy
+        }
         _config.SystemProxyItem.SysProxyType = type;
         await ChangeSystemProxyAsync(type, true);
         NoticeManager.Instance.SendMessageEx($"{ResUI.TipChangeSystemProxy} - {_config.SystemProxyItem.SysProxyType}");
@@ -363,12 +401,104 @@ public partial class StatusBarViewModel : MyReactiveObject
         await ConfigTextHandler.SaveConfig();
     }
 
+    private readonly SemaphoreSlim _desktopProxyGate = new(1, 1);
+    private ESysProxyType? _ownedDesktopProxy;
+
+    internal async Task<bool> ApplyDesktopProxyAsync(ESysProxyType? requested = null)
+    {
+        await _desktopProxyGate.WaitAsync();
+        try
+        {
+            var mode = requested ?? _config.SystemProxyItem.SysProxyType;
+            if (!CoreManager.Instance.ReadDesktopCore().IsRunning) return false;
+            var port = AppManager.Instance.GetLocalPort(EInboundProtocol.socks);
+            if (mode is ESysProxyType.ForcedChange or ESysProxyType.Pac)
+            {
+                var owner = CoreManager.Instance.ReadDesktopCore();
+                if (!await LocalDesktopListenerIsReadyAsync(port, owner)) return false;
+                DesktopSessionTrace.Mark("owned-session-listener-accepting");
+                if (!await SysProxyHandler.UpdateSysProxy(_config, false, mode)) return false;
+                _ownedDesktopProxy = mode;
+                return true;
+            }
+            // Manual must never acquire the OS proxy. Release only a mode this session applied.
+            if (_ownedDesktopProxy is not null || (requested is not null && mode == ESysProxyType.ForcedClear))
+            {
+                if (!await SysProxyHandler.UpdateSysProxy(_config, false, ESysProxyType.ForcedClear)) return false;
+                _ownedDesktopProxy = null;
+            }
+            return true;
+        }
+        finally { _desktopProxyGate.Release(); }
+    }
+
+    // The OS must not be directed to a nonexistent local proxy. A listening socket
+    // is NOT an Internet availability verdict; the separate health probe still owns that.
+    private static async Task<bool> LocalDesktopListenerIsReadyAsync(int port, DesktopCoreObservation expected)
+    {
+        if (port is <= 0 or > 65535 || !expected.IsRunning) return false;
+        bool Current()
+        {
+            var now = CoreManager.Instance.ReadDesktopCore();
+            return now.IsRunning && now.Epoch == expected.Epoch;
+        }
+        using var budget = new CancellationTokenSource(TimeSpan.FromSeconds(3));
+        try
+        {
+            while (Current())
+            {
+                using var socket = new TcpClient();
+                try
+                {
+                    await socket.ConnectAsync(IPAddress.Loopback, port, budget.Token);
+                    return Current();
+                }
+                catch (SocketException) { await Task.Delay(35, budget.Token); }
+            }
+        }
+        catch (OperationCanceledException) { }
+        return false;
+    }
+
+    private void ObserveDesktopCoreExit()
+    {
+        var core = CoreManager.Instance.ReadDesktopCore();
+        if (!core.IsRunning && core.Operation == DesktopCoreOperation.Idle)
+            _ = ReleaseAfterDesktopExitAsync();
+    }
+
+    private async Task ReleaseAfterDesktopExitAsync()
+    {
+        try { await ReleaseDesktopProxyAsync(exitedOnly: true); }
+        catch (Exception error)
+        {
+            Logging.SaveLog(nameof(ReleaseAfterDesktopExitAsync), error);
+            NoticeManager.Instance.Enqueue(ResUI.OperationFailed + ": " + ResUI.TipChangeSystemProxy);
+        }
+    }
+
+    internal async Task ReleaseDesktopProxyAsync(bool exitedOnly = false)
+    {
+        await _desktopProxyGate.WaitAsync();
+        try
+        {
+            if (_ownedDesktopProxy is null) return;
+            var current = CoreManager.Instance.ReadDesktopCore();
+            if (exitedOnly && (current.IsRunning || current.Operation != DesktopCoreOperation.Idle)) return;
+            if (!await SysProxyHandler.UpdateSysProxy(_config, false, ESysProxyType.ForcedClear))
+                throw new InvalidOperationException(ResUI.OperationFailed);
+            _ownedDesktopProxy = null;
+        }
+        finally { _desktopProxyGate.Release(); }
+    }
+
     /// <summary>Desktop action adapter for the existing PattN proxy command.</summary>
     public Task SetDesktopSystemProxyAsync(ESysProxyType type) => SetListenerType(type);
 
     public async Task ChangeSystemProxyAsync(ESysProxyType type, bool blChange)
     {
-        await SysProxyHandler.UpdateSysProxy(_config, false);
+        // Startup is observation only for an explicit-connect desktop.
+        if (!DesktopConnectionPolicy.UseExplicitConnect) await SysProxyHandler.UpdateSysProxy(_config, false);
 
         BlSystemProxyClear = type == ESysProxyType.ForcedClear;
         BlSystemProxySet = type == ESysProxyType.ForcedChange;
@@ -435,6 +565,7 @@ public partial class StatusBarViewModel : MyReactiveObject
             if (Utils.IsWindows())
             {
                 _config.TunModeItem.EnableTun = false;
+                EnableTun = false;
                 await AppManager.Instance.RebootAsAdmin();
                 return;
             }
@@ -444,6 +575,7 @@ public partial class StatusBarViewModel : MyReactiveObject
                 if (password.IsNullOrEmpty())
                 {
                     _config.TunModeItem.EnableTun = false;
+                    EnableTun = false;
                     return;
                 }
             }

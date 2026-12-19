@@ -1,0 +1,48 @@
+<Window xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" x:Class="ArasClient.Desktop.Views.MaterialPaletteDialog" Width="468" Height="640" MinWidth="280" MinHeight="300" CanResize="True" CanMaximize="False" CanMinimize="False" ShowInTaskbar="False" WindowStartupLocation="CenterOwner" Background="{DynamicResource M3BackgroundBrush}" Foreground="{DynamicResource M3OnSurfaceBrush}">
+<Window.Styles>
+ <Style Selector="Button.choice"><Setter Property="Padding" Value="7,7,7,6"/><Setter Property="CornerRadius" Value="17"/><Setter Property="Margin" Value="0,0,6,6"/><Setter Property="MinHeight" Value="88"/><Setter Property="BorderThickness" Value="2"/><Setter Property="BorderBrush" Value="Transparent"/><Setter Property="Background" Value="{DynamicResource M3SurfaceContainerBrush}"/><Setter Property="Foreground" Value="{DynamicResource M3OnSurfaceBrush}"/><Setter Property="HorizontalContentAlignment" Value="Stretch"/></Style>
+ <Style Selector="Button.choice.picked"><Setter Property="BorderBrush" Value="{DynamicResource M3PrimaryBrush}"/><Setter Property="Background" Value="{DynamicResource M3SurfaceContainerHighBrush}"/></Style>
+ <Style Selector="Button.choice:focus-visible"><Setter Property="BorderBrush" Value="{DynamicResource M3SecondaryBrush}"/></Style>
+ <Style Selector="Button.action"><Setter Property="Height" Value="44"/><Setter Property="HorizontalAlignment" Value="Stretch"/><Setter Property="HorizontalContentAlignment" Value="Center"/><Setter Property="FontWeight" Value="Bold"/><Setter Property="CornerRadius" Value="22"/><Setter Property="Background" Value="{DynamicResource M3SurfaceContainerHighestBrush}"/><Setter Property="Foreground" Value="{DynamicResource M3OnSurfaceBrush}"/></Style>
+ <Style Selector="Button.action#apply"><Setter Property="Background" Value="{DynamicResource M3PrimaryBrush}"/><Setter Property="Foreground" Value="{DynamicResource M3OnPrimaryBrush}"/></Style>
+ <Style Selector="Button.action:disabled"><Setter Property="Opacity" Value="0.5"/></Style>
+</Window.Styles>
+<Grid Margin="18,16" RowDefinitions="Auto,*,Auto">
+  <StackPanel Spacing="3" Margin="0,0,0,8">
+    <TextBlock x:Name="eyebrow" FontSize="10" FontWeight="Bold" LetterSpacing="1.1" Foreground="{DynamicResource M3PrimaryBrush}"/>
+    <TextBlock x:Name="title" FontSize="33" FontWeight="Black"/>
+  </StackPanel>
+  <ScrollViewer Grid.Row="1" x:Name="scroller" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+    <StackPanel Margin="0,0,6,0" Spacing="10">
+      <TextBlock x:Name="help" FontSize="13" Foreground="{DynamicResource M3OnSurfaceVariantBrush}" TextWrapping="Wrap"/>
+      <Grid ColumnDefinitions="*,Auto" Margin="0,4">
+        <TextBlock x:Name="appearanceLabel" FontWeight="SemiBold" VerticalAlignment="Center"/>
+        <ComboBox x:Name="appearance" Grid.Column="1" MinWidth="112"/>
+      </Grid>
+      <WrapPanel x:Name="palettes" Orientation="Horizontal"/>
+      <Border x:Name="customPanel" Background="{DynamicResource M3SurfaceContainerBrush}" Padding="13" CornerRadius="16">
+        <StackPanel Spacing="7">
+          <TextBlock x:Name="customLabel" FontSize="17" FontWeight="Bold"/>
+          <Grid ColumnDefinitions="32,10,*">
+            <Border x:Name="seedSample" CornerRadius="12" Height="32" Width="32" BorderThickness="1" BorderBrush="{DynamicResource M3OutlineBrush}"/>
+            <TextBox x:Name="seedInput" Grid.Column="2" MaxLength="12" Watermark="#DDB6FF"/>
+          </Grid>
+          <TextBlock x:Name="seedProblem" Foreground="{DynamicResource M3ErrorBrush}" TextWrapping="Wrap"/>
+          <Grid ColumnDefinitions="28,*" RowDefinitions="Auto,Auto,Auto">
+            <TextBlock Text="R" VerticalAlignment="Center"/><Slider x:Name="red" Grid.Column="1" Minimum="0" Maximum="255" TickFrequency="1" IsSnapToTickEnabled="True"/>
+            <TextBlock Text="G" Grid.Row="1" VerticalAlignment="Center"/><Slider x:Name="green" Grid.Row="1" Grid.Column="1" Minimum="0" Maximum="255" TickFrequency="1" IsSnapToTickEnabled="True"/>
+            <TextBlock Text="B" Grid.Row="2" VerticalAlignment="Center"/><Slider x:Name="blue" Grid.Row="2" Grid.Column="1" Minimum="0" Maximum="255" TickFrequency="1" IsSnapToTickEnabled="True"/>
+          </Grid>
+          <TextBlock x:Name="recentTitle" FontWeight="Bold"/><WrapPanel x:Name="recent"/>
+        </StackPanel>
+      </Border>
+      <Button x:Name="restore" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" CornerRadius="16"/>
+    </StackPanel>
+  </ScrollViewer>
+  <StackPanel Grid.Row="2" Spacing="6" Margin="0,7,0,0">
+    <TextBlock x:Name="status" FontSize="12" Foreground="{DynamicResource M3OnSurfaceVariantBrush}" TextWrapping="Wrap"/>
+    <Grid ColumnDefinitions="*,8,*"><Button x:Name="cancel" Classes="action" IsCancel="True"/>
+    <Button x:Name="apply" Grid.Column="2" Classes="action" IsDefault="True"/></Grid>
+  </StackPanel>
+</Grid>
+</Window>

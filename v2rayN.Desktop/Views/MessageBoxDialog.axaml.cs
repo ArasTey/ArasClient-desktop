@@ -20,6 +20,11 @@ public partial class MessageBoxDialog : Window
         }
 
         Title = caption;
+        if (!string.IsNullOrWhiteSpace(caption) && !string.Equals(caption.Trim(), "ArasClient", StringComparison.OrdinalIgnoreCase))
+        {
+            RefCaption.Text = caption;
+            RefCaption.Classes.Add("refHasCaption");
+        }
         txtMessage.Text = message;
 
         btnYes.Click += BtnYes_Click;

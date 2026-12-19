@@ -115,21 +115,9 @@ public class CoreManager
             AetherCoreManager.Instance.SessionEnded += OnAetherSessionEnded;
         }
 
-        //Copy the bin folder to the storage location (for init)
-        if (Environment.GetEnvironmentVariable(Global.LocalAppData) == "1")
-        {
-            var fromPath = Utils.GetBaseDirectory("bin");
-            var toPath = Utils.GetBinPath("");
-            if (fromPath != toPath)
-            {
-                FileUtils.CopyDirectory(fromPath, toPath, true, false);
-            }
-        }
-
-        // PattN: the Psiphon server list shipped with this release goes over an older list in use (design 2.11); it is
-        // read from the program's own bin folder, which the copy above never refreshes (critique 27)
-        await Task.Run(() => PsiphonServerList.InstallBundled(
-            AetherPaths.BundledPsiphonServersFile, AetherPaths.BundledPsiphonServersStampFile, AetherPaths.ActivePsiphonServersFile));
+        // A fresh per-user install can copy hundreds of MiB. Keep the readiness
+        // barrier, but leave the UI thread free while the file copy is in flight.
+        await Task.Run(PrepareBundledCoreFiles);
 
         // PattN: on Windows Xray runs from its copy p-xray-p.exe, kept equal to xray.exe: an update of the program, or a
         // hand, may have replaced xray.exe since PattN last ran
@@ -179,6 +167,29 @@ public class CoreManager
         }
         _desktopInitialized = true;
         NotifyDesktopCoreChanged();
+    }
+
+    private static void PrepareBundledCoreFiles()
+    {
+        DesktopSessionTrace.Mark("bundled-core-files-begin");
+        // Copy bundled defaults without overwriting locally updated cores.
+        if (Environment.GetEnvironmentVariable(Global.LocalAppData) == "1")
+        {
+            var fromPath = Utils.GetBaseDirectory("bin");
+            var toPath = Utils.GetBinPath("");
+            // A source-only or moved install may have no bundled cores. Let the UI initialize;
+            // the normal start path reports the selected profile's missing dependency.
+            if (fromPath != toPath && Directory.Exists(fromPath))
+            {
+                FileUtils.CopyDirectory(fromPath, toPath, true, false);
+            }
+        }
+
+        // PattN: the Psiphon server list shipped with this release goes over an older list in use (design 2.11); it is
+        // read from the program's own bin folder, which the copy above never refreshes (critique 27)
+        PsiphonServerList.InstallBundled(
+            AetherPaths.BundledPsiphonServersFile, AetherPaths.BundledPsiphonServersStampFile, AetherPaths.ActivePsiphonServersFile);
+        DesktopSessionTrace.Mark("bundled-core-files-ready");
     }
 
     /// <param name="mainContext">Resolved main context (with pre-socks ports already merged if applicable).</param>
@@ -246,6 +257,7 @@ public class CoreManager
             await WindowsUtils.RemoveTunDevice();
         }
 
+        DesktopSessionTrace.Mark("resources-prepared");
         if (!await CoreStart(mainContext))
         {
             return;
@@ -414,6 +426,7 @@ public class CoreManager
         var adopted = new DesktopCoreOwnership(proc, Interlocked.Increment(ref _desktopEpoch),
             node.IndexId, DateTimeOffset.UtcNow);
         _desktopCore = adopted;
+        DesktopSessionTrace.Mark("process-adopted");
         proc.ProcessExited += () =>
         {
             if (ReferenceEquals(_desktopCore, adopted)) NotifyDesktopCoreChanged();

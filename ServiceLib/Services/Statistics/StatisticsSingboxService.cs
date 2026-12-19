@@ -5,111 +5,63 @@ namespace ServiceLib.Services.Statistics;
 public class StatisticsSingboxService
 {
     private readonly Config _config;
-    private CancellationTokenSource? _cts;
-    private readonly Func<ServerSpeedItem, Task>? _updateFunc;
-    private string Url => $"ws://{Global.Loopback}:{AppManager.Instance.StatePort2}/traffic";
-    private static readonly string _tag = "StatisticsSingboxService";
+    private readonly TrafficOwner? _owner;
+    private readonly CancellationTokenSource _cts = new();
+    private readonly Task _worker;
+    private readonly Func<ServerSpeedItem, Task> _update;
+    public StatisticsSingboxService(Config config, Func<ServerSpeedItem, Task> updateFunc) : this(config, updateFunc, null) { }
 
-    public StatisticsSingboxService(Config config, Func<ServerSpeedItem, Task> updateFunc)
+    internal StatisticsSingboxService(Config config, Func<ServerSpeedItem, Task> updateFunc, TrafficOwner? owner)
     {
-        _config = config;
-        _updateFunc = updateFunc;
-
-        Task.Run(Run);
+        _config = config; _update = updateFunc; _owner = owner;
+        var token = _cts.Token;
+        _worker = Task.Run(() => Run(token));
     }
-
+    private int _closed;
     public void Close()
     {
-        try
-        {
-            _cts?.Cancel();
-            _cts?.Dispose();
-            _cts = null;
-        }
-        catch (Exception ex)
-        {
-            Logging.SaveLog(_tag, ex);
-        }
+        if (Interlocked.Exchange(ref _closed, 1) != 0) return;
+        _cts.Cancel();
+        _ = _worker.ContinueWith(_ => _cts.Dispose(), TaskScheduler.Default);
     }
 
-    private async Task Run()
+    private async Task Run(CancellationToken token)
     {
-        Close();
-        _cts = new CancellationTokenSource();
-        var token = _cts.Token;
-
-        while (!token.IsCancellationRequested)
+        var buffer = new byte[1024];
+        try
         {
-            try
+            while (!token.IsCancellationRequested)
             {
-                if (!AppManager.Instance.IsRunningCore(ECoreType.sing_box))
+                var session = TrafficSession.Capture(_config);
+                if (_owner is { } expected && session != expected) return;
+                if (!AppManager.Instance.IsRunningCore(ECoreType.sing_box) || session is not { } owner)
                 {
-                    await Task.Delay(1000, token).ConfigureAwait(false);
-                    continue;
+                    await Task.Delay(1000, token).ConfigureAwait(false); continue;
                 }
-                using var ws = new ClientWebSocket();
-                await ws.ConnectAsync(new Uri(Url), token).ConfigureAwait(false);
-
-                var buffer = new byte[1024];
-                while (ws.State == WebSocketState.Open
-                    && !token.IsCancellationRequested)
+                try
                 {
-                    var res = await ws.ReceiveAsync(new ArraySegment<byte>(buffer), token);
-                    if (res.MessageType == WebSocketMessageType.Close)
+                    using var ws = new ClientWebSocket();
+                    await ws.ConnectAsync(new Uri($"ws://{Global.Loopback}:{AppManager.Instance.StatePort2}/traffic"), token).ConfigureAwait(false);
+                    while (ws.State == WebSocketState.Open && !token.IsCancellationRequested)
                     {
-                        break;
-                    }
-                    using var ms = new MemoryStream();
-                    ms.Write(buffer, 0, res.Count);
-                    while (!res.EndOfMessage)
-                    {
-                        res = await ws.ReceiveAsync(new ArraySegment<byte>(buffer), token).ConfigureAwait(false);
-                        ms.Write(buffer, 0, res.Count);
-                    }
-
-                    var result = Encoding.UTF8.GetString(ms.ToArray());
-                    if (!result.IsNotEmpty())
-                    {
-                        continue;
-                    }
-                    ParseOutput(result, out var up, out var down);
-
-                    if (_updateFunc != null)
-                    {
-                        await _updateFunc.Invoke(new ServerSpeedItem
+                        int used = 0; ValueWebSocketReceiveResult res;
+                        do
                         {
-                            ProxyUp = (long)(up / 1000),
-                            ProxyDown = (long)(down / 1000),
-                        }).ConfigureAwait(false);
+                            if (used == buffer.Length) throw new InvalidDataException("Oversized traffic frame.");
+                            res = await ws.ReceiveAsync(buffer.AsMemory(used), token).ConfigureAwait(false);
+                            used += res.Count;
+                        } while (!res.EndOfMessage && res.MessageType != WebSocketMessageType.Close);
+                        if (res.MessageType == WebSocketMessageType.Close || owner != TrafficSession.Capture(_config) || !AppManager.Instance.IsRunningCore(ECoreType.sing_box)) break;
+                        if (res.MessageType != WebSocketMessageType.Text ||
+                            TrafficMeasurement.Clash(buffer.AsMemory(0, used)) is not { } rate) continue;
+                        // Clash /traffic publishes one second of traffic in bytes per direction, not cumulative counters.
+                        await _update(TrafficSession.ToDto(owner, new MeasuredTraffic(rate, rate), Stopwatch.GetTimestamp())).ConfigureAwait(false);
                     }
                 }
-            }
-            catch (OperationCanceledException) when (token.IsCancellationRequested)
-            {
-                break;
-            }
-            catch
-            {
-                await Task.Delay(3000, token).ConfigureAwait(false);
+                catch (Exception e) when (e is WebSocketException or HttpRequestException or IOException or InvalidDataException) { }
+                await Task.Delay(1000, token).ConfigureAwait(false);
             }
         }
-    }
-
-    private void ParseOutput(string source, out ulong up, out ulong down)
-    {
-        up = 0;
-        down = 0;
-        try
-        {
-            var trafficItem = JsonUtils.Deserialize<TrafficItem>(source);
-            if (trafficItem != null)
-            {
-                up = trafficItem.Up;
-                down = trafficItem.Down;
-            }
-        }
-        catch
-        {
-        }
+        catch (OperationCanceledException) when (token.IsCancellationRequested) { }
     }
 }

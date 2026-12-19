@@ -20,9 +20,12 @@ public static class ConnectionHandler
     /// </summary>
     private static async Task<string?> GetIPInfo()
     {
+        // A separate proxied connection observes this core generation, not a reused previous tunnel.
+        var handler = HttpClientHelper.CreateSocketsHttpHandler(true);
+        handler.AllowAutoRedirect = false;
         using var downloadHandle = new DownloadService
         {
-            Handler = HttpClientHelper.CreateSocketsHttpHandler(true, new()),
+            Handler = handler,
             DisposeHandler = true,
         };
         var ipInfo = await GetIPInfo(downloadHandle);
@@ -92,12 +95,13 @@ public static class ConnectionHandler
             for (var i = 0; i < 2; i++)
             {
                 var timer = Stopwatch.StartNew();
-                await client.GetAsync(url, linkedToken).ConfigureAwait(false);
+                using var response = await client.GetAsync(url, HttpCompletionOption.ResponseHeadersRead, linkedToken).ConfigureAwait(false);
+                if (!response.IsSuccessStatusCode) continue;
                 timer.Stop();
-                oneTime.Add((int)timer.Elapsed.TotalMilliseconds);
+                oneTime.Add(Math.Max(1, (int)timer.Elapsed.TotalMilliseconds));
                 await Task.Delay(100, linkedToken);
             }
-            responseTime = oneTime.Where(x => x > 0).OrderBy(x => x).FirstOrDefault();
+            responseTime = oneTime.Count > 0 ? oneTime.Min() : -1;
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
@@ -168,27 +172,17 @@ public static class ConnectionHandler
         try
         {
             var url = ConfigTextHandler.Config.SpeedTestItem.IPAPIUrl;
-            if (url.IsNullOrEmpty())
+            if (!Uri.TryCreate(url, UriKind.Absolute, out var uri) ||
+                !(uri.Scheme == Uri.UriSchemeHttps || uri.Scheme == Uri.UriSchemeHttp && uri.IsLoopback)) return null;
+            // Never fall back to a direct download if the verified route breaks. One bounded
+            // request; no raw provider output is ever inserted into the UI.
+            using var client = new HttpClient(downloadHandle.Handler, disposeHandler: false)
             {
-                return null;
-            }
-
-            var result = await downloadHandle.TryDownloadString(url, cancellationToken);
-            if (result == null)
-            {
-                return null;
-            }
-
-            var ipInfo = JsonUtils.Deserialize<IPAPIInfo>(result);
-            if (ipInfo == null)
-            {
-                return null;
-            }
-
-            var ip = ipInfo.ip ?? ipInfo.clientIp ?? ipInfo.ip_addr ?? ipInfo.query;
-            var country = ipInfo.country_code ?? ipInfo.country ?? ipInfo.countryCode ?? ipInfo.location?.country_code ?? ipInfo.location?.country ?? "unknown";
-
-            return new IpInfoResult(country, ip);
+                Timeout = TimeSpan.FromSeconds(4), MaxResponseContentBufferSize = 64 * 1024
+            };
+            var json = await client.GetStringAsync(uri, cancellationToken).ConfigureAwait(false);
+            var result = ExitIdentity.Parse(json);
+            return result is { } observed ? new IpInfoResult(observed.Country, observed.Address) : null;
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {

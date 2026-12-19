@@ -2,6 +2,7 @@
     x:Class="ArasClient.Desktop.Views.OptionSettingView"
     xmlns="https://github.com/avaloniaui"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:views="using:ArasClient.Desktop.Views"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:dd="clr-namespace:ArasClient.Desktop.DesignData"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
@@ -11,7 +12,32 @@
     x:DataType="vms:OptionSettingViewModel"
     Design.DataContext="{x:Static dd:DesignData.OptionSetting}"
     mc:Ignorable="d">
-    <Border Classes="ArasIosSettings" CornerRadius="20" ClipToBounds="True" Background="Transparent">
+    <UserControl.Styles>
+<Style Selector="Border.ReferenceSettings TextBlock.ArasSettingsSectionHeader"><Setter Property="FontSize" Value="20"/><Setter Property="FontWeight" Value="Bold"/><Setter Property="LetterSpacing" Value="-0.3"/><Setter Property="Foreground" Value="{DynamicResource M3PrimaryBrush}"/><Setter Property="Margin" Value="4,0,0,0"/></Style>
+<Style Selector="Border.ReferenceSettings Border.ArasSettingsGroup"><Setter Property="Background" Value="{DynamicResource M3SurfaceContainerBrush}"/><Setter Property="CornerRadius" Value="17"/><Setter Property="BorderThickness" Value="0"/><Setter Property="ClipToBounds" Value="True"/></Style>
+<Style Selector="Border.ReferenceSettings Border.ArasSettingRow"><Setter Property="Background" Value="{DynamicResource M3SurfaceContainerBrush}"/><Setter Property="MinHeight" Value="46"/><Setter Property="Padding" Value="12,5"/></Style>
+<Style Selector="Border.ReferenceSettings Border.ArasSettingRowTall"><Setter Property="MinHeight" Value="46"/><Setter Property="Padding" Value="12,5"/></Style>
+<Style Selector="Border.ReferenceSettings Border.ArasSettingDivider"><Setter Property="Height" Value="1"/><Setter Property="Background" Value="{DynamicResource M3BackgroundBrush}"/><Setter Property="Margin" Value="0"/></Style>
+<Style Selector="Border.ReferenceSettings TextBlock.ArasSettingLabel"><Setter Property="Foreground" Value="{DynamicResource M3OnSurfaceBrush}"/><Setter Property="FontSize" Value="15"/><Setter Property="FontWeight" Value="SemiBold"/><Setter Property="TextWrapping" Value="Wrap"/></Style>
+<Style Selector="Border.ReferenceSettings Border.ReferenceIcon"><Setter Property="Background" Value="{DynamicResource M3TertiaryBrush}"/></Style>
+<Style Selector="Border.ReferenceSettings Border.ReferenceIcon PathIcon"><Setter Property="Foreground" Value="{DynamicResource M3OnTertiaryBrush}"/></Style>
+<Style Selector="Border.ReferenceSettings Border.ReferenceIcon.Alt"><Setter Property="Background" Value="{DynamicResource M3PrimaryBrush}"/></Style>
+<Style Selector="Border.ReferenceSettings Border.ReferenceIcon.Alt PathIcon"><Setter Property="Foreground" Value="{DynamicResource M3OnPrimaryBrush}"/></Style>
+<Style Selector="Border.ReferenceSettings Button.ArasSettingsPrimary"><Setter Property="Background" Value="{DynamicResource M3PrimaryBrush}"/><Setter Property="Foreground" Value="{DynamicResource M3OnPrimaryBrush}"/><Setter Property="FontWeight" Value="Bold"/><Setter Property="MinHeight" Value="45"/><Setter Property="CornerRadius" Value="24"/></Style>
+<Style Selector="Border.ReferenceSettings Button.ArasSettingsSecondary"><Setter Property="Background" Value="{DynamicResource M3SurfaceContainerHighestBrush}"/><Setter Property="Foreground" Value="{DynamicResource M3OnSurfaceBrush}"/><Setter Property="FontWeight" Value="SemiBold"/><Setter Property="MinHeight" Value="45"/><Setter Property="CornerRadius" Value="24"/></Style>
+<Style Selector="Border.ReferenceSettings TabControl.ArasSettingsTabs > TabItem"><Setter Property="Background" Value="{DynamicResource M3SurfaceContainerHighBrush}"/><Setter Property="Foreground" Value="{DynamicResource M3OnSurfaceBrush}"/><Setter Property="FontWeight" Value="SemiBold"/><Setter Property="CornerRadius" Value="22"/><Setter Property="Padding" Value="14,6"/><Setter Property="MinHeight" Value="34"/><Setter Property="BorderThickness" Value="0"/></Style>
+<Style Selector="Border.ReferenceSettings TabControl.ArasSettingsTabs > TabItem:selected"><Setter Property="Background" Value="{DynamicResource M3PrimaryBrush}"/><Setter Property="Foreground" Value="{DynamicResource M3OnPrimaryBrush}"/><Setter Property="FontWeight" Value="Bold"/></Style>
+<Style Selector="Border.ReferenceSettings TabControl.ArasSettingsTabs > TabItem:focus-visible"><Setter Property="BorderThickness" Value="2"/><Setter Property="BorderBrush" Value="{DynamicResource M3SecondaryBrush}"/></Style>
+<Style Selector="Border.ReferenceSettings TabControl.ArasSettingsTabs">
+<Setter Property="ItemsPanel"><ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="6"/></ItemsPanelTemplate></Setter>
+<Setter Property="Template"><ControlTemplate><DockPanel>
+<ScrollViewer DockPanel.Dock="Top" Margin="0,4,0,2" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
+<ItemsPresenter Name="PART_ItemsPresenter" ItemsPanel="{TemplateBinding ItemsPanel}"/>
+</ScrollViewer>
+<ContentPresenter Name="PART_SelectedContentHost" HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}" VerticalContentAlignment="{TemplateBinding VerticalContentAlignment}" Content="{TemplateBinding SelectedContent}" ContentTemplate="{TemplateBinding SelectedContentTemplate}"/>
+</DockPanel></ControlTemplate></Setter></Style>
+</UserControl.Styles>
+    <Border x:Name="referenceSheetChrome" Classes="ArasIosSettings" CornerRadius="20" ClipToBounds="True" Background="Transparent">
     <Grid>
         <ExperimentalAcrylicBorder
             x:Name="optAcrylicBackdrop"
@@ -37,6 +63,10 @@
             IsHitTestVisible="False"
             IsVisible="False" />
         <DockPanel x:Name="sheetBody" Margin="12,14,12,14">
+            <StackPanel x:Name="referenceBrand" IsVisible="False" DockPanel.Dock="Top" Orientation="Horizontal" Spacing="6" Margin="3,0,3,5">
+               <Image Width="23" Height="23" Source="/Assets/ArasClientLogo.png" Stretch="Uniform"/>
+               <TextBlock Text="ArasClient" FontSize="15" FontWeight="Bold" VerticalAlignment="Center" Foreground="{DynamicResource M3OnSurfaceBrush}"/>
+            </StackPanel>
             <!-- Frameless Draggable Modal Header -->
             <Border
                 x:Name="brdOptHeader"
@@ -58,7 +88,7 @@
                         ToolTip.Tip="Close">
                         <PathIcon Width="11" Height="11" Data="{StaticResource aras_close}" />
                     </Button>
-                    <TextBlock
+                    <TextBlock x:Name="sheetHeading"
                         VerticalAlignment="Center"
                         FontSize="27"
                         FontWeight="Bold"
@@ -642,7 +672,7 @@
                                     <Border Classes="ArasSettingDivider" />
                                     <Border Classes="ArasSettingRow">
                                         <Grid ColumnDefinitions="*,Auto">
-                                            <TextBlock Classes="ArasSettingLabel" Text="{x:Static resx:ResUI.TbSettingsDoubleClick2Activate}" />
+                                            <TextBlock Classes="ArasSettingLabel" Text="{x:Static views:LibraryCopy.SelectOnDoubleClick}" />
                                             <ToggleSwitch x:Name="togDoubleClick2Activate" Grid.Column="1" HorizontalAlignment="Right" VerticalAlignment="Center" />
                                         </Grid>
                                     </Border>
@@ -1057,6 +1087,9 @@
             <TabItem Header="Theme">
                 <ScrollViewer Padding="0,0,4,4" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
                     <StackPanel Margin="2,10,4,14" Spacing="14">
+                        <Button x:Name="referencePaletteLaunch" IsVisible="False" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" MinHeight="46" Padding="15,8" CornerRadius="23" Background="{DynamicResource M3PrimaryBrush}" Foreground="{DynamicResource M3OnPrimaryBrush}">
+                            <Grid ColumnDefinitions="Auto,*,Auto"><PathIcon Data="{StaticResource aras_sliders}" Width="18" Height="18"/><TextBlock x:Name="referencePaletteLabel" Grid.Column="1" Margin="12,0" VerticalAlignment="Center" FontWeight="Bold" Text="Material palettes"/><PathIcon Grid.Column="2" Width="14" Height="14" Data="{StaticResource aras_chevron_right}"/></Grid>
+                        </Button>
                         <Border Padding="16,14" Classes="ArasSubCard">
                             <StackPanel Spacing="8">
                                 <Border

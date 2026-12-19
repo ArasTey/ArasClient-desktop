@@ -11,3 +11,7 @@ TestResults/
 .idea/
 .DS_Store
 Thumbs.db
+
+# Python proof helpers
+__pycache__/
+*.py[cod]

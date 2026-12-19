@@ -13,7 +13,7 @@
     Design.DataContext="{x:Static dd:DesignData.Msg}"
     mc:Ignorable="d">
     <lg:LiquidGlassSurface Classes="IosGlassCard" CornerRadius="16">
-        <Border Padding="10">
+        <Border Classes="refLogSurface">
         <DockPanel>
             <!-- Clean Compact 2-Row iOS Activity Header -->
             <StackPanel Margin="2,2,2,8" DockPanel.Dock="Top" Spacing="6">
@@ -29,7 +29,7 @@
                                 FontWeight="Medium"
                                 Foreground="{DynamicResource ArasTextSecondaryBrush}"
                                 Text="Live" />
-                            <ToggleSwitch
+                            <ToggleSwitch AutomationProperties.Name="Live log updates"
                                 x:Name="togAutoRefresh"
                                 IsChecked="True"
                                 Theme="{DynamicResource SimpleToggleSwitch}" />
@@ -41,7 +41,7 @@
                                 FontWeight="Medium"
                                 Foreground="{DynamicResource ArasTextSecondaryBrush}"
                                 Text="Follow" />
-                            <ToggleSwitch
+                            <ToggleSwitch AutomationProperties.Name="Follow newest log entry"
                                 x:Name="togScrollToEnd"
                                 IsChecked="True"
                                 Theme="{DynamicResource SimpleToggleSwitch}" />
@@ -52,10 +52,8 @@
                         VerticalAlignment="Center"
                         Orientation="Horizontal"
                         Spacing="7">
-                        <TextBlock
+                        <TextBlock AutomationProperties.HeadingLevel="1" Classes="refLogTitle"
                             VerticalAlignment="Center"
-                            FontSize="19"
-                            FontWeight="Bold"
                             Foreground="{DynamicResource ArasTextPrimaryBrush}"
                             Text="Logs" />
                     </StackPanel>
@@ -67,26 +65,24 @@
                         DockPanel.Dock="Right"
                         Orientation="Horizontal"
                         Spacing="2">
-                        <Button
+                        <Button AutomationProperties.Name="Copy all logs"
                             x:Name="btnCopy"
-                            Classes="IconButton"
+                            Classes="IconButton refLogAction"
                             Click="menuMsgViewCopyAll_Click"
                             ToolTip.Tip="Copy all logs">
                             <PathIcon Data="{StaticResource aras_copy}" />
                         </Button>
-                        <Button
+                        <Button AutomationProperties.Name="Clear logs"
                             x:Name="btnClear"
-                            Classes="IconButton IconButtonDanger"
+                            Classes="IconButton IconButtonDanger refLogAction"
                             Click="menuMsgViewClear_Click"
                             ToolTip.Tip="Clear logs">
                             <PathIcon Data="{StaticResource aras_trash}" />
                         </Button>
                     </StackPanel>
 
-                    <TextBox
+                    <TextBox AutomationProperties.Name="Filter logs" Classes="refLogFilter"
                         x:Name="cmbMsgFilter"
-                        Height="36"
-                        CornerRadius="12"
                         VerticalContentAlignment="Center"
                         PlaceholderText="Filter..."
                         ToolTip.Tip="{x:Static resx:ResUI.MsgFilterTitle}" />
@@ -94,7 +90,7 @@
             </StackPanel>
 
             <!-- Collapsible Missing-Core Diagnostic Alert Banner -->
-            <Border
+            <Border AutomationProperties.LiveSetting="Polite"
                 x:Name="brdCoreAlert"
                 Margin="0,0,0,8"
                 Padding="12,9"
@@ -172,13 +168,9 @@
             </Border>
 
             <!-- Clean Activity Stream Container -->
-            <Border
-                Background="{DynamicResource ArasInputBgBrush}"
-                BorderBrush="{DynamicResource ArasHairlineBrush}"
-                BorderThickness="1"
-                CornerRadius="14"
-                Padding="9,7">
-                <avaloniaEdit:TextEditor
+            <Border Classes="refLogWell"
+                BorderThickness="1">
+                <avaloniaEdit:TextEditor AutomationProperties.Name="Log output"
                     Name="txtMsg"
                     FontFamily="Consolas, JetBrains Mono, monospace"
                     FontSize="12"

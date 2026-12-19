@@ -36,7 +36,7 @@ printf '%s  %s\n' \
 chmod 755 "$work/$name/bin/"{xray/xray,sing_box/sing-box}
 src="$(cd -- "$(dirname -- "$0")/.." && pwd)"
 cp "$src/LICENSE" "$work/$name/licenses/Application-GPL-3.0.txt"
-cp "$src/v2rayN/v2rayN.Desktop/Assets/Material3Fonts/OFL.txt" "$work/$name/licenses/Roboto-Flex-OFL.txt"
+cp "$src/v2rayN.Desktop/Assets/Material3Fonts/OFL.txt" "$work/$name/licenses/Roboto-Flex-OFL.txt"
 cp "$src/secure-release/Linux-x64-Core-SHA256SUMS.txt" "$work/$name/licenses/"
 cp "$src/secure-release/licenses/"{Inter-OFL,Vazirmatn-OFL}.txt "$work/$name/licenses/"
 if [[ -n "${DOTNET_ROOT:-}" ]]; then

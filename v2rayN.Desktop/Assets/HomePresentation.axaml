@@ -137,24 +137,10 @@
 
     <!-- Expressive: a tonal surface hierarchy, generous targets and a fixed connection-stage footprint. -->
     <Style Selector="StackPanel.m3Home Border.heroSurface">
-        <Setter Property="Padding" Value="12,10,12,12" />
-        <Setter Property="Background" Value="{DynamicResource M3DisconnectedContainerBrush}" />
-        <Setter Property="CornerRadius" Value="28" />
-        <Setter Property="BorderThickness" Value="0" />
-    </Style>
-    <Style Selector="StackPanel.m3Home Border.heroSurface.tonalMotion">
-        <Setter Property="Transitions">
-            <Transitions><BrushTransition Property="Background" Duration="0:0:0.32" Easing="CubicEaseOut" /></Transitions>
-        </Setter>
-    </Style>
-    <Style Selector="StackPanel.m3Home Border.heroSurface.connecting">
-        <Setter Property="Background" Value="{DynamicResource M3ConnectingContainerBrush}" />
-    </Style>
-    <Style Selector="StackPanel.m3Home Border.heroSurface.connected">
-        <Setter Property="Background" Value="{DynamicResource M3ConnectedContainerBrush}" />
-    </Style>
-    <Style Selector="StackPanel.m3Home Border.heroSurface.failed">
-        <Setter Property="Background" Value="{DynamicResource M3ErrorContainerBrush}" />
+        <Setter Property="Padding" Value="0,3,0,2"/>
+        <Setter Property="Background" Value="Transparent"/>
+        <Setter Property="BorderThickness" Value="0"/>
+        <Setter Property="CornerRadius" Value="0"/>
     </Style>
     <Style Selector="StackPanel.m3Home StackPanel.heroFlow">
         <Setter Property="Spacing" Value="2" />
@@ -170,21 +156,21 @@
     <Style Selector="StackPanel.m3Home TextBlock.heroStatus">
         <Setter Property="FontSize" Value="29" />
         <Setter Property="FontWeight" Value="Bold" />
-        <Setter Property="LetterSpacing" Value="-0.65" />
+        <Setter Property="LetterSpacing" Value="-1.25" />
         <Setter Property="TextAlignment" Value="Center" />
-        <Setter Property="TextTrimming" Value="CharacterEllipsis" />
-        <Setter Property="MaxWidth" Value="298" />
+        <Setter Property="TextTrimming" Value="None" />
+        <Setter Property="MaxWidth" Value="Infinity" />
     </Style>
     <Style Selector="StackPanel.m3Home TextBlock.heroStatus.narrow">
         <Setter Property="FontSize" Value="25" />
-        <Setter Property="MaxWidth" Value="211" />
+        <Setter Property="MaxWidth" Value="Infinity" />
     </Style>
     <Style Selector="StackPanel.m3Home StackPanel.heroAnnotations">
         <Setter Property="Spacing" Value="0" />
     </Style>
     <Style Selector="StackPanel.m3Home StackPanel.heroModeStack">
-        <Setter Property="Orientation" Value="Vertical" />
-        <Setter Property="Spacing" Value="1" />
+        <Setter Property="Orientation" Value="Horizontal" />
+        <Setter Property="Spacing" Value="6" />
     </Style>
     <Style Selector="StackPanel.m3Home Border.heroTimer">
         <Setter Property="Padding" Value="0" />
@@ -194,18 +180,20 @@
     <Style Selector="StackPanel.m3Home TextBlock.heroTimeText">
         <Setter Property="HorizontalAlignment" Value="Center" />
         <Setter Property="TextAlignment" Value="Center" />
-        <Setter Property="FontSize" Value="13" />
+        <Setter Property="FontSize" Value="14" />
         <Setter Property="FontWeight" Value="Bold" />
-        <Setter Property="Foreground" Value="{DynamicResource M3SuccessBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource M3OnSurfaceBrush}" />
     </Style>
     <Style Selector="StackPanel.m3Home Button.heroMode">
-        <Setter Property="Padding" Value="12,3" />
+        <Setter Property="Padding" Value="7,2" />
         <Setter Property="MinHeight" Value="30" />
         <Setter Property="HorizontalAlignment" Value="Center" />
         <Setter Property="CornerRadius" Value="15" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
     </Style>
     <Style Selector="StackPanel.m3Home TextBlock.heroModeText">
-        <Setter Property="FontSize" Value="12" />
+        <Setter Property="FontSize" Value="14" />
         <Setter Property="FontWeight" Value="SemiBold" />
     </Style>
     <Style Selector="StackPanel.m3Home Ellipse.heroDot">
@@ -272,17 +260,19 @@
         <Setter Property="FontSize" Value="12" />
     </Style>
     <Style Selector="StackPanel.m3Home Border.groupSurface">
-        <Setter Property="Padding" Value="2,3" />
-        <Setter Property="CornerRadius" Value="19" />
-        <Setter Property="Background" Value="{DynamicResource M3SurfaceContainerBrush}" />
+        <Setter Property="Padding" Value="0" />
+        <Setter Property="CornerRadius" Value="0" />
+        <Setter Property="Background" Value="Transparent" />
         <Setter Property="BorderThickness" Value="0" />
     </Style>
     <Style Selector="StackPanel.m3Home Button.groupRow">
-        <Setter Property="Padding" Value="8,3" />
-        <Setter Property="MinHeight" Value="43" />
+        <Setter Property="Padding" Value="8,2" />
+        <Setter Property="MinHeight" Value="42" />
+            <Setter Property="Background" Value="{DynamicResource M3SurfaceContainerBrush}" />
+            <Setter Property="CornerRadius" Value="15" />
     </Style>
     <Style Selector="StackPanel.m3Home Grid.tunRow">
-        <Setter Property="Margin" Value="8,3" />
+        <Setter Property="Margin" Value="8,0" />
         <Setter Property="MinHeight" Value="42" />
     </Style>
     <Style Selector="StackPanel.m3Home Border.groupDiv">
@@ -291,7 +281,7 @@
     <Style Selector="StackPanel.m3Home PathIcon.tunIcon">
         <Setter Property="Width" Value="22" />
         <Setter Property="Height" Value="22" />
-        <Setter Property="Foreground" Value="{DynamicResource M3SuccessBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource M3PrimaryBrush}" />
         <Setter Property="Data" Value="{StaticResource MaterialtunIcon}" />
     </Style>
     <Style Selector="StackPanel.m3Home Border.tunIconPlate">
@@ -300,7 +290,7 @@
     <Style Selector="StackPanel.m3Home PathIcon.routingIcon">
         <Setter Property="Width" Value="22" />
         <Setter Property="Height" Value="22" />
-        <Setter Property="Foreground" Value="{DynamicResource M3WarningBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource M3DownloadBrush}" />
         <Setter Property="Data" Value="{StaticResource MaterialroutingIcon}" />
     </Style>
     <Style Selector="StackPanel.m3Home Border.routingIconPlate">
@@ -360,12 +350,48 @@
         <Setter Property="Height" Value="72" />
     </Style>
     <Style Selector="StackPanel.m3Home.roomy Grid.tunRow">
-        <Setter Property="MinHeight" Value="49" />
+        <Setter Property="MinHeight" Value="44" />
     </Style>
     <Style Selector="StackPanel.m3Home.roomy Button.groupRow">
-        <Setter Property="MinHeight" Value="50" />
+        <Setter Property="MinHeight" Value="44" />
     </Style>
     <Style Selector="StackPanel.m3Home.roomy TextBlock.groupTitle">
         <Setter Property="FontSize" Value="15" />
+    </Style>
+    <!-- Material-only semantic overrides: leave the nine existing themes untouched. -->
+    <Style Selector="StackPanel.m3Home Button.m3ServerSelector">
+        <Setter Property="Background" Value="{DynamicResource M3ServerSelectorBrush}"/>
+        <Setter Property="Foreground" Value="{DynamicResource M3OnServerSelectorBrush}"/>
+        <Setter Property="Padding" Value="17,7"/>
+        <Setter Property="CornerRadius" Value="26"/>
+        <Setter Property="BorderThickness" Value="0"/>
+        <Setter Property="Height" Value="51"/>
+    </Style>
+    <Style Selector="StackPanel.m3Home Button.m3ServerSelector.online">
+        <Setter Property="Background" Value="{DynamicResource M3ConnectedBrush}"/>
+        <Setter Property="Foreground" Value="{DynamicResource M3OnConnectedBrush}"/>
+    </Style>
+    <Style Selector="StackPanel.m3Home Button.m3ServerSelector:pointerover /template/ ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource M3ServerSelectorBrush}"/>
+        <Setter Property="Opacity" Value=".94"/>
+    </Style>
+    <Style Selector="StackPanel.m3Home Button.m3ServerSelector.online:pointerover /template/ ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource M3ConnectedBrush}"/>
+    </Style>
+    <Style Selector="StackPanel.m3Home Button.m3ServerSelector:focus-visible">
+        <Setter Property="BorderThickness" Value="2"/>
+        <Setter Property="BorderBrush" Value="{DynamicResource M3OnSurfaceBrush}"/>
+    </Style>
+    <Style Selector="StackPanel.m3Home TextBlock#txtConnectStatus">
+        <Setter Property="Foreground" Value="{DynamicResource M3OnSurfaceBrush}"/>
+        <Setter Property="FontWeight" Value="Bold"/>
+    </Style>
+
+    <Style Selector="StackPanel.m3Home Border.m3TunTile">
+        <Setter Property="Background" Value="{DynamicResource M3SurfaceContainerBrush}"/>
+        <Setter Property="CornerRadius" Value="15"/>
+    </Style>
+    <Style Selector="StackPanel.m3Home TextBlock.m3HideSubtitle">
+        <Setter Property="IsVisible" Value="False"/>
     </Style>
 </Styles>

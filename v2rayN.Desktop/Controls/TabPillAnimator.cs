@@ -61,10 +61,10 @@ internal sealed class TabPillState(TemplatedControl tabs)
         _tabs.AttachedToVisualTree += OnAttached;
         _tabs.DetachedFromVisualTree += OnDetached;
         _tabs.TemplateApplied += OnTemplateApplied;
-        _tabs.LayoutUpdated += OnLayoutUpdated;
         if (_tabs is SelectingItemsControl selectable) selectable.SelectionChanged += OnSelectionChanged;
         if (_tabs.IsAttachedToVisualTree())
         {
+            _tabs.LayoutUpdated += OnLayoutUpdated;
             _tabs.ApplyTemplate();
             if (_indicator is null) ResolveParts();
             Update();
@@ -85,11 +85,16 @@ internal sealed class TabPillState(TemplatedControl tabs)
 
     private void OnAttached(object? sender, VisualTreeAttachmentEventArgs e)
     {
+        _tabs.LayoutUpdated += OnLayoutUpdated;
         if (_indicator is null) ResolveParts();
         Update();
     }
 
-    private void OnDetached(object? sender, VisualTreeAttachmentEventArgs e) => ReleaseParts();
+    private void OnDetached(object? sender, VisualTreeAttachmentEventArgs e)
+    {
+        _tabs.LayoutUpdated -= OnLayoutUpdated;
+        ReleaseParts();
+    }
 
     private void OnTemplateApplied(object? sender, TemplateAppliedEventArgs e)
     {
@@ -159,9 +164,29 @@ internal sealed class TabPillState(TemplatedControl tabs)
         _indicatorMatrix.Matrix = new Matrix(Math.Max(.0001, _paintWidth / _layoutWidth), 0, 0, 1, _paintLeft, 0);
     }
 
+    private static double MeasureContentRight(SelectingItemsControl tabs, ItemsPresenter presenter)
+    {
+        // The two pill templates use a non-overlapping horizontal stack: its outermost
+        // containers bound the painted tabs. Check both ends for a mirrored (RTL) stack.
+        // Keep the full measurement for a virtualized or custom template.
+        if (presenter.Panel is StackPanel { Orientation: Avalonia.Layout.Orientation.Horizontal } panel &&
+            panel.Spacing >= 0 && panel.Children.Count == tabs.ItemCount &&
+            tabs.ContainerFromIndex(0) is Control first && first.Bounds.Width > 0 &&
+            tabs.ContainerFromIndex(tabs.ItemCount - 1) is Control last && last.Bounds.Width > 0 &&
+            first.TranslatePoint(default, presenter) is { } a && last.TranslatePoint(default, presenter) is { } b)
+            return Math.Max(0, Math.Max(a.X + first.Bounds.Width, b.X + last.Bounds.Width));
+
+        var extent = 0.0;
+        for (var i = 0; i < tabs.ItemCount; i++)
+            if (tabs.ContainerFromIndex(i) is Control item && item.Bounds.Width > 0 &&
+                item.TranslatePoint(default, presenter) is { } point)
+                extent = Math.Max(extent, point.X + item.Bounds.Width);
+        return extent;
+    }
+
     private void Update()
     {
-        if (_indicator is null || _itemsPresenter is null || _viewport is null ||
+        if (!_tabs.IsEffectivelyVisible || _indicator is null || _itemsPresenter is null || _viewport is null ||
             _position is null || _width is null || _scroll is null || _tabs is not SelectingItemsControl selectable) return;
         var index = selectable.SelectedIndex;
         if (index < 0 || selectable.ContainerFromIndex(index) is not Control selected ||
@@ -173,13 +198,7 @@ internal sealed class TabPillState(TemplatedControl tabs)
         var viewportWidth = _viewport.Bounds.Width;
         // Match the official label-sized tab layout, but center overflowing selections only
         // to the actual measured extent; no hard-coded label counts or width arithmetic.
-        var contentWidth = 0.0;
-        for (var i = 0; i < selectable.ItemCount; i++)
-        {
-            if (selectable.ContainerFromIndex(i) is Control item && item.Bounds.Width > 0 &&
-                item.TranslatePoint(default, _itemsPresenter) is { } point)
-                contentWidth = Math.Max(contentWidth, point.X + item.Bounds.Width);
-        }
+        var contentWidth = MeasureContentRight(selectable, _itemsPresenter);
 
         var offset = Math.Clamp(x + width / 2 - viewportWidth / 2, 0, Math.Max(0, contentWidth - viewportWidth));
         var selectionChanged = index != _lastIndex;
