@@ -2,125 +2,68 @@ namespace ServiceLib.Services.Statistics;
 
 public class StatisticsXrayService
 {
-    private const long linkBase = 1024;
-    private ServerSpeedItem _serverSpeedItem = new();
+    private readonly CancellationTokenSource _cts = new();
+    private readonly Task _worker;
     private readonly Config _config;
-    private CancellationTokenSource? _cts;
-    private readonly Func<ServerSpeedItem, Task>? _updateFunc;
-    private string Url => $"{Global.HttpProtocol}{Global.Loopback}:{AppManager.Instance.StatePort}/debug/vars";
-    private static readonly string _tag = "StatisticsXrayService";
+    private readonly TrafficOwner? _owner;
+    private readonly Func<ServerSpeedItem, Task> _update;
+    public StatisticsXrayService(Config config, Func<ServerSpeedItem, Task> updateFunc) : this(config, updateFunc, null) { }
 
-    public StatisticsXrayService(Config config, Func<ServerSpeedItem, Task> updateFunc)
+    internal StatisticsXrayService(Config config, Func<ServerSpeedItem, Task> updateFunc, TrafficOwner? owner)
     {
-        _config = config;
-        _updateFunc = updateFunc;
-
-        Task.Run(Run);
+        _config = config; _update = updateFunc; _owner = owner;
+        var token = _cts.Token;
+        _worker = Task.Run(() => Run(token));
     }
 
+    private int _closed;
     public void Close()
     {
-        try
-        {
-            _cts?.Cancel();
-            _cts?.Dispose();
-            _cts = null;
-        }
-        catch (Exception ex)
-        {
-            Logging.SaveLog(_tag, ex);
-        }
+        if (Interlocked.Exchange(ref _closed, 1) != 0) return;
+        _cts.Cancel();
+        _ = _worker.ContinueWith(_ => _cts.Dispose(), TaskScheduler.Default);
     }
 
-    private async Task Run()
+    private async Task Run(CancellationToken token)
     {
-        Close();
-        _cts = new CancellationTokenSource();
-        var token = _cts.Token;
-
+        var sampler = new TrafficMeasurement();
         using var timer = new PeriodicTimer(TimeSpan.FromSeconds(1));
-        while (await timer.WaitForNextTickAsync(token).ConfigureAwait(false))
-        {
-            try
-            {
-                if (AppManager.Instance.RunningCoreType != ECoreType.Xray)
-                {
-                    continue;
-                }
-
-                //var result = await HttpClientHelper.Instance.TryGetAsync(Url, token);
-                using var httpClient = HttpClientHelper.Instance.GetHttpClient(false);
-                var result = await httpClient.GetStringAsync(Url, token).ConfigureAwait(false);
-                if (result != null)
-                {
-                    var server = ParseOutput(result) ?? new ServerSpeedItem();
-                    await _updateFunc!.Invoke(server);
-                }
-            }
-            catch (OperationCanceledException) when (token.IsCancellationRequested)
-            {
-                break;
-            }
-            catch
-            {
-                await Task.Delay(3000, token).ConfigureAwait(false);
-            }
-        }
-    }
-
-    private ServerSpeedItem? ParseOutput(string result)
-    {
+        HttpClient? client = null;
         try
         {
-            var source = JsonUtils.Deserialize<V2rayMetricsVars>(result);
-            if (source?.stats?.outbound == null)
+            // The first read anchors the counters; it cannot publish a rate by itself.
+            // Sample immediately on owned startup so the first rate needs only one tick.
+            var firstOwnedRead = _owner.HasValue;
+            while (!token.IsCancellationRequested &&
+                   (firstOwnedRead || await timer.WaitForNextTickAsync(token).ConfigureAwait(false)))
             {
-                return null;
-            }
-
-            ServerSpeedItem server = new();
-            foreach (var key in source.stats.outbound.Keys.Cast<string>())
-            {
-                var value = source.stats.outbound[key];
-                if (value == null)
+                firstOwnedRead = false;
+                var session = TrafficSession.Capture(_config);
+                if (_owner is { } expected && session != expected) return;
+                if (AppManager.Instance.RunningCoreType != ECoreType.Xray || session is not { } owner)
                 {
-                    continue;
+                    sampler.Reset(); continue;
                 }
-                var state = JsonUtils.Deserialize<V2rayMetricsVarsLink>(value.ToString());
-
-                if (key.StartsWith(Global.ProxyTag))
+                try
                 {
-                    server.ProxyUp += state.uplink / linkBase;
-                    server.ProxyDown += state.downlink / linkBase;
+                    if (client is null)
+                    {
+                        client = HttpClientHelper.Instance.GetHttpClient(false);
+                        client.Timeout = TimeSpan.FromSeconds(4);
+                        // The local stats endpoint can report many tagged outbounds. Bound accidental
+                        // oversized responses without holding a second UTF-16 copy of each JSON document.
+                        client.MaxResponseContentBufferSize = 4 * 1024 * 1024;
+                    }
+                    var result = await client.GetByteArrayAsync($"{Global.HttpProtocol}{Global.Loopback}:{AppManager.Instance.StatePort}/debug/vars", token).ConfigureAwait(false);
+                    var stamp = Stopwatch.GetTimestamp();
+                    if (owner != TrafficSession.Capture(_config) || TrafficMeasurement.Xray(result) is not { } counters) continue;
+                    var value = sampler.Observe(owner, counters, stamp, Stopwatch.Frequency);
+                    if (value is { } m) await _update(TrafficSession.ToDto(owner, m, stamp)).ConfigureAwait(false);
                 }
-                else if (key == Global.DirectTag)
-                {
-                    server.DirectUp = state.uplink / linkBase;
-                    server.DirectDown = state.downlink / linkBase;
-                }
+                catch (Exception e) when (e is HttpRequestException or IOException || e is OperationCanceledException && !token.IsCancellationRequested) { }
             }
-
-            if (server.DirectDown < _serverSpeedItem.DirectDown || server.ProxyDown < _serverSpeedItem.ProxyDown)
-            {
-                _serverSpeedItem = new();
-                return null;
-            }
-
-            ServerSpeedItem curItem = new()
-            {
-                ProxyUp = server.ProxyUp - _serverSpeedItem.ProxyUp,
-                ProxyDown = server.ProxyDown - _serverSpeedItem.ProxyDown,
-                DirectUp = server.DirectUp - _serverSpeedItem.DirectUp,
-                DirectDown = server.DirectDown - _serverSpeedItem.DirectDown,
-            };
-            _serverSpeedItem = server;
-            return curItem;
         }
-        catch
-        {
-            // ignored
-        }
-
-        return null;
+        catch (OperationCanceledException) when (token.IsCancellationRequested) { }
+        finally { client?.Dispose(); }
     }
 }

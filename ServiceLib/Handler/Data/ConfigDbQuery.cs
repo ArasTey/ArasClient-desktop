@@ -15,6 +15,21 @@ public class ConfigDbQuery
             .ToListAsync();
     }
 
+    /// <summary>Only the local desktop workflow consumes this narrow, verified projection.</summary>
+    internal static async Task<List<SubItem>> SubscriptionSubItemsForDesktop()
+    {
+        const string sql = """
+            SELECT s.Id, s.Remarks, s.Url, s.Enabled, s.SubItemType, s.Sort,
+                   0 AS ReadComplete, s.rowid AS RowOrder
+              FROM SubItem s WHERE s.SubItemType = ?
+            UNION ALL SELECT ?, '', '', 0, 0, 0, 1, 0
+             ORDER BY ReadComplete, Sort, RowOrder
+            """;
+        var marker = VerifiedLocalRows.NewMarker();
+        var rows = await SQLiteHelper.Instance.QueryAsync<SubItem>(sql, (int)ESubItemType.Subscription, marker);
+        return VerifiedLocalRows.RequireComplete(rows, marker, static item => item.Id);
+    }
+
     public static async Task<SubItem?> GetSubItem(string? subid)
     {
         return await SQLiteHelper.Instance.TableAsync<SubItem>().FirstOrDefaultAsync(t => t.Id == subid);
@@ -37,7 +52,13 @@ public class ConfigDbQuery
         return (await ProfileItems(subid))?.Select(t => t.IndexId)?.ToList();
     }
 
-    public static async Task<List<ProfileItemModel>?> ProfileModels(string subid, string filter)
+    public static Task<List<ProfileItemModel>?> ProfileModels(string subid, string filter)
+        => ProfileModelsCore(subid, filter, requireComplete: false);
+
+    internal static Task<List<ProfileItemModel>?> ProfileModelsForDesktop(string subid, string filter)
+        => ProfileModelsCore(subid, filter, requireComplete: true);
+
+    private static async Task<List<ProfileItemModel>?> ProfileModelsCore(string subid, string filter, bool requireComplete)
     {
         var sql = @"select a.IndexId
                            ,a.ConfigType
@@ -47,8 +68,10 @@ public class ConfigDbQuery
                            ,a.Network
                            ,a.StreamSecurity
                            ,a.Subid
-                           ,b.remarks as subRemarks
-                        from ProfileItem a
+                           ,b.remarks as subRemarks";
+        if (requireComplete)
+            sql += ", 0 AS ReadComplete, a.rowid AS RowOrder";
+        sql += @" from ProfileItem a
                         left join SubItem b on a.subid = b.id
                         where 1=1 ";
         var args = new List<object>();
@@ -65,7 +88,14 @@ public class ConfigDbQuery
             args.Add(likePattern);
         }
 
-        return await SQLiteHelper.Instance.QueryAsync<ProfileItemModel>(sql, args.ToArray());
+        if (!requireComplete)
+            return await SQLiteHelper.Instance.QueryAsync<ProfileItemModel>(sql, args.ToArray());
+
+        var marker = VerifiedLocalRows.NewMarker();
+        sql += " UNION ALL SELECT ?, 0, '', '', 0, '', '', '', '', 1, 0 ORDER BY ReadComplete, RowOrder";
+        args.Add(marker);
+        var rows = await SQLiteHelper.Instance.QueryAsync<ProfileItemModel>(sql, args.ToArray());
+        return VerifiedLocalRows.RequireComplete(rows, marker, static row => row.IndexId);
     }
 
     public static async Task<ProfileItem?> GetProfileItem(string indexId)

@@ -1190,14 +1190,11 @@ public class Utils
                 return false;
             }
 
-            var tempPath = Path.Combine(basePath, "guiTemps");
-            if (!Directory.Exists(tempPath))
-            {
-                Directory.CreateDirectory(tempPath);
-            }
-            var fileName = Path.Combine(tempPath, GetGuid());
-            File.Create(fileName).Close();
-            File.Delete(fileName);
+            // Probe the portable directory without creating a persistent guiTemps
+            // directory. Normal temp storage is created lazily in the selected profile.
+            var fileName = Path.Combine(basePath, $".aras-write-test-{GetGuid()}");
+            using var probe = new FileStream(fileName, FileMode.CreateNew,
+                FileAccess.Write, FileShare.None, 1, FileOptions.DeleteOnClose);
         }
         catch (Exception)
         {

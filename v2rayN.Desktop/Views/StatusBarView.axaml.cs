@@ -12,12 +12,17 @@ public partial class StatusBarView : ReactiveUserControl<StatusBarViewModel>
     private static Config _config;
     private readonly PattnConnectionPresentation _connection = PattnConnectionPresentation.Instance;
     private long? _trafficEpoch;
+    private bool _hasTrafficSample;
+    private long _lastTrafficTimestamp;
+    private bool _materialProbeBusy;
+    private (long Epoch, string Id, int Delay)? _lastMaterialProbe;
     private bool _attached;
     private Window? _owner;
     private readonly List<Visual> _visibilityAncestors = new();
     private DateTimeOffset? _connectedSinceUtc;
     private readonly DispatcherTimer _sessionTimer;
     private readonly Action<string> _onThemeChanged;
+    private bool? _quickIconMaterial;
 
     public StatusBarView()
     {
@@ -26,8 +31,14 @@ public partial class StatusBarView : ReactiveUserControl<StatusBarViewModel>
         _config = ConfigTextHandler.Config;
 
         brdActiveNode.Tapped += TxtRunningServerDisplay_Tapped;
-        btnMaterialServer.Click += async (_, _) => await HandleServerCardAsync(openConfigsIfEmpty: true);
-        SizeChanged += (_, _) => txtConnectStatus.Classes.Set("narrow", Bounds.Width is > 0 and < 320);
+        btnMaterialServer.Click += (_, _) => (TopLevel.GetTopLevel(this) as MainWindow)?.ShowServerConfigurations();
+        materialLogAction.Click += (_, _) => (TopLevel.GetTopLevel(this) as MainWindow)?.ShowConnectionLogs();
+        materialTestLatency.Click += async (_, _) => await TestMaterialLatencyAsync();
+        SizeChanged += (_, _) =>
+        {
+            txtConnectStatus.Classes.Set("narrow", Bounds.Width is > 0 and < 320);
+            SetMaterialHomeDensity();
+        };
         btnConnectOrb.Clicked += BtnConnectOrb_Click;
         menuQuickPasteConfig.Click += BtnQuickPasteConfig_Click;
         menuQuickUpdateSubs.Click += BtnQuickUpdateSubs_Click;
@@ -99,7 +110,15 @@ public partial class StatusBarView : ReactiveUserControl<StatusBarViewModel>
                     UpdateConnectOrbVisual();
                 })
                 .DisposeWith(disposables);
-            this.OneWayBind(ViewModel, vm => vm.RunningInfoDisplay, v => v.txtRunningInfoDisplay.Text, FormatRunningInfo).DisposeWith(disposables);
+            this.WhenAnyValue(x => x.ViewModel!.RunningInfoDisplay)
+                .ObserveOn(RxSchedulers.MainThreadScheduler)
+                .Subscribe(_ =>
+                {
+                    var snapshot = _connection.Snapshot;
+                    txtRunningInfoDisplay.Text = FormatRunningInfo(ReadAvailability(ViewModel, snapshot));
+                    if (ArasThemeManager.IsMaterialActive) RefreshMaterialServer(snapshot);
+                })
+                .DisposeWith(disposables);
             SetTraffic(0, 0, 0, 0);
             AppEvents.DispatcherStatisticsRequested.AsObservable()
                 .ObserveOn(RxSchedulers.MainThreadScheduler)
@@ -114,6 +133,8 @@ public partial class StatusBarView : ReactiveUserControl<StatusBarViewModel>
                 {
                     var name = r?.Remarks?.Trim();
                     txtRoutingDisplay.Text = string.IsNullOrWhiteSpace(name) ? "Smart Bypass" : name;
+                    materialRouting.Text = name ?? "—";
+                    ToolTip.SetTip(materialRouting, materialRouting.Text);
                 })
                 .DisposeWith(disposables);
 
@@ -174,7 +195,9 @@ public partial class StatusBarView : ReactiveUserControl<StatusBarViewModel>
             }
         }
 
-        var activeId = vm.SelectedRouting?.Id ?? items.FirstOrDefault(t => t.IsActive)?.Id;
+        var activeId = vm.SelectedRouting?.Id;
+        if (string.IsNullOrEmpty(activeId) || !items.Any(item => item.Id == activeId))
+            activeId = items.FirstOrDefault(item => item.IsActive)?.Id;
 
         var mf = new MenuFlyout
         {
@@ -190,10 +213,12 @@ public partial class StatusBarView : ReactiveUserControl<StatusBarViewModel>
         {
             foreach (var item in items)
             {
-                var isSelected = (!string.IsNullOrEmpty(activeId) && item.Id == activeId) || item.IsActive;
                 var mi = new MenuItem
                 {
-                    Header = isSelected ? $"✓  {item.Remarks}" : $"    {item.Remarks}"
+                    Header = item.Remarks,
+                    ToggleType = MenuItemToggleType.Radio,
+                    GroupName = "routingProfile",
+                    IsChecked = !string.IsNullOrEmpty(activeId) && item.Id == activeId
                 };
                 var captured = item;
                 mi.Click += (_, _) =>
@@ -207,7 +232,7 @@ public partial class StatusBarView : ReactiveUserControl<StatusBarViewModel>
         }
 
         mf.Items.Add(new Separator());
-        var manageItem = new MenuItem { Header = "Manage Routing Rules..." };
+        var manageItem = new MenuItem { Header = "Manage Routing Rules...", Icon = ArasIcons.Create(ArasGlyph.Tuning,14) };
         manageItem.Click += (_, _) =>
         {
             if (TopLevel.GetTopLevel(this) is MainWindow mw)
@@ -230,22 +255,17 @@ public partial class StatusBarView : ReactiveUserControl<StatusBarViewModel>
     private void UpdateTraffic(ServerSpeedItem update)
     {
         var state = _connection.Snapshot;
-        if (!state.IsRunning || string.IsNullOrEmpty(state.ProfileId) || update.IndexId != state.ProfileId)
-            return;
-
-        // The PattN event carries integer decimal kilobytes per second, not raw bytes.
-        // Use that original typed signal; do not parse localized labels or invent precision.
-        SetTraffic(ToObservedBytes(update.ProxyDown, update.DirectDown),
-            ToObservedBytes(update.ProxyUp, update.DirectUp),
+        if (!_config.GuiItem.DisplayRealTimeSpeed || !state.IsRunning || string.IsNullOrEmpty(state.ProfileId) || update.IndexId != state.ProfileId ||
+            update.CoreEpoch != state.CoreEpoch || update.SampleTimestamp <= _lastTrafficTimestamp ||
+            System.Diagnostics.Stopwatch.GetElapsedTime(update.SampleTimestamp).TotalSeconds >= 8) return;
+        _hasTrafficSample = true;
+        _lastTrafficTimestamp = update.SampleTimestamp;
+        SetTraffic(SumRates(update.DownloadBytesPerSecond, update.DirectDownloadBytesPerSecond),
+            SumRates(update.UploadBytesPerSecond, update.DirectUploadBytesPerSecond),
             Math.Max(0, update.TodayDown), Math.Max(0, update.TodayUp));
     }
 
-    private static long ToObservedBytes(long proxy, long direct)
-    {
-        const long limit = long.MaxValue / 1000;
-        var sum = Math.Clamp(proxy, 0, limit) + Math.Clamp(direct, 0, limit);
-        return Math.Min(sum, limit) * 1000;
-    }
+    private static long SumRates(long first, long second) => first > long.MaxValue - second ? long.MaxValue : first + second;
 
     private void SetTraffic(long download, long upload, long totalDownKb, long totalUpKb)
     {
@@ -253,8 +273,44 @@ public partial class StatusBarView : ReactiveUserControl<StatusBarViewModel>
         txtSpeedDirectDisplay.Text = FormatSpeed(upload);
         txtDownloadLabel.Text = totalDownKb > 0 ? $"Download · {Utils.HumanFy(totalDownKb)}" : "Download";
         txtUploadLabel.Text = totalUpKb > 0 ? $"Upload · {Utils.HumanFy(totalUpKb)}" : "Upload";
+        materialHistory.Observe(download, upload);
+        materialHistory.Opacity = 1;
+        materialDownText.Text = FormatMaterialRate(download);
+        materialUpText.Text = FormatMaterialRate(upload);
+        AutomationProperties.SetName(materialDownText, MaterialHomeText("download") + ": " + materialDownText.Text);
+        AutomationProperties.SetName(materialUpText, MaterialHomeText("upload") + ": " + materialUpText.Text);
+        materialTotalDetails.Text = !_config.GuiItem.EnableStatistics ? MaterialHomeText("noHistory") : MaterialHomeText("today") + "\n" + MaterialHomeText("download") + " · " + Utils.HumanFy(totalDownKb) +
+            "     " + MaterialHomeText("upload") + " · " + Utils.HumanFy(totalUpKb);
         sparkProxy.PushSpeed(download);
         sparkDirect.PushSpeed(upload);
+    }
+
+    // Decimal display units; the sampler supplies bytes per second.
+    private static string FormatMaterialRate(long bytes)
+    {
+        if (bytes < 1000) return $"{bytes} B/s";
+        (double value, string unit) = bytes switch
+        {
+            < 1_000_000 => (bytes / 1e3, "kB/s"),
+            < 1_000_000_000 => (bytes / 1e6, "MB/s"),
+            < 1_000_000_000_000 => (bytes / 1e9, "GB/s"),
+            < 1_000_000_000_000_000 => (bytes / 1e12, "TB/s"),
+            _ => (bytes / 1e15, "PB/s")
+        };
+        return value.ToString(value < 10 ? "0.#" : "0", CultureInfo.CurrentCulture) + " " + unit;
+    }
+
+    private void UpdateMissingMeasurement()
+    {
+        if (!_connection.Snapshot.IsRunning || _hasTrafficSample) return;
+        // A stalled/absent sampling stream is not zero throughput.
+        materialHistory.Opacity = 0;
+        txtSpeedProxyDisplay.Text = txtSpeedDirectDisplay.Text = "—";
+        if (materialDownText.Text == "—") return;
+        materialDownText.Text = materialUpText.Text = "—";
+        AutomationProperties.SetName(materialDownText, MaterialHomeText("download") + ": " + MaterialHomeText("noData"));
+        AutomationProperties.SetName(materialUpText, MaterialHomeText("upload") + ": " + MaterialHomeText("noData"));
+        materialTotalDetails.Text = MaterialHomeText(_config.GuiItem.DisplayRealTimeSpeed ? "noData" : "measurementOff");
     }
 
     private static string FormatSpeed(long bytes)
@@ -269,6 +325,13 @@ public partial class StatusBarView : ReactiveUserControl<StatusBarViewModel>
 
     private void UpdateSessionTimerText()
     {
+        if (_hasTrafficSample &&
+            System.Diagnostics.Stopwatch.GetElapsedTime(_lastTrafficTimestamp).TotalSeconds >= 8)
+        {
+            _hasTrafficSample = false;
+            materialHistory.Reset();
+            UpdateMissingMeasurement();
+        }
         if (_connectedSinceUtc is null)
         {
             brdSessionTimer.IsVisible = false;
@@ -334,8 +397,37 @@ public partial class StatusBarView : ReactiveUserControl<StatusBarViewModel>
         await _connection.ToggleAsync();
     }
 
-    private Task ApplyProxyModeAsync(ESysProxyType mode)
-        => _connection.SetProxyModeAsync(mode);
+    private async Task ApplyProxyModeAsync(ESysProxyType mode)
+    {
+        // MenuItem applies its own native check on click. Do not leave a different
+        // mode marked if the existing connection controller rejects the request.
+        RefreshModeChecks(_connection.Snapshot.ProxyMode);
+        try { await _connection.SetProxyModeAsync(mode); }
+        finally { RefreshModeChecks(_connection.Snapshot.ProxyMode); }
+    }
+
+    private void RefreshQuickMenuIcons(bool material)
+    {
+        if (_quickIconMaterial == material) return;
+        _quickIconMaterial = material;
+        SetQuickMenuIcon(menuQuickUpdateSubs, ArasGlyph.Refresh, material);
+        SetQuickMenuIcon(menuQuickPasteConfig, ArasGlyph.Import, material);
+        SetQuickMenuIcon(menuQuickManageSubs, ArasGlyph.Settings, material);
+    }
+
+    private static void SetQuickMenuIcon(MenuItem item, ArasGlyph glyph, bool material)
+    {
+        if (item.Icon is PathIcon icon) icon.Data = ArasIcons.Shape(glyph, material);
+        else item.Icon = ArasIcons.Create(glyph, 14, material);
+    }
+
+    private void RefreshModeChecks(ESysProxyType current)
+    {
+        menuModeSet.IsChecked = current == ESysProxyType.ForcedChange;
+        menuModeClear.IsChecked = current == ESysProxyType.ForcedClear;
+        menuModeNothing.IsChecked = current == ESysProxyType.Unchanged;
+        menuModePac.IsChecked = current == ESysProxyType.Pac;
+    }
 
     private void SetStatusDot(string resourceKey)
     {
@@ -354,6 +446,10 @@ public partial class StatusBarView : ReactiveUserControl<StatusBarViewModel>
             dotStatus.Fill = Avalonia.Media.Brush.Parse(fallback);
         }
     }
+
+    private static string? ReadAvailability(StatusBarViewModel? vm, PattnConnectionSnapshot state) =>
+        vm?.ReadDesktopAvailability(state.IsRunning && state.ProfileId == state.SelectedProfileId,
+            state.CoreEpoch, state.SelectedProfileId);
 
     private static string FormatRunningInfo(string? raw)
     {
@@ -410,6 +506,7 @@ public partial class StatusBarView : ReactiveUserControl<StatusBarViewModel>
         var failed = state.Phase is PattnConnectionPhase.Failed or PattnConnectionPhase.DependencyUnavailable;
         var hasProfile = !string.IsNullOrWhiteSpace(state.SelectedProfileId);
         var material = ArasThemeManager.IsMaterialActive;
+        RefreshQuickMenuIcons(material);
         homeDashboard.Classes.Set("m3Home", material);
         SetMaterialHomeDensity();
         MaterialActionLabels.Apply(togEnableTun, MaterialAction.Tun, material);
@@ -417,28 +514,31 @@ public partial class StatusBarView : ReactiveUserControl<StatusBarViewModel>
         heroSurface.Classes.Set("connecting", material && isConnecting);
         heroSurface.Classes.Set("connected", material && isConnected && !isConnecting);
         heroSurface.Classes.Set("failed", material && failed);
-        btnConnectOrb.MaterialError = material && failed;
         // The slot is only reserved in Material. Legacy horizontal rows keep their original
         // collapsed-child spacing when there is no live session.
-        timerSlot.Height = material ? 21 : double.NaN;
-        timerSlot.IsVisible = material || state.RunningSinceUtc is not null;
-        materialServerGlobe.IsVisible = btnMaterialServer.IsVisible = material;
-        // Re-evaluate the empty-state hint even when a theme or server changes
-        // without emitting a new latency reading.
-        txtRunningInfoDisplay.Text = FormatRunningInfo(vm?.RunningInfoDisplay);
-        ToolTip.SetTip(brdActiveNode, material && !hasProfile
-            ? MaterialHomeText("select") : "Tap to test server latency");
+        timerSlot.Height = double.NaN;
+        timerSlot.IsVisible = state.RunningSinceUtc is not null;
+        if (material) timerSlot.VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center;
+        else timerSlot.ClearValue(VerticalAlignmentProperty);
+        brdActiveNode.IsVisible = classicTraffic.IsVisible = classicPorts.IsVisible = !material;
+        materialServerGlobe.IsVisible = oldMaterialServer.IsVisible = false;
+        btnMaterialServer.IsVisible = materialTraffic.IsVisible = materialDetails.IsVisible = materialRouting.IsVisible = material;
+        materialLogAction.IsVisible = material && failed;
         if (material)
-            AutomationProperties.SetName(btnMaterialServer,
-                !hasProfile ? MaterialHomeText("select") :
-                MaterialHomeText("latency") + ": " + txtRunningServerDisplay.Text);
+        {
+            btnMaterialServer.Classes.Set("online", isConnected);
+            materialDetails.Header = MaterialHomeText("details");
+            materialLogAction.Content = MaterialHomeText("logs");
+            materialTestLatency.Content = MaterialHomeText("latency");
+            RefreshMaterialServer(state);
+        }
+        txtRunningInfoDisplay.Text = FormatRunningInfo(ReadAvailability(vm, state));
+        ToolTip.SetTip(brdActiveNode, "Tap to test server latency. " + MaterialHomeText("exitEstimate"));
 
         btnProxyModeMore.IsEnabled = !state.IsBusy;
         btnRoutingRow.IsEnabled = !state.IsBusy;
         togEnableTun.IsEnabled = !state.IsBusy;
-        btnConnectOrb.IsEnabled = vm is not null && state.CanToggle;
-        btnConnectOrb.IsConnecting = isConnecting;
-        btnConnectOrb.IsConnected = isConnected;
+        btnConnectOrb.ApplyConnectionPresentation(vm is not null && state.CanToggle, isConnecting, isConnected, failed);
         orbPulseRing.Classes.Set("connected", isConnected);
         orbPulseRingSecondary.Classes.Set("connected", isConnected);
 
@@ -452,11 +552,15 @@ public partial class StatusBarView : ReactiveUserControl<StatusBarViewModel>
         if (_trafficEpoch != trafficEpoch)
         {
             _trafficEpoch = trafficEpoch;
+            _lastTrafficTimestamp = 0;
+            _hasTrafficSample = false;
+            materialHistory.Reset();
             sparkProxy.ResetHistory();
             sparkDirect.ResetHistory();
             SetTraffic(0, 0, 0, 0);
         }
 
+        UpdateMissingMeasurement();
         _connectedSinceUtc = state.RunningSinceUtc;
         var drawTimer = _connectedSinceUtc is not null && _attached && IsEffectivelyVisible &&
             _owner is { IsVisible: true, WindowState: not WindowState.Minimized };
@@ -487,10 +591,7 @@ public partial class StatusBarView : ReactiveUserControl<StatusBarViewModel>
             _ => "Clear Proxy"
         };
 
-        menuModeSet.Header = current == ESysProxyType.ForcedChange ? "✓  System Proxy" : "    System Proxy";
-        menuModeClear.Header = current == ESysProxyType.ForcedClear ? "✓  Clear Proxy" : "    Clear Proxy";
-        menuModeNothing.Header = current == ESysProxyType.Unchanged ? "✓  Manual" : "    Manual";
-        menuModePac.Header = current == ESysProxyType.Pac ? "✓  PAC" : "    PAC";
+        RefreshModeChecks(current);
     }
 
     private void RefreshIcon()
@@ -525,8 +626,79 @@ public partial class StatusBarView : ReactiveUserControl<StatusBarViewModel>
     private void SetMaterialHomeDensity()
     {
         var b = _owner?.Bounds;
-        homeDashboard.Classes.Set("roomy", ArasThemeManager.IsMaterialActive &&
-            b is { Height: >= 750, Width: > 0 and < 860 });
+        bool material = ArasThemeManager.IsMaterialActive;
+        homeDashboard.Classes.Set("roomy", material && b is { Height: >= 750, Width: > 0 and < 860 });
+        if (!material)
+        {
+            foreach (var element in new Control[] { heroGlyphStage, btnConnectOrb })
+            {
+                element.ClearValue(WidthProperty);
+                element.ClearValue(HeightProperty);
+            }
+            headlineFitter.ClearValue(MaxWidthProperty);
+            txtConnectStatus.ClearValue(TextBlock.FontSizeProperty);
+            return;
+        }
+        double width = Bounds.Width > 0 ? Bounds.Width : 405;
+        double height = b?.Height > 0 ? b.Value.Height : 780;
+        var w = Math.Clamp(width - 8, 80, 520);
+        var h = Math.Max(84, Math.Min(w * .565, Math.Clamp(height * .272, 108, 280)));
+        heroGlyphStage.Width = btnConnectOrb.Width = w;
+        heroGlyphStage.Height = btnConnectOrb.Height = h;
+        headlineFitter.MaxWidth = Math.Max(70, width - 20);
+        txtConnectStatus.FontSize = Math.Clamp(width * .108, 27, 60);
+    }
+
+    private void RefreshMaterialServer(PattnConnectionSnapshot state)
+    {
+        var vm = ViewModel ?? DataContext as StatusBarViewModel;
+        string? id = state.SelectedProfileId;
+        var list = (TopLevel.GetTopLevel(this) as MainWindow)?.ViewModel?.ProfilesViewModel.ProfileItems;
+        var profile = string.IsNullOrWhiteSpace(id) ? null : list?.FirstOrDefault(p => p.IndexId == id);
+        var name = string.IsNullOrWhiteSpace(id) ? MaterialHomeText("select") :
+            !string.IsNullOrWhiteSpace(profile?.Remarks) ? profile.Remarks : FormatServerName(vm?.RunningServerDisplay);
+        materialServerName.Text = name;
+        AutomationProperties.SetName(btnMaterialServer, MaterialHomeText("select") + ": " + name);
+        ToolTip.SetTip(btnMaterialServer, name);
+        // A cached measurement is bound to the selected profile ID. Never import the previous profile's label.
+        int delay = state.IsRunning && _lastMaterialProbe is { } p && p.Epoch == state.CoreEpoch && p.Id == id
+            ? p.Delay : profile?.Delay ?? 0;
+        bool busy = _materialProbeBusy || ReadAvailability(vm, state) == ResUI.Speedtesting;
+        materialLatency.Text = busy ? "…" : delay > 0 ? $"{delay:N0} ms" : delay < 0 ? MaterialHomeText("timeout") : "—";
+        int lit = delay <= 0 || busy ? 0 : delay <= 80 ? 4 : delay <= 200 ? 3 : delay <= 500 ? 2 : 1;
+        materialBar1.Opacity = lit >= 1 ? 1 : .28;
+        materialBar2.Opacity = lit >= 2 ? 1 : .28;
+        materialBar3.Opacity = lit >= 3 ? 1 : .28;
+        materialBar4.Opacity = lit >= 4 ? 1 : .28;
+        materialScaleBars.IsVisible = !string.IsNullOrWhiteSpace(id);
+        materialTestLatency.IsEnabled = !busy && !state.IsBusy && state.IsRunning && id == state.ProfileId;
+        materialProbeDetails.Text = (string.IsNullOrWhiteSpace(id) ? MaterialHomeText("openConfigs") :
+            MaterialHomeText("latency") + ": " + materialLatency.Text);
+        var exit = state.IsRunning && id == state.ProfileId ? vm?.MeasuredExit(state.CoreEpoch, id) : null;
+        if (!string.IsNullOrWhiteSpace(id))
+            materialProbeDetails.Text += "\n" + MaterialHomeText("observedExit") + ": " + (exit ?? MaterialHomeText("unknown"));
+        AutomationProperties.SetHelpText(btnMaterialServer, materialProbeDetails.Text);
+        ToolTip.SetTip(materialProbeDetails, MaterialHomeText("exitEstimate"));
+    }
+
+    private async Task TestMaterialLatencyAsync()
+    {
+        var start = _connection.Snapshot;
+        if (_materialProbeBusy || !start.IsRunning || start.SelectedProfileId is not { Length: > 0 } id || !string.Equals(id, start.ProfileId)) return;
+        _materialProbeBusy = true;
+        RefreshMaterialServer(start);
+        try
+        {
+            var result = await _connection.VerifyAsync();
+            var now = _connection.Snapshot;
+            if (result != null && now.CoreEpoch == start.CoreEpoch && now.SelectedProfileId == id)
+                _lastMaterialProbe = (now.CoreEpoch, id, result.Time);
+        }
+        finally
+        {
+            _materialProbeBusy = false;
+            if (_attached && ArasThemeManager.IsMaterialActive) RefreshMaterialServer(_connection.Snapshot);
+        }
     }
 
     private static string MaterialHomeText(string key)
@@ -534,6 +706,19 @@ public partial class StatusBarView : ReactiveUserControl<StatusBarViewModel>
         var fa = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "fa";
         return key switch
         {
+            "today" => fa ? "مصرف امروز از طریق پراکسی" : "Today via proxy",
+            "details" => fa ? "جزئیات اتصال و مصرف" : "Connection & usage details",
+            "logs" => fa ? "مشاهدهٔ گزارش‌ها" : "View logs",
+            "download" => fa ? "دریافت" : "Download",
+            "upload" => fa ? "ارسال" : "Upload",
+            "timeout" => fa ? "بی‌پاسخ" : "Timeout",
+            "measurementOff" => fa ? "نمایش سرعت در تنظیمات خاموش است" : "Live speed is off in settings",
+            "noHistory" => fa ? "ذخیرهٔ سابقهٔ مصرف خاموش است" : "Traffic history is off",
+            "observedExit" => fa ? "خروجی همین درخواست آزمایشی" : "Exit for this test request",
+            "exitEstimate" => fa ? "کشور تخمینی است. این آزمایش تابع قوانین مسیریابی فعلی است و خروجیِ پیکربندی‌شده را تأیید نمی‌کند."
+                : "Country is an estimate. This test follows the current routing rules and does not confirm the configured exit.",
+            "unknown" => fa ? "نامشخص" : "Unknown",
+            "noData" => fa ? "هنوز داده‌ای دریافت نشده" : "No traffic measurements yet",
             "select" => fa ? "انتخاب سرور" : "Select a server",
             "openConfigs" => fa ? "باز کردن فهرست پیکربندی‌ها" : "Open configurations",
             "latency" => fa ? "آزمایش تأخیر" : "Test latency",

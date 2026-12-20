@@ -100,9 +100,10 @@ namespace LiquidGlassAvaloniaUI
             public PixelPoint OriginInPixels { get; }
         }
 
+        // Retiring a snapshot and issuing a new renderer lease must be atomic.
+        private readonly object _lifetimeLock = new();
         private int _leases;
-        private int _disposeRequested;
-        private int _disposed;
+        private bool _retired;
         private readonly object _filteredLock = new();
         private Dictionary<FilteredKey, FilteredResult>? _filtered;
         private Queue<FilteredKey>? _filteredOrder;
@@ -172,47 +173,43 @@ namespace LiquidGlassAvaloniaUI
 
         public bool TryAddLease()
         {
-            while (true)
+            lock (_lifetimeLock)
             {
-                if (System.Threading.Volatile.Read(ref _disposed) != 0)
-                    return false;
-
-                int current = System.Threading.Volatile.Read(ref _leases);
-                if (System.Threading.Interlocked.CompareExchange(ref _leases, current + 1, current) == current)
-                {
-                    if (System.Threading.Volatile.Read(ref _disposed) != 0)
-                    {
-                        ReleaseLease();
-                        return false;
-                    }
-
-                    return true;
-                }
+                if (_retired) return false;
+                ++_leases;
+                return true;
             }
         }
 
         public void ReleaseLease()
         {
-            int remaining = System.Threading.Interlocked.Decrement(ref _leases);
-            if (remaining < 0)
-                return;
+            bool release;
+            lock (_lifetimeLock)
+            {
+                if (_leases == 0) return;
+                release = --_leases == 0 && _retired;
+            }
 
-            if (remaining == 0 && System.Threading.Volatile.Read(ref _disposeRequested) != 0)
-                Dispose();
+            if (release) DisposeOwnedImages();
         }
 
         public void RequestDispose()
         {
-            System.Threading.Volatile.Write(ref _disposeRequested, 1);
-            if (System.Threading.Volatile.Read(ref _leases) == 0)
-                Dispose();
+            bool release;
+            lock (_lifetimeLock)
+            {
+                if (_retired) return;
+                _retired = true;
+                release = _leases == 0;
+            }
+
+            if (release) DisposeOwnedImages();
         }
 
-        public void Dispose()
-        {
-            if (System.Threading.Interlocked.Exchange(ref _disposed, 1) != 0)
-                return;
+        public void Dispose() => RequestDispose();
 
+        private void DisposeOwnedImages()
+        {
             lock (_filteredLock)
             {
                 if (_filtered is not null)

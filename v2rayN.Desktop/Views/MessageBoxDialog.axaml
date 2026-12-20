@@ -49,26 +49,19 @@
                     Spacing="8">
                     <Button
                         x:Name="btnNo"
-                        MinWidth="92"
-                        Height="{DynamicResource ArasMessageDialogActionHeight}"
                         HorizontalContentAlignment="Center"
-                        Classes="ArasQuickAction"
-                        CornerRadius="{DynamicResource ArasMessageDialogActionRadius}"
-                        Content="Cancel"
+                        Classes="ArasQuickAction refDialogCancel"
                         IsCancel="True" />
                     <Button
                         x:Name="btnYes"
-                        MinWidth="96"
-                        Height="{DynamicResource ArasMessageDialogActionHeight}"
                         HorizontalContentAlignment="Center"
-                        Classes="ArasAccentButton"
+                        Classes="ArasAccentButton refDialogConfirm"
                         Padding="16,0"
-                        CornerRadius="{DynamicResource ArasMessageDialogActionRadius}"
-                        Content="Confirm"
                         IsDefault="True" />
                 </StackPanel>
 
                 <StackPanel Spacing="10">
+                    <TextBlock x:Name="RefCaption" Classes="refDialogHeading" AutomationProperties.HeadingLevel="1" TextWrapping="Wrap" />
                     <StackPanel Orientation="Horizontal" Spacing="8">
                         <Image Width="18" Height="18" Source="/Assets/ArasClientLogo.png" />
                         <TextBlock

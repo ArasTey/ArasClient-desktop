@@ -5,13 +5,14 @@ public class NoticeManager
     private static readonly Lazy<NoticeManager> _instance = new(() => new());
     public static NoticeManager Instance => _instance.Value;
 
-    public void Enqueue(string? content)
+    public void Enqueue(string? content, NoticeKind kind = NoticeKind.Information, bool logged = false)
     {
         if (content.IsNullOrEmpty())
         {
             return;
         }
         AppEvents.SendSnackMsgRequested.Publish(content);
+        AppEvents.DesktopNoticeRequested.Publish(new UiNotice(content.Trim(), kind, logged));
     }
 
     public void SendMessage(string? content)
@@ -35,8 +36,8 @@ public class NoticeManager
 
     public void SendMessageAndEnqueue(string? msg)
     {
-        Enqueue(msg);
         SendMessage(msg);
+        Enqueue(msg, logged: true);
     }
 
     /// <summary>
@@ -56,7 +57,8 @@ public class NoticeManager
         {
             SendMessage(msg);
         }
-        Enqueue(Utils.List2String(msgs.Take(10).ToList(), true));
+        Enqueue(Utils.List2String(msgs.Take(10).ToList(), true),
+            validatorResult.Errors.Count > 0 ? NoticeKind.Error : NoticeKind.Warning, logged: true);
         return true;
     }
 }

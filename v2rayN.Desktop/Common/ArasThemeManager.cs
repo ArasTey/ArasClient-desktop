@@ -296,15 +296,15 @@ public static partial class ArasThemeManager
             Key: MaterialKey, DisplayName: "Material 3 Expressive",
             Tagline: "Tonal surfaces, expressive shapes and responsive motion",
             IsLight: false,
-            WindowBgHex: "#101317", WindowBgGlowHex: "#101317",
-            GlassTopHex: "#20242C", GlassBotHex: "#20242C",
-            GlassRimHex: "#454954", GlassHiHex: "#333843",
-            OrbBezelHex: "#232944", InputBgHex: "#282D36",
-            HoverBgHex: "#333843", AccentHex: "#B7B4FF",
-            AccentHoverHex: "#C9C7FF", AccentFgHex: "#27205A",
-            AccentSoftHex: "#37316F", RxHex: "#90BAFF", TxHex: "#D1A4FF",
-            ConnectedStartHex: "#8CF5B0", ConnectedEndHex: "#8CF5B0",
-            TextPrimaryHex: "#F1F0F7", TextSecondaryHex: "#C6C7D2")
+            WindowBgHex: "#180B19", WindowBgGlowHex: "#180B19",
+            GlassTopHex: "#2B1B2B", GlassBotHex: "#2B1B2B",
+            GlassRimHex: "#5F4C60", GlassHiHex: "#402C41",
+            OrbBezelHex: "#241224", InputBgHex: "#342136",
+            HoverBgHex: "#402C41", AccentHex: "#DDB6FF",
+            AccentHoverHex: "#E5C9FF", AccentFgHex: "#30163D",
+            AccentSoftHex: "#4C3354", RxHex: "#A8FAC2", TxHex: "#E2B9FB",
+            ConnectedStartHex: "#A8FAC2", ConnectedEndHex: "#A8FAC2",
+            TextPrimaryHex: "#FFF5FA", TextSecondaryHex: "#DDCFDF")
     ];
 
     public static string NormalizeThemeKey(string? themeName)
@@ -338,7 +338,16 @@ public static partial class ArasThemeManager
 
     public static ArasThemeInfo GetTheme(string? themeName)
     {
-        return Themes.First(t => t.Key == NormalizeThemeKey(themeName));
+        var key = NormalizeThemeKey(themeName);
+        var t = Themes.First(t => t.Key == key);
+        if (key != MaterialKey) return t;
+        var r = MaterialPalette.ColorRoles();
+        return t with { IsLight = MaterialPalette.Light, WindowBgHex = r["Background"], WindowBgGlowHex = r["Surface"],
+            GlassTopHex = r["SurfaceContainer"], GlassBotHex = r["SurfaceContainer"], GlassRimHex = r["OutlineVariant"],
+            GlassHiHex=r["SurfaceContainerHighest"], OrbBezelHex=r["Transparent"], InputBgHex=r["SurfaceContainerHigh"],
+            HoverBgHex=r["HoverLayer"], AccentHex=r["Primary"], AccentHoverHex=r["PrimaryHover"], AccentFgHex=r["OnPrimary"],
+            AccentSoftHex=r["PrimaryContainer"], RxHex=r["Download"], TxHex=r["Upload"], ConnectedStartHex=r["Connected"],
+            ConnectedEndHex=r["Connected"], TextPrimaryHex=r["OnSurface"], TextSecondaryHex=r["OnSurfaceVariant"] };
     }
 
     private static Color BlendColor(Color fg, Color bg, double t)
@@ -358,9 +367,15 @@ public static partial class ArasThemeManager
             return;
         }
 
+        var material = NormalizeThemeKey(themeName) == MaterialKey;
+        if (material) MaterialPalette.ObserveSystem();
+        else if (IsMaterialActive) MaterialPalette.DiscardPreview();
         var theme = GetTheme(themeName);
         var layers = app.Resources.MergedDictionaries;
         var previousIndex = installedPalette is null ? -1 : layers.IndexOf(installedPalette);
+        var subkey = material ? MaterialPalette.CacheKey : null;
+        // User-entered seeds cannot grow this cache: keep just the latest Material dictionary.
+        if (material && installedMaterialKey != subkey) { Palettes.Remove(MaterialKey); installedMaterialKey = subkey; }
         if (!Palettes.TryGetValue(theme.Key, out var next))
         {
             next = BuildPalette(theme);
@@ -485,6 +500,7 @@ public static partial class ArasThemeManager
     // previous one, leaving language, fonts and other application resources in place.
     private static readonly Dictionary<string, ResourceDictionary> Palettes = new();
     private static ResourceDictionary? installedPalette;
+    private static string? installedMaterialKey;
 
     internal static ResourceDictionary BuildPalette(ArasThemeInfo theme)
     {

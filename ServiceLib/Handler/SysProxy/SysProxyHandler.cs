@@ -5,9 +5,9 @@ public static class SysProxyHandler
     private static readonly string _tag = "SysProxyHandler";
     private static readonly Lazy<PacManager> _pacManager = new(() => new PacManager());
 
-    public static async Task<bool> UpdateSysProxy(Config config, bool forceDisable)
+    public static async Task<bool> UpdateSysProxy(Config config, bool forceDisable, ESysProxyType? requested = null)
     {
-        var type = config.SystemProxyItem.SysProxyType;
+        var type = requested ?? config.SystemProxyItem.SysProxyType;
 
         if (forceDisable && type != ESysProxyType.Unchanged)
         {
@@ -25,7 +25,7 @@ public static class SysProxyHandler
             {
                 case ESysProxyType.ForcedChange when Utils.IsWindows():
                     var (strProxy, strExceptions) = GetWindowsProxyString(config, port);
-                    ProxySettingWindows.SetProxy(strProxy, strExceptions, 2);
+                    if (!ProxySettingWindows.SetProxy(strProxy, strExceptions, 2)) return false;
                     break;
 
                 case ESysProxyType.ForcedChange when Utils.IsLinux():
@@ -39,7 +39,7 @@ public static class SysProxyHandler
                     break;
 
                 case ESysProxyType.ForcedClear when Utils.IsWindows():
-                    ProxySettingWindows.UnsetProxy();
+                    if (!ProxySettingWindows.UnsetProxy()) return false;
                     break;
 
                 case ESysProxyType.ForcedClear when Utils.IsLinux():
@@ -63,6 +63,7 @@ public static class SysProxyHandler
         catch (Exception ex)
         {
             Logging.SaveLog(_tag, ex);
+            return false;
         }
         return true;
     }
@@ -113,6 +114,10 @@ public static class SysProxyHandler
         var portPac = AppManager.Instance.GetLocalPort(EInboundProtocol.pac);
         await _pacManager.Value.StartAsync(port, portPac);
         var strProxy = $"{Global.HttpProtocol}{Global.Loopback}:{portPac}/pac?t={DateTime.Now.Ticks}";
-        ProxySettingWindows.SetProxy(strProxy, "", 4);
+        if (!ProxySettingWindows.SetProxy(strProxy, "", 4))
+        {
+            _pacManager.Value.Stop();
+            throw new InvalidOperationException(ResUI.OperationFailed);
+        }
     }
 }

@@ -17,6 +17,12 @@ public partial class ProfileItemModel : ReactiveObject
     [Reactive]
     public partial int Delay { get; set; }
 
+    [Ignore]
+    public string SearchKey { get; set; } = string.Empty;
+
+    [Ignore]
+    public ProfileLatency Latency { get; set; } = ProfileLatency.Unknown;
+
     public decimal Speed { get; set; }
 
     [Reactive]

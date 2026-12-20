@@ -50,6 +50,36 @@ public class JsonUtils
         CommentHandling = JsonCommentHandling.Skip,
     };
 
+    private static class KnownExtraNames<T>
+    {
+        internal static readonly HashSet<string> All = AppJsonContext.Default.GetTypeInfo(typeof(T))!
+            .Properties.Select(p => p.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
+    }
+
+    // Preserve forward-compatible object keys in LOCAL STORAGE, not in the typed values used by
+    // validators and engine builders. Known fields (including explicitly cleared nulls) and metadata
+    // keys are never resurrected from a previous blob. Invalid shapes use the original typed output.
+    internal static string SerializeStoredExtras<T>(T typed, string? previous)
+    {
+        var canonical = Serialize(typed, false);
+        if (string.IsNullOrWhiteSpace(previous) || string.IsNullOrEmpty(canonical)) return canonical;
+        try
+        {
+            using var doc = JsonDocument.Parse(previous, _defaultDocumentOptions);
+            if (doc.RootElement.ValueKind != JsonValueKind.Object) return canonical;
+            var known = KnownExtraNames<T>.All;
+            JsonObject? envelope = null;
+            foreach (var field in doc.RootElement.EnumerateObject())
+            {
+                if (field.Name.StartsWith('$') || known.Contains(field.Name)) continue;
+                envelope ??= JsonNode.Parse(canonical)!.AsObject();
+                envelope[field.Name] = JsonNode.Parse(field.Value.GetRawText());
+            }
+            return envelope?.ToJsonString() ?? canonical;
+        }
+        catch (JsonException) { return canonical; }
+    }
+
     /// <summary>
     /// DeepCopy
     /// </summary>

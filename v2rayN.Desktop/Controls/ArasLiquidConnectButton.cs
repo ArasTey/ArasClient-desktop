@@ -192,7 +192,9 @@ public sealed partial class ArasLiquidConnectButton : Button
     // All interaction springs share one demand-driven render callback. The decorative
     // progress phase has no operational meaning: it runs only while the VM reports busy.
     private ArasSpring _scale = new(1), _dx = new(0), _dy = new(0);
-    private ArasSpring _active = new(0), _busy = new(0), _online = new(0), _glassBlend = new(1);
+    private ArasSpring _glassBlend = new(1);
+    private ArasOrbMotion _pose;
+    private bool _applyingPresentation;
     private OrbTheme _theme;
     private LogoPal _idleFrom;
     private float _pointerX, _pointerY;
@@ -201,7 +203,7 @@ public sealed partial class ArasLiquidConnectButton : Button
     private const double SweepSeconds = .30;
     private TopLevel? _top;
     private long _lastSample;
-    private bool _confirmed, _hasMouse, _focusRing, _enterHeld;
+    private bool _hasMouse, _focusRing, _enterHeld;
     private ArasFrameLease? _frame;
     private readonly List<Visual> _ancestors = new();
 
@@ -235,7 +237,6 @@ public sealed partial class ArasLiquidConnectButton : Button
         _materialActive = ArasThemeManager.IsMaterialActive;
         _materialPalette = null;
         _materialRipple = 1;
-        _confirmed = IsConnected && !IsConnecting;
         Sync(true);
     }
 
@@ -258,7 +259,7 @@ public sealed partial class ArasLiquidConnectButton : Button
     private void OnAncestorChanged(object? sender, AvaloniaPropertyChangedEventArgs e)
     {
         if (e.Property == IsVisibleProperty || e.Property == Window.WindowStateProperty)
-            Sync(true);
+            Sync(!ArasMotionPreferences.CanAnimate(this));
     }
 
     private void PreferencesChanged()
@@ -278,6 +279,7 @@ public sealed partial class ArasLiquidConnectButton : Button
         var wasMaterial = _materialActive;
         _materialPalette = null;
         _materialActive = string.Equals(key, ArasThemeManager.MaterialKey, StringComparison.OrdinalIgnoreCase);
+        if (_materialActive && wasMaterial) InvalidateVisual(); // same parent theme, different live Material palette
         if (_materialActive != wasMaterial)
         {
             _materialRipple = 1;
@@ -331,8 +333,13 @@ public sealed partial class ArasLiquidConnectButton : Button
         if (_materialActive && Bounds.Width >= 1 && Bounds.Height >= 1)
         {
             var p = e.GetPosition(this);
-            _materialHitX = (float)Math.Clamp(2 * p.X / Bounds.Width - 1, -1, 1);
-            _materialHitY = (float)Math.Clamp(2 * p.Y / Bounds.Height - 1, -1, 1);
+            // Map into the circular ink plane, not the surrounding landscape
+            // layout box. Outer ornaments still activate the accessible button.
+            var radius = Math.Max(1d, Math.Min(Bounds.Width, Bounds.Height) * MaterialRadius * _scale.Value);
+            var x = (p.X - Bounds.Width * .5) / radius;
+            var y = (p.Y - Bounds.Height * .5) / radius;
+            var inverse = 1 / Math.Max(1, Math.Sqrt(x*x + y*y) / .93);
+            _materialHitX = (float)(x * inverse); _materialHitY = (float)(y * inverse);
         }
         base.OnPointerPressed(e);
     }
@@ -372,20 +379,35 @@ public sealed partial class ArasLiquidConnectButton : Button
         Clicked?.Invoke(this, EventArgs.Empty);
     }
 
+    internal void ApplyConnectionPresentation(bool enabled, bool working, bool verified, bool failed)
+    {
+        if (IsEnabled == enabled && IsConnecting == working && IsConnected == verified &&
+            _materialError == failed) return;
+
+        // State/enablement is published atomically to the visual tracks. Avalonia's own
+        // property notifications and the native button's activation guard remain immediate.
+        _applyingPresentation = true;
+        try
+        {
+            _materialError = failed;
+            SetCurrentValue(IsEnabledProperty, enabled);
+            SetCurrentValue(IsConnectingProperty, working);
+            SetCurrentValue(IsConnectedProperty, verified);
+        }
+        finally { _applyingPresentation = false; }
+        Sync();
+    }
+
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
     {
         base.OnPropertyChanged(change);
-        if (_top is null) return;
+        if (_top is null || _applyingPresentation) return;
         if (change.Property == IsPressedProperty && _materialActive && IsPressed && IsEffectivelyEnabled)
             _materialRipple = ArasMotionPreferences.CanAnimate(this) ? 0 : 1;
-        if (change.Property == IsConnectedProperty || change.Property == IsConnectingProperty)
-        {
-            bool confirmed = IsConnected && !IsConnecting;
-            if (confirmed != _confirmed) { _sweep = confirmed ? 0 : 1; _confirmed = confirmed; }
-            Sync();
-        }
-        else if (change.Property == IsPressedProperty || change.Property == IsEffectivelyEnabledProperty
-                 || change.Property == IsVisibleProperty)
+
+        if (change.Property == IsConnectedProperty || change.Property == IsConnectingProperty ||
+            change.Property == IsPressedProperty || change.Property == IsEffectivelyEnabledProperty ||
+            change.Property == IsVisibleProperty)
             Sync();
     }
 
@@ -429,14 +451,14 @@ public sealed partial class ArasLiquidConnectButton : Button
             down ? ArasMotionTokens.Press : ArasMotionTokens.Release, snap);
         Aim(ref _dx, !_materialActive && hover && animate ? _pointerX * pull : 0, ArasMotionTokens.Hover, snap);
         Aim(ref _dy, !_materialActive && hover && animate ? _pointerY * pull : 0, ArasMotionTokens.Hover, snap);
-        Aim(ref _active, IsConnecting || IsConnected ? 1 : 0, ArasMotionTokens.Connection, snap);
-        var shapeSpec = _materialActive ? MaterialMorphSpec : ArasMotionTokens.Connection;
-        Aim(ref _online, IsConnected && !IsConnecting ? 1 : 0, shapeSpec, snap);
-        Aim(ref _busy, IsConnecting ? 1 : 0, shapeSpec, snap);
-        if (_materialActive)
-            Aim(ref _materialRejected, _materialError && !IsConnected && !IsConnecting ? 1 : 0, shapeSpec, snap);
-        else if (_materialRejected.Value != 0 || _materialRejected.IsRunning)
-            _materialRejected.Snap(0);
+        var target = IsConnecting ? OrbPose.Working : IsConnected ? OrbPose.Verified :
+            _materialActive && _materialError ? OrbPose.Rejected : OrbPose.Idle;
+        // In Classic a verification highlight finishes its one specular pass once
+        // started; a quick retry cannot reset its position or cut it in mid-flight.
+        if (!snap && !_materialActive && _pose.Pose != OrbPose.Verified &&
+            target == OrbPose.Verified && _sweep >= 1)
+            _sweep = 0;
+        _pose.Retarget(target, _materialActive, IsEffectivelyEnabled, hover, down, snap);
         Aim(ref _glassBlend, 1, ArasMotionTokens.Theme, snap);
         if (snap) { _sweep = 1; _materialRipple = 1; _lastSample = 0; }
         if (snap && !animate) { _heading = .22f; _ringAngle = -90; }
@@ -445,7 +467,7 @@ public sealed partial class ArasLiquidConnectButton : Button
     }
 
     private bool NeedsFrames => IsConnecting || _scale.IsRunning || _dx.IsRunning ||
-        _dy.IsRunning || _active.IsRunning || _online.IsRunning || _busy.IsRunning || _glassBlend.IsRunning || _sweep < 1 || (_materialActive && (_materialRipple < 1 || _materialRejected.IsRunning));
+        _dy.IsRunning || _pose.IsRunning || _glassBlend.IsRunning || _sweep < 1 || (_materialActive && _materialRipple < 1);
 
     private void QueueFrame()
     {
@@ -457,22 +479,21 @@ public sealed partial class ArasLiquidConnectButton : Button
     private void SampleElapsed()
     {
         var now = Stopwatch.GetTimestamp();
-        if (_lastSample == 0) return;
+        if (_lastSample == 0 || now <= _lastSample) return;
         var dt = Stopwatch.GetElapsedTime(_lastSample, now).TotalSeconds;
         _lastSample = now;
+        var previousBusy = Unit(_pose.Value.Busy);
         _scale.Step(dt); _dx.Step(dt); _dy.Step(dt);
-        _active.Step(dt); _online.Step(dt); _busy.Step(dt); _glassBlend.Step(dt);
-        // A long compositor stall may settle a spring; don't visually jump a ribbon revolution.
+        _pose.Step(dt); _glassBlend.Step(dt);
+        // Average the endpoint speeds, and cap only angular displacement after a long
+        // compositor stall. Shape tracks still advance using the full measured time.
         var phaseDt = (float)Math.Min(dt, .05);
-        var speed = Unit(_busy.Value);
+        var speed = .5f * (previousBusy + Unit(_pose.Value.Busy));
         _heading = (_heading - (1.85f * speed * phaseDt)) % (MathF.PI * 2);
         _ringAngle = (_ringAngle + 78 * speed * phaseDt) % 360;
         _sweep = Math.Min(1, _sweep + dt / SweepSeconds);
         if (_materialActive)
-        {
             _materialRipple = Math.Min(1, _materialRipple + dt / .28);
-            _materialRejected.Step(dt);
-        }
     }
 
     private void OnFrame()
@@ -488,18 +509,19 @@ public sealed partial class ArasLiquidConnectButton : Button
     {
         if (Bounds.Width <= 2 || Bounds.Height <= 2) return;
         if (_materialActive) { DrawMaterial(context); return; }
-        var active = Unit(_active.Value);
-        var busy = Unit(_busy.Value);
+        var pose = _pose.Value;
+        var active = Unit(pose.Orbit);
+        var busy = Unit(pose.Busy);
         var idle = Blend(_idleFrom, _theme.Idle, Unit(_glassBlend.Value));
         var connected = _theme.IsEmerald ? ConnectedAquaPal : ConnectedPal;
-        var pal = Blend(Blend(idle, connected, Unit(_online.Value)), ConnectingPal, busy);
+        var pal = Blend(Blend(idle, connected, Unit(pose.Online)), ConnectingPal, busy);
         var snapshot = new DrawSnapshot(
             new Rect(Bounds.Size), _theme, pal,
             (float)_scale.Value, (float)_dx.Value, (float)_dy.Value,
             active, _heading,
             busy, _focusRing,
             _ringAngle, active * Lerp(506, 145, busy),
-            IsConnected && !IsConnecting ? (float)_sweep : 1);
+            (float)_sweep, Unit(pose.Online));
         context.Custom(new OrbDrawOp(snapshot));
     }
 
@@ -516,7 +538,8 @@ public sealed partial class ArasLiquidConnectButton : Button
         bool FocusRing,
         float RingAngle,
         float RingLen,
-        float Sweep);
+        float Sweep,
+        float SweepPresence);
 
     private sealed class OrbDrawOp(DrawSnapshot s) : ICustomDrawOperation
     {
@@ -738,7 +761,10 @@ public sealed partial class ArasLiquidConnectButton : Button
             var logoSize = rad * 2f * 0.60f;
             var scale = logoSize / 512f;
             canvas.Save();
-            canvas.Translate(cx - logoSize * 0.5f, cy - logoSize * 0.5f);
+            // Glass and lighting retain their gentle cursor parallax; the branded mark's
+            // anchor never follows it. Press scaling still occurs around the center.
+            canvas.Translate(((float)s.Bounds.Width - logoSize) * .5f,
+                ((float)s.Bounds.Height - logoSize) * .5f);
             canvas.Scale(scale, scale);
 
             SKPath? orbitFrontFill = null, orbitFrontSpec = null, orbitBackFill = null, orbitBackSpec = null;
@@ -876,7 +902,7 @@ public sealed partial class ArasLiquidConnectButton : Button
                 }
 
                 // One short specular pass after a real connected edge; settled states are still.
-                if (s.Sweep > 0 && s.Sweep < 1)
+                if (s.Sweep > 0 && s.Sweep < 1 && s.SweepPresence > 0)
                 {
                     var shimmerX = -230f + s.Sweep * 1000f;
                     canvas.Save();
@@ -886,7 +912,7 @@ public sealed partial class ArasLiquidConnectButton : Button
                             new SKPoint(shimmerX, 0f), new SKPoint(shimmerX + 200f, 0f),
                             [
                                 new SKColor(255, 255, 255, 0),
-                                new SKColor(255, 255, 255, (byte)(100 * MathF.Sin(s.Sweep * MathF.PI))),
+                                new SKColor(255, 255, 255, (byte)(100 * s.SweepPresence * MathF.Sin(s.Sweep * MathF.PI))),
                                 new SKColor(255, 255, 255, 0)
                             ],
                             [0.42f, 0.50f, 0.58f], SKShaderTileMode.Clamp);

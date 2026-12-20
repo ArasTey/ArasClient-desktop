@@ -67,6 +67,9 @@ namespace LiquidGlassAvaloniaUI
 
         public static void EnsureSnapshot(Control control)
         {
+            if (!control.IsEffectivelyVisible)
+                return;
+
             TopLevel? topLevel = TopLevel.GetTopLevel(control);
             if (topLevel is null)
                 return;
@@ -88,9 +91,9 @@ namespace LiquidGlassAvaloniaUI
 
         // An attached glass surface can become an opaque native surface without
         // leaving its TopLevel. Stop tracking it immediately on that transition.
-        public static void ReleaseSubscriber(Control control)
+        public static void ReleaseSubscriber(Control control, TopLevel? detachedFrom = null)
         {
-            var topLevel = TopLevel.GetTopLevel(control);
+            var topLevel = detachedFrom ?? TopLevel.GetTopLevel(control);
             if (topLevel is null || !s_states.TryGetValue(topLevel, out var state))
                 return;
             for (int i = state.Subscribers.Count - 1; i >= 0; --i)
@@ -131,7 +134,7 @@ namespace LiquidGlassAvaloniaUI
         {
             for (int i = state.Subscribers.Count - 1; i >= 0; i--)
             {
-                if (!state.Subscribers[i].TryGetTarget(out _))
+                if (!state.Subscribers[i].TryGetTarget(out var visible) || !visible.IsEffectivelyVisible)
                     state.Subscribers.RemoveAt(i);
             }
         }
@@ -168,6 +171,10 @@ namespace LiquidGlassAvaloniaUI
 
         private static void Capture(TopLevel topLevel, BackdropState state)
         {
+            // A queued frame can outlive the last subscriber or its TopLevel visibility.
+            if (!topLevel.IsVisible || !s_states.TryGetValue(topLevel, out var active) || !ReferenceEquals(state, active))
+                return;
+
             if (IsCapturing)
             {
                 LiquidGlassDiagnostics.RecordCaptureSkippedReentrant();
@@ -474,7 +481,7 @@ namespace LiquidGlassAvaloniaUI
         {
             bounds = default;
 
-            if (!control.IsVisible || control.Bounds.Width <= 0 || control.Bounds.Height <= 0)
+            if (!control.IsEffectivelyVisible || control.Bounds.Width <= 0 || control.Bounds.Height <= 0)
                 return false;
 
             if (!ReferenceEquals(TopLevel.GetTopLevel(control), root))
@@ -558,7 +565,7 @@ namespace LiquidGlassAvaloniaUI
                 if (!state.Subscribers[i].TryGetTarget(out Control? control))
                     continue;
 
-                if (!control.IsVisible)
+                if (!control.IsEffectivelyVisible)
                     continue;
 
                 if (!ReferenceEquals(TopLevel.GetTopLevel(control), topLevel))
@@ -630,13 +637,12 @@ namespace LiquidGlassAvaloniaUI
 
         private static void DisposeAllSnapshots(BackdropState state)
         {
-            System.Threading.Volatile.Read(ref state.Snapshot)?.RequestDispose();
+            System.Threading.Interlocked.Exchange(ref state.Snapshot, null)?.RequestDispose();
 
             state.SnapshotHash = 0;
             state.SnapshotPixelSize = default;
             state.SnapshotOriginInPixels = default;
             state.SnapshotScaling = 0;
-            System.Threading.Volatile.Write(ref state.Snapshot, null);
             state.HasLastClipRect = false;
             state.LastClipRect = default;
             state.ForcePublishNextCapture = false;
@@ -689,40 +695,29 @@ namespace LiquidGlassAvaloniaUI
             return CreateSkImageWithHashFromFullCopy(bitmap, info, previousHash, exactCandidate);
         }
 
-        private static (SKImage? image, ulong hash) CreateSkImageWithHashFromFullCopy(Bitmap bitmap, SKImageInfo info, ulong previousHash, LiquidGlassBackdropSnapshot? exactCandidate)
+        private static unsafe (SKImage? image, ulong hash) CreateSkImageWithHashFromFullCopy(
+            Bitmap bitmap, SKImageInfo info, ulong previousHash, LiquidGlassBackdropSnapshot? exactCandidate)
         {
-            int rowBytes = info.Width * info.BytesPerPixel;
-            int length = rowBytes * info.Height;
-            byte[]? bytes = ArrayPool<byte>.Shared.Rent(length);
+            int rowBytes = checked(info.Width * info.BytesPerPixel);
+            using SKData? backing = CopyBitmapToRasterBacking(bitmap, info, rowBytes);
+            if (backing is null)
+                return (null, previousHash);
 
-            unsafe
-            {
-                fixed (byte* ptr = bytes)
-                {
-                    bitmap.CopyPixels(new PixelRect(bitmap.PixelSize), (IntPtr)ptr, length, rowBytes);
-                    LiquidGlassDiagnostics.RecordFullBitmapCopy(length);
-                }
-            }
+            var bytes = new ReadOnlySpan<byte>((void*)backing.Data, checked(rowBytes * info.Height));
+            ulong hash = ComputeBackdropHash(bytes, rowBytes, info.Width, info.Height);
+            // A dirty rectangle can refer only to a subscriber's own repaint. Compare
+            // actual bytes before reusing, including small changes missed by the sample.
+            if (exactCandidate is not null && hash == previousHash &&
+                MatchesSnapshotPixels(exactCandidate, bytes, info, rowBytes))
+                return (null, hash);
 
-            try
-            {
-                ulong hash = ComputeBackdropHash(bytes, rowBytes, info.Width, info.Height);
-                // A dirty rectangle can refer only to a subscriber's own repaint. We still capture
-                // the entire overlap and compare every byte before skipping a forced publication.
-                // Changes smaller than the sampled fingerprint still update the glass.
-                if (exactCandidate is not null && hash == previousHash &&
-                    MatchesSnapshotPixels(exactCandidate, bytes, info, rowBytes))
-                    return (null, hash);
-                return (SKImage.FromPixelCopy(info, bytes, rowBytes), hash);
-            }
-            finally
-            {
-                ArrayPool<byte>.Shared.Return(bytes);
-            }
+            // SKImage holds a native reference to SKData. Disposing our wrapper
+            // does not free the shared immutable pixel storage prematurely.
+            return (SKImage.FromPixels(info, backing, rowBytes), hash);
         }
 
         private static unsafe bool MatchesSnapshotPixels(
-            LiquidGlassBackdropSnapshot snapshot, byte[] pixels, SKImageInfo info, int rowBytes)
+            LiquidGlassBackdropSnapshot snapshot, ReadOnlySpan<byte> pixels, SKImageInfo info, int rowBytes)
         {
             if (!snapshot.TryAddLease())
                 return false;
@@ -738,7 +733,7 @@ namespace LiquidGlassAvaloniaUI
                 byte* prior = (byte*)pixmap.GetPixels();
                 for (int y = 0; y < info.Height; y++)
                 {
-                    if (!pixels.AsSpan(y * rowBytes, rowBytes)
+                    if (!pixels.Slice(y * rowBytes, rowBytes)
                         .SequenceEqual(new ReadOnlySpan<byte>(prior + y * pixmap.RowBytes, rowBytes)))
                         return false;
                 }
@@ -752,26 +747,30 @@ namespace LiquidGlassAvaloniaUI
 
         private static SKImage? CreateSkImageFromBitmap(Bitmap bitmap, SKImageInfo info)
         {
-            int rowBytes = info.Width * info.BytesPerPixel;
-            int length = rowBytes * info.Height;
-            byte[]? bytes = ArrayPool<byte>.Shared.Rent(length);
+            int rowBytes = checked(info.Width * info.BytesPerPixel);
+            using SKData? backing = CopyBitmapToRasterBacking(bitmap, info, rowBytes);
+            return backing is null ? null : SKImage.FromPixels(info, backing, rowBytes);
+        }
 
-            unsafe
-            {
-                fixed (byte* ptr = bytes)
-                {
-                    bitmap.CopyPixels(new PixelRect(bitmap.PixelSize), (IntPtr)ptr, length, rowBytes);
-                    LiquidGlassDiagnostics.RecordFullBitmapCopy(length);
-                }
-            }
+        private static SKData? CopyBitmapToRasterBacking(Bitmap bitmap, SKImageInfo info, int rowBytes)
+        {
+            int length = checked(rowBytes * info.Height);
+            // Copy exactly once into the final ref-counted pixel allocation instead
+            // of renting a full managed frame and copying it again into the image.
+            SKData? backing = SKData.Create(length);
+            if (backing is null)
+                return null;
 
             try
             {
-                return SKImage.FromPixelCopy(info, bytes, rowBytes);
+                bitmap.CopyPixels(new PixelRect(bitmap.PixelSize), backing.Data, length, rowBytes);
+                LiquidGlassDiagnostics.RecordFullBitmapCopy(length);
+                return backing;
             }
-            finally
+            catch
             {
-                ArrayPool<byte>.Shared.Return(bytes);
+                backing.Dispose();
+                throw;
             }
         }
 
@@ -822,7 +821,7 @@ namespace LiquidGlassAvaloniaUI
             return hash;
         }
 
-        private static ulong ComputeBackdropHash(byte[] bytes, int rowBytes, int width, int height)
+        private static ulong ComputeBackdropHash(ReadOnlySpan<byte> bytes, int rowBytes, int width, int height)
         {
             // Fast, stable “good enough” fingerprint (8x8 samples) to avoid redundant invalidations.
             const ulong fnvOffset = 14695981039346656037UL;

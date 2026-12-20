@@ -61,7 +61,8 @@ public sealed class AppManager
 
     public bool InitApp()
     {
-        if (Utils.HasWritePermission() == false)
+        // An explicit per-user store must not probe or create files in the install directory.
+        if (Environment.GetEnvironmentVariable(Global.LocalAppData) != "1" && !Utils.HasWritePermission())
         {
             Environment.SetEnvironmentVariable(Global.LocalAppData, "1", EnvironmentVariableTarget.Process);
         }
@@ -94,27 +95,30 @@ public sealed class AppManager
 
     public bool InitComponents()
     {
+        // Legacy shells retain their synchronous bootstrap API. The Avalonia shell
+        // takes the async path and overlaps this work with platform initialization.
+        Task.Run(InitComponentsAsync).GetAwaiter().GetResult();
+        return true;
+    }
+
+    public async Task InitComponentsAsync()
+    {
+        DesktopSessionTrace.Mark("component-setup-begin");
         Logging.SaveLog($"{Global.AppName} start up | {Utils.GetRuntimeInfo()}");
         Logging.LoggingEnabled(CurrentConfig.GuiItem.EnableLog);
 
-        //First determine the port value
+        // State ports and migrations are kept ordered; no racing database writers.
         _ = StatePort;
         _ = StatePort2;
+        await ConfigDbHandler.MigrateSubItemTypes().ConfigureAwait(false);
+        await ConfigDbHandler.MigrateProfileExtra().ConfigureAwait(false);
+        await ConfigDbHandler.MigrateRoutingRuleFinal().ConfigureAwait(false);
+        await ConfigDbHandler.MigrateRoutingRuleConditions().ConfigureAwait(false);
+        await ConfigTextHandler.MigrateConfigText().ConfigureAwait(false);
 
-        Task.Run(async () => await ConfigDbHandler.MigrateSubItemTypes()).Wait();
-
-        Task.Run(async () => await ConfigDbHandler.MigrateProfileExtra()).Wait();
-
-        Task.Run(async () => await ConfigDbHandler.MigrateRoutingRuleFinal()).Wait();
-
-        Task.Run(async () => await ConfigDbHandler.MigrateRoutingRuleConditions()).Wait();
-
-        Task.Run(async () => await ConfigTextHandler.MigrateConfigText()).Wait();
-
-        // PattN: once the sources are in the routing settings, the Chocolate4U ones an earlier PattN saved move to FDeghy's fork
+        // PattN: resolve old routing-source names after migrating configuration text.
         ConfigTextHandler.MigrateIranSources(CurrentConfig.RoutingBasicItem);
-
-        return true;
+        DesktopSessionTrace.Mark("component-setup-ready");
     }
 
     public bool Reset()
@@ -130,7 +134,12 @@ public sealed class AppManager
         {
             Logging.SaveLog("AppExitAsync Begin");
 
-            await SysProxyHandler.UpdateSysProxy(CurrentConfig, true);
+            if (DesktopConnectionPolicy.UseExplicitConnect)
+            {
+                try { await ViewModels.StatusBarViewModel.Instance.ReleaseDesktopProxyAsync(); }
+                catch (Exception ex) { Logging.SaveLog(nameof(AppExitAsync), ex); } // still stop the owned core
+            }
+            else await SysProxyHandler.UpdateSysProxy(CurrentConfig, true);
             AppEvents.AppExitRequested.Publish();
             await Task.Delay(50); //Wait for AppExitRequested to be processed
 

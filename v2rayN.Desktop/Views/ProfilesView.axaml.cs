@@ -15,6 +15,9 @@ public partial class ProfilesView : ReactiveUserControl<ProfilesViewModel>
     public ProfilesView()
     {
         InitializeComponent();
+        _libraryLoading = new DeferredLoadingVisual(this, librarySkeleton, () => ViewModel?.LibraryLoad ?? default);
+        btnRetryLibraryLoad.Content = LibraryCopy.RetryLoad;
+        btnRetryLibraryLoad.Click += LibraryRefresh_Click;
 
         _config = ConfigTextHandler.Config;
 
@@ -25,6 +28,12 @@ public partial class ProfilesView : ReactiveUserControl<ProfilesViewModel>
         lstProfiles.SelectionChanged += lstProfiles_SelectionChanged;
         lstProfiles.DoubleTapped += LstProfiles_DoubleTapped;
         lstProfiles.Sorting += LstProfiles_Sorting;
+        lstProfiles.AddHandler(PointerReleasedEvent, async (_, e) =>
+        {
+            if (e.InitialPressMouseButton == MouseButton.Left && e.KeyModifiers == KeyModifiers.None &&
+                (e.Source as Visual)?.FindAncestorOfType<DataGridRow>() is { DataContext: ProfileItemModel row } &&
+                ViewModel is not null) await ViewModel.SelectDesktopProfileAsync(row.IndexId);
+        }, RoutingStrategies.Bubble, true);
         lstProfileCards.KeyDown += LstProfiles_KeyDown;
         lstProfileCards.SelectionChanged += LstProfileCards_SelectionChanged;
         lstProfileCards.DoubleTapped += LstProfiles_DoubleTapped;
@@ -35,14 +44,7 @@ public partial class ProfilesView : ReactiveUserControl<ProfilesViewModel>
         lstCompactRows.AddHandler(PointerReleasedEvent, LstCompactRows_PointerReleased, RoutingStrategies.Bubble, true);
         svProfileCards.SizeChanged += SvProfileCards_SizeChanged;
         btnToggleViewMode.Click += BtnToggleViewMode_Click;
-        svGroupTabs.PointerWheelChanged += (_, e) =>
-        {
-            if (Math.Abs(e.Delta.Y) > 0.01)
-            {
-                svGroupTabs.Offset = new Vector(Math.Max(0, svGroupTabs.Offset.X - e.Delta.Y * 36), svGroupTabs.Offset.Y);
-                e.Handled = true;
-            }
-        };
+        svGroupTabs.PointerWheelChanged += GroupTabsWheelFallback;
         btnEmptyImportClipboard.Click += BtnEmptyImportClipboard_Click;
         menuQuickAddScan.IsVisible = Utils.IsWindows();
         menuEmptyAddScan.IsVisible = Utils.IsWindows();
@@ -50,11 +52,32 @@ public partial class ProfilesView : ReactiveUserControl<ProfilesViewModel>
 
         this.WhenActivated(disposables =>
         {
+            var presentation = PattnConnectionPresentation.Instance;
+            presentation.SnapshotChanged += VerifiedConnectionChanged;
+            new ActionDisposable(() => presentation.SnapshotChanged -= VerifiedConnectionChanged).DisposeWith(disposables);
+            VerifiedConnectionChanged();
+            this.WhenAnyValue(v => v.ViewModel!.LibraryCount, v => v.ViewModel!.LibraryOrder,
+                    v => v.ViewModel!.SelectedSub, v => v.ViewModel!.ReachableOnly, v => v.ViewModel!.ServerFilter)
+                .ObserveOn(RxSchedulers.MainThreadScheduler).Subscribe(_ => UpdateEmptyState()).DisposeWith(disposables);
+            var vm = ViewModel!;
+            this.WhenAnyValue(x => x.ViewModel!.LibraryLoad)
+                .ObserveOn(RxSchedulers.MainThreadScheduler).Subscribe(_ => UpdateEmptyState()).DisposeWith(disposables);
+            void RestoreMulti(IReadOnlyList<ProfileItemModel> rows)
+            {
+                var chosen = _isCardView ? (_isCompactMode ? lstCompactRows.SelectedItems : lstProfileCards.SelectedItems) : lstProfiles.SelectedItems;
+                if (chosen == null) return;
+                chosen.Clear();
+                if (vm.SelectedProfile is { } first) chosen.Add(first);
+                foreach (var r in rows) if (!ReferenceEquals(r, vm.SelectedProfile)) chosen.Add(r);
+            }
+            vm.RestoreLibraryMultiselection += RestoreMulti;
+            new ActionDisposable(() => vm.RestoreLibraryMultiselection -= RestoreMulti).DisposeWith(disposables);
             this.OneWayBind(ViewModel, vm => vm.ProfileItems, v => v.lstProfiles.ItemsSource).DisposeWith(disposables);
             this.WhenAnyValue(x => x.ViewModel!.SelectedProfile)
                 .ObserveOn(RxSchedulers.MainThreadScheduler)
                 .Subscribe(selected =>
                 {
+                    if (!ReferenceEquals(selected, ViewModel?.SelectedProfile)) return; // a newer projection already won
                     if (_isCardView)
                     {
                         if (_isCompactMode)
@@ -111,6 +134,7 @@ public partial class ProfilesView : ReactiveUserControl<ProfilesViewModel>
             this.BindCommand(ViewModel, vm => vm.RemoveDuplicateServerCmd, v => v.menuRemoveDuplicateServer).DisposeWith(disposables);
             this.BindCommand(ViewModel, vm => vm.CopyServerCmd, v => v.menuCopyServer).DisposeWith(disposables);
             this.BindCommand(ViewModel, vm => vm.SetDefaultServerCmd, v => v.menuSetDefaultServer).DisposeWith(disposables);
+            this.BindCommand(ViewModel, vm => vm.ConnectDesktopProfileCmd, v => v.menuConnectProfile).DisposeWith(disposables);
             this.BindCommand(ViewModel, vm => vm.ShareServerCmd, v => v.menuShareServer).DisposeWith(disposables);
             this.BindCommand(ViewModel, vm => vm.GenGroupAllServerCmd, v => v.menuGenGroupAllServer).DisposeWith(disposables);
             this.BindCommand(ViewModel, vm => vm.GenGroupRegionServerCmd, v => v.menuGenGroupRegionServer).DisposeWith(disposables);
@@ -245,15 +269,6 @@ public partial class ProfilesView : ReactiveUserControl<ProfilesViewModel>
         AppEvents.AddServerViaClipboardRequested.Publish();
     }
 
-    private void UpdateEmptyState()
-    {
-        Dispatcher.UIThread.Post(() =>
-        {
-            var isEmpty = (ViewModel?.ProfileItems?.Count ?? 0) == 0;
-            brdEmptyState.IsVisible = isEmpty;
-        }, DispatcherPriority.Normal);
-    }
-
     private sealed class ActionDisposable(Action action) : IDisposable
     {
         public void Dispose() => action();
@@ -268,7 +283,6 @@ public partial class ProfilesView : ReactiveUserControl<ProfilesViewModel>
             await ViewModel.SortServer(e.Column.Tag.ToString());
         }
 
-        e.Handled = false;
     }
 
     #region Event
@@ -286,22 +300,14 @@ public partial class ProfilesView : ReactiveUserControl<ProfilesViewModel>
 
     public void RefreshServersBiz()
     {
-        if (_isCardView)
-        {
-            if (lstProfileCards.SelectedIndex >= 0 && lstProfileCards.SelectedItem is not null)
-            {
-                lstProfileCards.ScrollIntoView(lstProfileCards.SelectedItem);
-                UpdateResponsiveCardWidth(svProfileCards.Bounds.Width);
-            }
-        }
-        else if (lstProfiles.SelectedIndex >= 0)
-        {
-            lstProfiles.ScrollIntoView(lstProfiles.SelectedItem, null);
-        }
+        // Do not pull the user's scroll position back to the selected row on ordinary data refreshes.
+        // Explicit navigation owns focus and scrolling.
+        if (_isCardView && !_isCompactMode) UpdateResponsiveCardWidth(svProfileCards.Bounds.Width);
     }
 
     private void lstProfiles_SelectionChanged(object? sender, SelectionChangedEventArgs e)
     {
+        if (ViewModel?.ApplyingLibraryProjection == true) return;
         if (!_isCardView && ViewModel != null)
         {
             if (lstProfiles.SelectedItem is ProfileItemModel model)
@@ -312,22 +318,20 @@ public partial class ProfilesView : ReactiveUserControl<ProfilesViewModel>
         }
     }
 
-    private void LstProfiles_DoubleTapped(object? sender, TappedEventArgs e)
+    private async void LstProfiles_DoubleTapped(object? sender, TappedEventArgs e)
     {
-        var source = e.Source as Border;
-        if (source?.Name == "HeaderBackground")
-        {
-            return;
-        }
-
+        if (ViewModel is not { } vm || e.Source is not Visual source) return;
+        if (source is Button || source.FindAncestorOfType<Button>() is not null) return;
+        var row = (source as ListBoxItem ?? source.FindAncestorOfType<ListBoxItem>())?.DataContext as ProfileItemModel
+            ?? (source as DataGridRow ?? source.FindAncestorOfType<DataGridRow>())?.DataContext as ProfileItemModel;
+        if (row is null) return; // blank space and table headers must not act on a previous selection
+        e.Handled = true;
+        vm.SelectedProfile = row;
+        vm.SelectedProfiles = [row];
         if (_config.UiItem.DoubleClick2Activate)
-        {
-            ViewModel?.SetDefaultServer();
-        }
+            await vm.SelectDesktopProfileAsync(row.IndexId);
         else
-        {
-            ViewModel?.EditServerAsync();
-        }
+            await vm.EditServerAsync();
     }
 
     //private void LstProfiles_ColumnHeader_Click(object? sender, RoutedEventArgs e)
@@ -357,6 +361,8 @@ public partial class ProfilesView : ReactiveUserControl<ProfilesViewModel>
         var showCompact = _isCardView && _isCompactMode;
         var showBubbles = _isCardView && !_isCompactMode;
         var showTable = !_isCardView;
+        librarySkeleton.Shape = showTable ? Controls.SkeletonShape.Table :
+            showBubbles ? Controls.SkeletonShape.Tiles : Controls.SkeletonShape.Profiles;
 
         svCompactRows.IsVisible = showCompact;
         svProfileCards.IsVisible = showBubbles;
@@ -406,6 +412,7 @@ public partial class ProfilesView : ReactiveUserControl<ProfilesViewModel>
 
     private void LstCompactRows_SelectionChanged(object? sender, SelectionChangedEventArgs e)
     {
+        if (ViewModel?.ApplyingLibraryProjection == true) return;
         if (_isCardView && _isCompactMode && ViewModel != null)
         {
             if (lstCompactRows.SelectedItem is ProfileItemModel model)
@@ -430,12 +437,8 @@ public partial class ProfilesView : ReactiveUserControl<ProfilesViewModel>
         {
             return;
         }
-        // Ignore clicks on the inline Edit / Share / Delete action buttons
-        if ((e.Source as Visual)?.FindAncestorOfType<Button>() != null)
-        {
-            return;
-        }
-
+        // Inline tools are actions, not a request to change next connection target.
+        if (e.Source is Button || (e.Source as Visual)?.FindAncestorOfType<Button>() != null) return;
         var listBoxItem = (e.Source as Visual)?.FindAncestorOfType<ListBoxItem>();
         if (listBoxItem?.DataContext is ProfileItemModel clicked && !string.IsNullOrEmpty(clicked.IndexId))
         {
@@ -443,18 +446,28 @@ public partial class ProfilesView : ReactiveUserControl<ProfilesViewModel>
             ViewModel.SelectedProfiles = [clicked];
             if (!clicked.IsActive)
             {
-                await ViewModel.SetDefaultServer(clicked.IndexId);
+                await ViewModel.SelectDesktopProfileAsync(clicked.IndexId);
             }
         }
     }
 
-    private void BtnRowConnect_Click(object? sender, RoutedEventArgs e)
+    private async void BtnRowChoose_Click(object? sender, RoutedEventArgs e)
     {
-        if (sender is Control { Tag: ProfileItemModel model } && ViewModel is not null)
+        if (sender is Control { Tag: ProfileItemModel model } && ViewModel is { } vm)
         {
-            ViewModel.SelectedProfile = model;
-            ViewModel.SelectedProfiles = [model];
-            ViewModel.SetDefaultServerCmd?.Execute().Subscribe();
+            vm.SelectedProfile = model;
+            vm.SelectedProfiles = [model];
+            await vm.SelectDesktopProfileAsync(model.IndexId);
+        }
+    }
+
+    private async void BtnRowConnect_Click(object? sender, RoutedEventArgs e)
+    {
+        if (sender is Control { Tag: ProfileItemModel model } && ViewModel is { } vm)
+        {
+            vm.SelectedProfile = model;
+            vm.SelectedProfiles = [model];
+            await vm.ConnectDesktopProfileAsync(model.IndexId);
         }
     }
 
@@ -503,6 +516,7 @@ public partial class ProfilesView : ReactiveUserControl<ProfilesViewModel>
 
     private void LstProfileCards_SelectionChanged(object? sender, SelectionChangedEventArgs e)
     {
+        if (ViewModel?.ApplyingLibraryProjection == true) return;
         if (_isCardView && ViewModel != null)
         {
             if (lstProfileCards.SelectedItem is ProfileItemModel model)
@@ -511,6 +525,21 @@ public partial class ProfilesView : ReactiveUserControl<ProfilesViewModel>
             }
             ViewModel.SelectedProfiles = lstProfileCards.SelectedItems?.Cast<ProfileItemModel>().ToList() ?? [];
         }
+    }
+
+    private void GroupTabsWheelFallback(object? sender, PointerWheelEventArgs e)
+    {
+        // Avalonia's presenter already owns horizontal/Shift-wheel and touch gestures.
+        // Only translate an otherwise unhandled vertical wheel over this horizontal rail.
+        if (e.Handled || e.KeyModifiers != KeyModifiers.None || e.Delta.X != 0 ||
+            e.Delta.Y == 0 || !double.IsFinite(e.Delta.Y)) return;
+        var offset = svGroupTabs.Offset;
+        var extent = Math.Max(0, svGroupTabs.Extent.Width - svGroupTabs.Viewport.Width);
+        if (!double.IsFinite(extent)) return;
+        var next = Math.Clamp(offset.X - e.Delta.Y * 36, 0, extent);
+        if (next == offset.X) return; // allow ordinary event routing at either boundary
+        svGroupTabs.SetCurrentValue(ScrollViewer.OffsetProperty, new Vector(next, offset.Y));
+        e.Handled = svGroupTabs.Offset != offset;
     }
 
     private void SvProfileCards_SizeChanged(object? sender, SizeChangedEventArgs e)
@@ -549,6 +578,7 @@ public partial class ProfilesView : ReactiveUserControl<ProfilesViewModel>
             return;
         }
 
+        if (e.Source is Button || (e.Source as Visual)?.FindAncestorOfType<Button>() != null) return;
         var listBoxItem = (e.Source as Visual)?.FindAncestorOfType<ListBoxItem>();
         if (listBoxItem?.DataContext is ProfileItemModel clicked && !string.IsNullOrEmpty(clicked.IndexId))
         {
@@ -556,7 +586,7 @@ public partial class ProfilesView : ReactiveUserControl<ProfilesViewModel>
             ViewModel.SelectedProfiles = [clicked];
             if (!clicked.IsActive)
             {
-                await ViewModel.SetDefaultServer(clicked.IndexId);
+                await ViewModel.SelectDesktopProfileAsync(clicked.IndexId);
             }
         }
     }
@@ -575,6 +605,14 @@ public partial class ProfilesView : ReactiveUserControl<ProfilesViewModel>
 
     private void LstProfiles_KeyDown(object? sender, KeyEventArgs e)
     {
+        if (e.KeyModifiers == KeyModifiers.None && e.Key is Key.Up or Key.Down or Key.Home or Key.End or Key.PageDown or Key.PageUp)
+        {
+            // Selection is advanced by the native list after its routed key event.
+            Dispatcher.UIThread.Post(async () =>
+            {
+                if (ViewModel?.SelectedProfile is { } selected) await ViewModel.SelectDesktopProfileAsync(selected.IndexId);
+            }, DispatcherPriority.Background);
+        }
         if (e.KeyModifiers is KeyModifiers.Control or KeyModifiers.Meta)
         {
             switch (e.Key)
@@ -616,11 +654,6 @@ public partial class ProfilesView : ReactiveUserControl<ProfilesViewModel>
         {
             switch (e.Key)
             {
-                case Key.Enter:
-                    //case Key.Return:
-                    ViewModel?.SetDefaultServer();
-                    break;
-
                 case Key.Delete:
                 case Key.Back:
                     ViewModel?.RemoveServerAsync();
@@ -691,7 +724,8 @@ public partial class ProfilesView : ReactiveUserControl<ProfilesViewModel>
     {
         if (e.Key is Key.Enter or Key.Return)
         {
-            ViewModel?.RefreshServers();
+            ViewModel?.ApplySearchImmediately();
+            e.Handled = true;
         }
     }
 

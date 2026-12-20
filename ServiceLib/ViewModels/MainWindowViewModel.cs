@@ -9,7 +9,7 @@ public partial class MainWindowViewModel : MyReactiveObject
 
     public bool DesignMode { get; set; }
 
-    public ProfilesViewModel ProfilesViewModel { get; } = new();
+    public ProfilesViewModel ProfilesViewModel { get; }
     public MsgViewModel MsgViewModel { get; } = new();
     public ClashProxiesViewModel ClashProxiesViewModel { get; } = new();
     public ClashConnectionsViewModel ClashConnectionsViewModel { get; } = new();
@@ -105,6 +105,9 @@ public partial class MainWindowViewModel : MyReactiveObject
         _config = ConfigTextHandler.Config;
         BlIsWindows = Utils.IsWindows();
         MainGirdOrientation = _config.UiItem.MainGirdOrientation;
+        // The reload gate is acquired before validation, when the engine is still stopped.
+        // Its actual state closes the passive profile selection race during a home connect.
+        ProfilesViewModel = new(() => _reloadSemaphore.CurrentCount != 0 && Volatile.Read(ref _desktopStopPending) == 0);
         SubscriptionWorkflowViewModel = new SubscriptionWorkflowViewModel(ProfilesViewModel);
 
         #region WhenAnyValue && ReactiveCommand
@@ -250,7 +253,7 @@ public partial class MainWindowViewModel : MyReactiveObject
             var globalHotkeySettingViewModel = new GlobalHotkeySettingViewModel();
             if (await AppManager.Instance.WindowDialog.ShowDialogAsync(globalHotkeySettingViewModel) == true)
             {
-                NoticeManager.Instance.Enqueue(ResUI.OperationSuccess);
+                NoticeManager.Instance.Enqueue(ResUI.OperationSuccess, NoticeKind.Success);
             }
         });
         RebootAsAdminCmd = ReactiveCommand.CreateFromTask(async () =>
@@ -332,6 +335,12 @@ public partial class MainWindowViewModel : MyReactiveObject
             .ObserveOn(RxSchedulers.MainThreadScheduler)
             .SubscribeAsync(async _ => await RefreshServersDispatcherAsync());
 
+        ProfilesViewModel.ConnectDesktopProfileInteraction.RegisterHandler(async interaction =>
+        {
+            await ReloadAsync(queueWhenBusy: false, requestedProfileId: interaction.Input);
+            interaction.SetOutput(RxVoid.Default);
+        });
+
         var vmReloadRequestedList = new List<IObservable<RxVoid>>
         {
             ProfilesViewModel.ReloadRequested.AsObservable(),
@@ -394,8 +403,9 @@ public partial class MainWindowViewModel : MyReactiveObject
             await StatisticsManager.Instance.Init(_config, UpdateStatisticsHandler);
         }
         await RefreshServersDispatcherAsync();
-
-        await Reload();
+        // Loading a selected profile (including on restart) isn't an instruction to connect.
+        if (DesktopConnectionPolicy.UseExplicitConnect) SetReloadEnabled(true);
+        else await Reload();
     }
 
     #endregion Init
@@ -540,7 +550,7 @@ public partial class MainWindowViewModel : MyReactiveObject
             var result = await ReadTextFromClipboardInteraction.HandleSafe(RxVoid.Default);
             if (result.IsNullOrEmpty())
             {
-                NoticeManager.Instance.Enqueue(ResUI.OperationFailed);
+                NoticeManager.Instance.Enqueue(ResUI.OperationFailed, NoticeKind.Error);
                 return;
             }
             stringData = result;
@@ -550,11 +560,11 @@ public partial class MainWindowViewModel : MyReactiveObject
         {
             await RefreshSubscriptions();
             await RefreshServersDispatcherAsync();
-            NoticeManager.Instance.Enqueue(string.Format(ResUI.SuccessfullyImportedServerViaClipboard, ret));
+            NoticeManager.Instance.Enqueue(string.Format(ResUI.SuccessfullyImportedServerViaClipboard, ret), NoticeKind.Success);
         }
         else
         {
-            NoticeManager.Instance.Enqueue(ResUI.OperationFailed);
+            NoticeManager.Instance.Enqueue(ResUI.OperationFailed, NoticeKind.Error);
         }
     }
 
@@ -564,11 +574,7 @@ public partial class MainWindowViewModel : MyReactiveObject
         await ScanScreenResult(result);
     }
 
-    public async Task ScanScreenResult(byte[]? bytes)
-    {
-        var result = QRCodeUtils.ParseBarcode(bytes);
-        await AddScanResultAsync(result);
-    }
+    public Task ScanScreenResult(byte[]? bytes) => DecodeAndImportQrAsync(() => QRCodeUtils.ParseBarcode(bytes));
 
     public async Task AddServerViaImageAsync()
     {
@@ -583,28 +589,57 @@ public partial class MainWindowViewModel : MyReactiveObject
             return;
         }
 
-        var result = QRCodeUtils.ParseBarcode(fileName);
-        await AddScanResultAsync(result);
+        await DecodeAndImportQrAsync(() => QRCodeUtils.ParseBarcode(fileName));
     }
 
-    private async Task AddScanResultAsync(string? result)
+    private int _qrInFlight;
+
+    private async Task DecodeAndImportQrAsync(Func<string?> decode)
+    {
+        // Both entry points share one decode/import slot. Repeated clicks do not
+        // queue more full-size bitmap work or retain pending screenshot buffers.
+        if (Interlocked.CompareExchange(ref _qrInFlight, 1, 0) != 0) return;
+
+        try
+        {
+            var group = _config.SubIndexId;
+            var closing = 0;
+            using var onExit = AppEvents.AppExitRequested.AsObservable().Subscribe(_ => Interlocked.Exchange(ref closing, 1));
+            // The UI captures the image before this method. Worker owns only isolated
+            // CPU decoding and bitmaps; its continuation imports on the calling context.
+            var result = await Task.Run(decode);
+            if (Volatile.Read(ref closing) != 0) return;
+            if (!string.Equals(group, _config.SubIndexId, StringComparison.Ordinal))
+            {
+                NoticeManager.Instance.Enqueue(ResUI.OperationFailed, NoticeKind.Warning);
+                return;
+            }
+            await AddScanResultAsync(result, group);
+        }
+        finally
+        {
+            Volatile.Write(ref _qrInFlight, 0);
+        }
+    }
+
+    private async Task AddScanResultAsync(string? result, string? group)
     {
         if (result.IsNullOrEmpty())
         {
-            NoticeManager.Instance.Enqueue(ResUI.NoValidQRcodeFound);
+            NoticeManager.Instance.Enqueue(ResUI.NoValidQRcodeFound, NoticeKind.Warning);
         }
         else
         {
-            var ret = await ConfigDbHandler.AddBatchServers(result, _config.SubIndexId, false);
+            var ret = await ConfigDbHandler.AddBatchServers(result, group ?? string.Empty, false);
             if (ret > 0)
             {
                 await RefreshSubscriptions();
                 await RefreshServersDispatcherAsync();
-                NoticeManager.Instance.Enqueue(ResUI.SuccessfullyImportedServerViaScan);
+                NoticeManager.Instance.Enqueue(ResUI.SuccessfullyImportedServerViaScan, NoticeKind.Success);
             }
             else
             {
-                NoticeManager.Instance.Enqueue(ResUI.OperationFailed);
+                NoticeManager.Instance.Enqueue(ResUI.OperationFailed, NoticeKind.Error);
             }
         }
     }
@@ -717,7 +752,9 @@ public partial class MainWindowViewModel : MyReactiveObject
     private int _desktopStopPending;
     private readonly SemaphoreSlim _reloadSemaphore = new(1, 1);
 
-    public Task Reload() => ReloadAsync(queueWhenBusy: true);
+    public Task Reload() => DesktopConnectionPolicy.CanRefresh(DesktopConnectionPolicy.UseExplicitConnect,
+        CoreManager.Instance.ReadDesktopCore().IsRunning, Volatile.Read(ref _desktopStopPending) != 0)
+        ? ReloadAsync(queueWhenBusy: true) : Task.CompletedTask;
 
     /// <summary>One user gesture requests at most one start; automatic PattN reloads retain their existing queue.</summary>
     public Task ReloadDesktopCoreAsync() => ReloadAsync(queueWhenBusy: false);
@@ -734,19 +771,31 @@ public partial class MainWindowViewModel : MyReactiveObject
                 // Explicit stop wins over the coalesced reloads accumulated while a start
                 // was in flight. A fresh action after stop is free to request another reload.
                 Interlocked.Exchange(ref _hasNextReloadJob, 0);
-                try
+                DesktopSessionTrace.Mark("stop-cleanup-begin");
+                if (DesktopConnectionPolicy.UseExplicitConnect)
                 {
-                    if (_config.SystemProxyItem.SysProxyType is ESysProxyType.ForcedChange or ESysProxyType.Pac)
-                        await StatusBarViewModel.SetListenerType(ESysProxyType.ForcedClear);
+                    // If the helper cannot release our OS proxy, keep serving it. The next
+                    // explicit Stop retries cleanup instead of stranding traffic on a dead port.
+                    await StatusBarViewModel.ReleaseDesktopProxyAsync();
+                    await CoreManager.Instance.CoreStop();
                 }
-                finally { await CoreManager.Instance.CoreStop(); }
+                else
+                {
+                    try
+                    {
+                        if (_config.SystemProxyItem.SysProxyType is ESysProxyType.ForcedChange or ESysProxyType.Pac)
+                            await StatusBarViewModel.SetListenerType(ESysProxyType.ForcedClear);
+                    }
+                    finally { await CoreManager.Instance.CoreStop(); }
+                }
+                DesktopSessionTrace.Mark("stop-cleanup-complete");
             }
             finally { _reloadSemaphore.Release(); }
         }
         finally { Volatile.Write(ref _desktopStopPending, 0); }
     }
 
-    private async Task ReloadAsync(bool queueWhenBusy)
+    private async Task ReloadAsync(bool queueWhenBusy, string? requestedProfileId = null)
     {
         if (Volatile.Read(ref _desktopStopPending) != 0) return;
         //If there are unfinished reload job, marked with next job.
@@ -766,6 +815,7 @@ public partial class MainWindowViewModel : MyReactiveObject
         try
         {
             if (Volatile.Read(ref _desktopStopPending) != 0) return;
+            if (queueWhenBusy && DesktopConnectionPolicy.UseExplicitConnect && !CoreManager.Instance.ReadDesktopCore().IsRunning) return;
             SetReloadEnabled(false);
 
             RxSchedulers.MainThreadScheduler.Schedule(() =>
@@ -775,12 +825,15 @@ public partial class MainWindowViewModel : MyReactiveObject
                     TabMainSelectedIndex = 0;
                 }
             });
-            var profileItem = await ConfigTextHandler.GetDefaultServer();
+            var profileItem = requestedProfileId is { Length: > 0 }
+                ? await ConfigDbQuery.GetProfileItem(requestedProfileId)
+                : await ConfigTextHandler.GetDefaultServer();
             if (profileItem == null)
             {
-                NoticeManager.Instance.Enqueue(ResUI.CheckServerSettings);
+                NoticeManager.Instance.Enqueue(ResUI.CheckServerSettings, NoticeKind.Warning);
                 return;
             }
+            DesktopSessionTrace.Mark("validation-begin");
             var allResult = await CoreConfigContextBuilder.BuildAll(_config, profileItem);
             if (NoticeManager.Instance.NotifyValidatorResult(allResult.CombinedValidatorResult) && !allResult.Success)
             {
@@ -789,9 +842,30 @@ public partial class MainWindowViewModel : MyReactiveObject
 
             await Task.Run(async () =>
             {
+                DesktopSessionTrace.Mark("validated-load-requested");
                 await LoadCore(allResult.MainResult.Context, allResult.PreSocksResult?.Context);
-                await SysProxyHandler.UpdateSysProxy(_config, false);
-                await Task.Delay(1000);
+                if (DesktopConnectionPolicy.UseExplicitConnect)
+                {
+                    var owned = CoreManager.Instance.ReadDesktopCore();
+                    if (owned.IsRunning) DesktopSessionTrace.Mark("owned-core-running");
+                    if (owned.IsRunning && owned.ProfileId == profileItem.IndexId)
+                    {
+                        if (!await StatusBarViewModel.ApplyDesktopProxyAsync())
+                        {
+                            NoticeManager.Instance.Enqueue(ResUI.OperationFailed);
+                            await StatusBarViewModel.ReleaseDesktopProxyAsync();
+                            await CoreManager.Instance.CoreStop();
+                        }
+                        else DesktopSessionTrace.Mark("selected-mode-applied");
+                    }
+                    else if (!owned.IsRunning)
+                        await StatusBarViewModel.ReleaseDesktopProxyAsync();
+                }
+                else
+                {
+                    await SysProxyHandler.UpdateSysProxy(_config, false);
+                    await Task.Delay(1000);
+                }
             });
             // PattN: the Aether core of the configuration is tested once it carries traffic (design 2.6.4)
             var aetherSession = AetherCoreManager.Instance.Session;
@@ -821,6 +895,7 @@ public partial class MainWindowViewModel : MyReactiveObject
                 await ProfilesViewModel.SetSpeedTestResult(new()
                 {
                     IndexId = profileItem.IndexId,
+                    Generation = result.ProbeGeneration,
                     IpInfo = result.Ip,
                     Delay = result.Time > 0 ? result.Time.ToString() : null
                 });

@@ -8,6 +8,7 @@ internal class Program
 {
     public static EventWaitHandle ProgramStarted;
     private static Mutex? _instanceMutex;
+    internal static Task? ComponentSetup { get; private set; }
 
     [STAThread]
     public static void Main(string[] args)
@@ -20,6 +21,10 @@ internal class Program
                 return;
             }
 
+            // Config/preferences and tables exist now. The desktop may initialize its
+            // platform, fonts and theme alongside migrations but may not observe
+            // profiles, bind app commands or show the window before they finish.
+            ComponentSetup = Task.Run(AppManager.Instance.InitComponentsAsync);
             BuildAvaloniaApp()
                 .StartWithClassicDesktopLifetime(args);
         }
@@ -76,6 +81,17 @@ internal class Program
 #endif
            .LogToTrace()
            .UseReactiveUI(_ => { });
+
+        // Explicit fallback for a software-only X11 session. Keep the existing GLX/hardware
+        // preference by default; a remote or virtual session alone does not imply no GPU.
+        if (OperatingSystem.IsLinux() &&
+            Environment.GetEnvironmentVariable("ARAS_X11_DIRECT_SOFTWARE") == "1")
+        {
+            builder = builder.With(new X11PlatformOptions
+            {
+                RenderingMode = [X11RenderingMode.Software]
+            });
+        }
 
         if (OperatingSystem.IsWindows())
         {

@@ -11,11 +11,55 @@ public partial class ProfilesViewModel : MyReactiveObject
     public Interaction<RxVoid, RxVoid> AdjustMainLvColWidthInteraction { get; } = new();
 
     public EventChannel<RxVoid> ReloadRequested { get; } = new();
+    public Interaction<string, RxVoid> ConnectDesktopProfileInteraction { get; } = new();
     public EventChannel<RxVoid> RefreshServersRequested { get; } = new();
 
     #region private prop
 
     private string _serverFilter = string.Empty;
+    private int _filterVersion, _refreshVersion;
+    private string _order = "manual", _loadedGroup = "";
+    private bool _reachableOnly, _applyingProjection;
+    private string? _presentedGroup;
+    private (int Revision, string Group, List<ProfileItemModel> Rows, bool HasSnapshot)? _pendingLibraryPublication;
+    private LocalFetchState _libraryLoad;
+    public LocalFetchState LibraryLoad
+    {
+        get => _libraryLoad;
+        private set => this.RaiseAndSetIfChanged(ref _libraryLoad, value);
+    }
+    private List<ProfileItemModel> _source = [];
+    private Dictionary<string, ProfileItemModel> _byId = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, string> _selectionByGroup = new(StringComparer.Ordinal);
+
+    public int LibraryCount => _source.Count;
+    public string LibraryOrder => _order;
+    public bool ApplyingLibraryProjection => _applyingProjection;
+    public event Action<IReadOnlyList<ProfileItemModel>>? RestoreLibraryMultiselection;
+
+    public bool ReachableOnly
+    {
+        get => _reachableOnly;
+        set
+        {
+            if (_reachableOnly == value) return;
+            _reachableOnly = value;
+            this.RaisePropertyChanged(nameof(ReachableOnly));
+            ApplyProjection();
+        }
+    }
+
+    public Task ApplyLibraryOrderAsync(string key)
+    {
+        if (key is "manual" or "latencyAsc" or "latencyDesc" or "nameAsc" or "nameDesc")
+        {
+            _order = key;
+            this.RaisePropertyChanged(nameof(LibraryOrder));
+            return ApplyProjectionAsync();
+        }
+        return Task.CompletedTask;
+    }
+
     private readonly Dictionary<string, bool> _dicHeaderSort = new();
     private SpeedtestService? _speedtestService;
     private string? _pendingSelectIndexId;
@@ -54,6 +98,7 @@ public partial class ProfilesViewModel : MyReactiveObject
     public ReactiveCommand<RxVoid, RxVoid> RemoveInsecureServerCmd { get; }
     public ReactiveCommand<RxVoid, RxVoid> CopyServerCmd { get; }
     public ReactiveCommand<RxVoid, RxVoid> SetDefaultServerCmd { get; }
+    public ReactiveCommand<RxVoid, RxVoid> ConnectDesktopProfileCmd { get; }
     public ReactiveCommand<RxVoid, RxVoid> ShareServerCmd { get; }
     public ReactiveCommand<RxVoid, RxVoid> GenGroupAllServerCmd { get; }
     public ReactiveCommand<RxVoid, RxVoid> GenGroupRegionServerCmd { get; }
@@ -100,8 +145,11 @@ public partial class ProfilesViewModel : MyReactiveObject
 
     #region Init
 
-    public ProfilesViewModel()
+    public ProfilesViewModel() : this(null) { }
+
+    internal ProfilesViewModel(Func<bool>? desktopReloadIdle)
     {
+        _desktopReloadIdle = desktopReloadIdle;
         _config = ConfigTextHandler.Config;
 
         #region WhenAnyValue && ReactiveCommand
@@ -109,6 +157,12 @@ public partial class ProfilesViewModel : MyReactiveObject
         var canEditRemove = this.WhenAnyValue(
            x => x.SelectedProfile,
            selectedSource => selectedSource != null && !selectedSource.IndexId.IsNullOrEmpty());
+
+        this.WhenAnyValue(x => x.SelectedProfile).Subscribe(row =>
+        {
+            if (!_applyingProjection && row?.IndexId is { Length: > 0 } id && _byId.ContainsKey(id))
+                _selectionByGroup[_loadedGroup] = id;
+        });
 
         this.WhenAnyValue(x => x.SelectedSub)
             .Where(y => y != null && !y.Remarks.IsNullOrEmpty() && _config.SubIndexId != y.Id)
@@ -119,7 +173,7 @@ public partial class ProfilesViewModel : MyReactiveObject
 
         this.WhenAnyValue(x => x.ServerFilter)
             .Where(y => y != null && _serverFilter != y)
-            .SubscribeAsync(async _ => await ServerFilterChanged());
+            .Subscribe(value => _ = ServerFilterChanged(value));
 
         //servers delete
         EditServerCmd = ReactiveCommand.CreateFromTask(async () =>
@@ -139,10 +193,9 @@ public partial class ProfilesViewModel : MyReactiveObject
         {
             await CopyServer();
         }, canEditRemove);
-        SetDefaultServerCmd = ReactiveCommand.CreateFromTask(async () =>
-        {
-            await SetDefaultServer();
-        }, canEditRemove);
+        SetDefaultServerCmd = ReactiveCommand.CreateFromTask(SetDefaultServer, canEditRemove);
+        ConnectDesktopProfileCmd = ReactiveCommand.CreateFromTask(
+            () => ConnectDesktopProfileAsync(SelectedProfile?.IndexId), canEditRemove);
         ShareServerCmd = ReactiveCommand.CreateFromTask(async () =>
         {
             await ShareServerAsync();
@@ -278,6 +331,12 @@ public partial class ProfilesViewModel : MyReactiveObject
 
         #region AppEvents
 
+        AppEvents.AppExitRequested.AsObservable().Subscribe(_ =>
+        {
+            Interlocked.Exchange(ref _libraryProjectionClosed, 1);
+            _libraryProjectionWorker.CancelPending(close: true);
+        });
+
         AppEvents.DispatcherStatisticsRequested
             .AsObservable()
             .ObserveOn(RxSchedulers.MainThreadScheduler)
@@ -315,16 +374,18 @@ public partial class ProfilesViewModel : MyReactiveObject
             NoticeManager.Instance.Enqueue(result.Delay);
             return;
         }
-        var item = ProfileItems.FirstOrDefault(it => it.IndexId == result.IndexId);
-        if (item == null)
+        if (!ProfileExManager.Instance.Probes.IsCurrent(result.IndexId!, result.Generation)
+            || !_byId.TryGetValue(result.IndexId!, out var item))
         {
             return;
         }
 
         if (result.Delay.IsNotEmpty())
         {
-            item.Delay = result.Delay.ToInt();
-            item.DelayVal = result.Delay ?? string.Empty;
+            item.Latency = result.Latency ?? ProfileLatency.FromMeasurement(result.Delay.ToInt());
+            item.Delay = item.Latency.StorageValue;
+            item.DelayVal = item.Latency.State == LatencyState.Unknown ? string.Empty : result.Delay!;
+
         }
         if (result.Speed.IsNotEmpty())
         {
@@ -348,8 +409,7 @@ public partial class ProfilesViewModel : MyReactiveObject
 
         try
         {
-            var item = ProfileItems.FirstOrDefault(it => it.IndexId == update.IndexId);
-            if (item != null)
+            if (_byId.TryGetValue(update.IndexId, out var item))
             {
                 item.TodayDown = Utils.HumanFy(update.TodayDown);
                 item.TodayUp = Utils.HumanFy(update.TodayUp);
@@ -370,48 +430,251 @@ public partial class ProfilesViewModel : MyReactiveObject
     private async Task SubSelectedChangedAsync()
     {
         _config.SubIndexId = SelectedSub?.Id;
+        _libraryProjectionWorker.CancelPending();
+        if (_presentedGroup is not null && !string.Equals(_presentedGroup, _config.SubIndexId ?? string.Empty, StringComparison.Ordinal))
+            LibraryLoad = default; // previous group's rows must never look like the destination's rows
+        else if (_presentedGroup is not null && LibraryLoad.Stage == LocalFetchStage.Preparing)
+            LibraryLoad = new(LocalFetchStage.Ready, true);
 
         await RefreshServers();
 
         await ProfilesFocusInteraction.HandleSafe(RxVoid.Default);
     }
 
-    private async Task ServerFilterChanged()
+    public void ApplySearchImmediately()
     {
-        _serverFilter = ServerFilter;
-        if (_serverFilter.IsNullOrEmpty())
-        {
-            await RefreshServers();
-        }
+        _filterVersion++;
+        _serverFilter = ServerFilter ?? string.Empty;
+        ApplyProjection();
     }
 
-    public async Task RefreshServers()
+    private async Task ServerFilterChanged(string? value)
+    {
+        _serverFilter = value ?? string.Empty;
+        _libraryProjectionWorker.CancelPending();
+        var version = ++_filterVersion;
+        await Task.Delay(140);
+        if (version == _filterVersion) ApplyProjection();
+    }
+
+    public Task RefreshServers()
     {
         RefreshServersRequested.Publish();
-
-        // await Task.Delay(200);
-
-        await Task.CompletedTask;
+        return Task.CompletedTask;
     }
 
     public async Task RefreshServersBiz()
     {
-        var lstModel = await GetProfileItemsEx(_config.SubIndexId, _serverFilter);
+        var version = ++_refreshVersion;
+        var group = _config.SubIndexId ?? string.Empty;
+        bool Current() => version == _refreshVersion && group == (_config.SubIndexId ?? string.Empty);
+        var hasSnapshot = group == _presentedGroup;
+        _pendingLibraryPublication = null;
+        LibraryLoad = LocalFetchState.Reading(hasSnapshot);
 
-        ProfileItems.ReplaceRange(lstModel ?? []);
-        if (lstModel?.Count > 0)
+        try
         {
-            ProfileItemModel? selected = null;
-            if (!_pendingSelectIndexId.IsNullOrEmpty())
+            var rows = await GetProfileItemsEx(group, string.Empty, Current);
+            if (!Current()) return;
+            if (rows is null) throw new InvalidOperationException("Unable to read the local configuration list.");
+
+            _loadedGroup = group;
+            _source = rows;
+            this.RaisePropertyChanged(nameof(LibraryCount));
+            _byId = rows.ToDictionary(r => r.IndexId, StringComparer.Ordinal);
+            foreach (var row in rows)
             {
-                selected = lstModel.FirstOrDefault(t => t.IndexId == _pendingSelectIndexId);
+                row.SearchKey = ProfileSearchText.Fold($"{row.Remarks} {row.Address} {row.Port} {row.ConfigType} {row.SubRemarks} {row.Network}");
+                // A probe may have completed while the projection awaited group metadata.
+                row.Latency = ProfileExManager.Instance.Probes.Read(row.IndexId, row.Delay);
+                row.Delay = row.Latency.StorageValue;
+                row.DelayVal = DisplaySample(row.Latency);
+            }
+            if (_pendingSelectIndexId is { Length: > 0 } pending)
+            {
+                _selectionByGroup[group] = pending;
                 _pendingSelectIndexId = null;
             }
-            selected ??= lstModel.FirstOrDefault(t => t.IndexId == _config.IndexId);
-            SelectedProfile = selected ?? lstModel.First();
+
+            _pendingLibraryPublication = (version, group, rows, hasSnapshot);
+            await ApplyProjectionAsync();
+        }
+        catch (OperationCanceledException)
+        {
+            if (Current())
+            {
+                _pendingLibraryPublication = null;
+                LibraryLoad = new(LocalFetchStage.Cancelled, hasSnapshot);
+            }
+        }
+        catch (Exception error)
+        {
+            if (!Current()) return;
+            _pendingLibraryPublication = null;
+            LibraryLoad = new(LocalFetchStage.Failed, hasSnapshot);
+            Logging.SaveLog(nameof(RefreshServersBiz), error);
+        }
+    }
+
+    partial void OnLibraryProjectionPublished(List<ProfileItemModel> source) => CompleteLibraryProjection(source);
+    partial void OnLibraryProjectionFailed(List<ProfileItemModel> source, Exception error) => FailLibraryProjection(source, error);
+
+    private void CompleteLibraryProjection(List<ProfileItemModel> published)
+    {
+        if (_pendingLibraryPublication is not { } expected ||
+            expected.Revision != _refreshVersion ||
+            expected.Group != (_config.SubIndexId ?? string.Empty) ||
+            !ReferenceEquals(expected.Rows, published)) return;
+        _pendingLibraryPublication = null;
+        _presentedGroup = expected.Group;
+        LibraryLoad = new(LocalFetchStage.Ready, true);
+        _ = DispatcherRefreshServersBizInteraction.HandleSafe(RxVoid.Default);
+    }
+
+    private void FailLibraryProjection(List<ProfileItemModel> source, Exception error)
+    {
+        if (_pendingLibraryPublication is not { } expected ||
+            expected.Revision != _refreshVersion ||
+            expected.Group != (_config.SubIndexId ?? string.Empty) ||
+            !ReferenceEquals(expected.Rows, source)) return;
+        _pendingLibraryPublication = null;
+        LibraryLoad = new(LocalFetchStage.Failed, expected.HasSnapshot);
+        Logging.SaveLog(nameof(RefreshServersBiz), error);
+    }
+
+    private static string DisplaySample(ProfileLatency sample) => sample.State switch
+    {
+        LatencyState.Success or LatencyState.Timeout => sample.StorageValue.ToString(System.Globalization.CultureInfo.InvariantCulture),
+        LatencyState.Pending => ResUI.Speedtesting,
+        LatencyState.Unavailable or LatencyState.Cancelled => ResUI.SpeedtestingSkip,
+        LatencyState.Error => ResUI.OperationFailed,
+        _ => string.Empty
+    };
+
+    private sealed record LibraryProjectionWork(long Version, string Group, List<ProfileItemModel> Source,
+        LibraryProjectionItem<ProfileItemModel>[] Snapshot, string[] Tokens, bool Reachable, string Order,
+        StringComparer NameComparer);
+
+    private long _libraryProjectionVersion;
+    private int _libraryProjectionClosed;
+    private List<ProfileItemModel>? _lastProjectedLibrarySource;
+
+    // Optional per-page loading handshake. The source identity is the one actually published on the UI owner.
+    partial void OnLibraryProjectionPublished(List<ProfileItemModel> source);
+    partial void OnLibraryProjectionFailed(List<ProfileItemModel> source, Exception error);
+
+    private readonly LatestLibraryProjection<LibraryProjectionWork, List<ProfileItemModel>> _libraryProjectionWorker = new(
+        (work, token) => LibraryProjection.Build(work.Snapshot, work.Tokens, work.Reachable, work.Order, work.NameComparer, token),
+        action => RxSchedulers.MainThreadScheduler.Schedule(action),
+        error => Logging.SaveLog(nameof(ApplyProjectionAsync), error));
+
+    private void ApplyProjection() => _ = ApplyProjectionAsync();
+
+    private Task ApplyProjectionAsync()
+    {
+        if (Volatile.Read(ref _libraryProjectionClosed) != 0) return Task.CompletedTask;
+        var version = Interlocked.Increment(ref _libraryProjectionVersion);
+        var tokens = ProfileSearchText.Tokens(_serverFilter);
+        var source = _source;
+        var group = _loadedGroup;
+        if (!string.Equals(group, _config.SubIndexId ?? string.Empty, StringComparison.Ordinal))
+        {
+            _libraryProjectionWorker.CancelPending();
+            return Task.CompletedTask;
+        }
+        var reachable = _reachableOnly;
+        var order = _order;
+        var filtered = tokens.Length > 0 || reachable;
+        var manual = order is not ("latencyAsc" or "latencyDesc" or "nameAsc" or "nameDesc");
+
+        if (!filtered && manual)
+        {
+            _libraryProjectionWorker.CancelPending();
+            // Already in manual order; don't allocate a second full row list just to compare or publish.
+            CommitLibraryProjection(source, filtered, source);
+            return Task.CompletedTask;
         }
 
-        await DispatcherRefreshServersBizInteraction.HandleSafe(RxVoid.Default);
+        var nameComparer = StringComparer.CurrentCultureIgnoreCase;
+        if (source.Count < LibraryProjection.BackgroundThreshold || _desktopReloadIdle is null)
+        {
+            _libraryProjectionWorker.CancelPending();
+            // Small projections complete immediately without a thread-pool hop.
+            var visible = source.Where(r => (!reachable || r.Latency.Valid) && ProfileSearchText.Matches(r.SearchKey, tokens));
+            visible = order switch
+            {
+                "latencyAsc" or "latencyDesc" => ProfileLatency.Order(visible, r => r.Latency, r => r.Sort, r => r.IndexId, order == "latencyAsc"),
+                "nameAsc" => visible.OrderBy(r => r.Remarks, nameComparer).ThenBy(r => r.IndexId, StringComparer.Ordinal),
+                "nameDesc" => visible.OrderByDescending(r => r.Remarks, nameComparer).ThenBy(r => r.IndexId, StringComparer.Ordinal),
+                _ => visible
+            };
+            CommitLibraryProjection(visible.ToList(), filtered, source);
+            return Task.CompletedTask;
+        }
+
+        // A short owner-thread copy locks a consistent set of latency/sort/search data. The expensive
+        // filtering and comparisons run off thread; no worker property reads or per-row dispatch.
+        var snapshot = new LibraryProjectionItem<ProfileItemModel>[source.Count];
+        for (var i = 0; i < snapshot.Length; i++)
+        {
+            var row = source[i];
+            snapshot[i] = new(row, row.IndexId, row.Remarks, row.SearchKey, row.Sort, row.Latency);
+        }
+
+        return _libraryProjectionWorker.Submit(new(version, group, source, snapshot, tokens, reachable, order, nameComparer),
+            (work, rows) =>
+            {
+                if (IsCurrentLibraryProjection(work))
+                    CommitLibraryProjection(rows, work.Tokens.Length > 0 || work.Reachable, work.Source);
+            },
+            (work, error) =>
+            {
+                if (IsCurrentLibraryProjection(work))
+                    OnLibraryProjectionFailed(work.Source, error);
+            });
+    }
+
+    private bool IsCurrentLibraryProjection(LibraryProjectionWork work)
+        => Volatile.Read(ref _libraryProjectionClosed) == 0
+            && work.Version == Volatile.Read(ref _libraryProjectionVersion) && ReferenceEquals(work.Source, _source)
+            && string.Equals(work.Group, _loadedGroup, StringComparison.Ordinal)
+            && string.Equals(work.Group, _config.SubIndexId ?? string.Empty, StringComparison.Ordinal)
+            && string.Equals(work.Order, _order, StringComparison.Ordinal) && work.Reachable == _reachableOnly
+            && work.Tokens.SequenceEqual(ProfileSearchText.Tokens(_serverFilter), StringComparer.Ordinal);
+
+    private void CommitLibraryProjection(IReadOnlyList<ProfileItemModel> rows, bool filtered, List<ProfileItemModel> source)
+    {
+        var remembered = _selectionByGroup.GetValueOrDefault(_loadedGroup);
+        var selected = ProfileSelectionIdentity.Select(rows, r => r.IndexId, remembered, _config.IndexId, filtered);
+        if (!filtered && selected != null) _selectionByGroup[_loadedGroup] = selected.IndexId;
+
+        _applyingProjection = true;
+        try
+        {
+            // Preserve row objects over searches/sorts, and avoid an expensive Reset for unchanged order.
+            var reset = !ProfileItems.SequenceEqual(rows);
+            var previousIds = reset && SelectedProfiles is { Count: > 1 } ? SelectedProfiles.Select(r => r.IndexId).ToHashSet(StringComparer.Ordinal) : null;
+            if (reset)
+            {
+                SelectedProfile = null!;
+                ProfileItems.ReplaceRange(rows);
+            }
+            SelectedProfile = selected!;
+            if (reset || selected == null)
+            {
+                var restored = previousIds == null ? new List<ProfileItemModel>() : rows.Where(r => previousIds.Contains(r.IndexId)).ToList();
+                if (selected != null && !restored.Contains(selected)) restored.Insert(0, selected);
+                SelectedProfiles = restored;
+                RestoreLibraryMultiselection?.Invoke(restored);
+            }
+        }
+        finally { _applyingProjection = false; }
+
+        if (Volatile.Read(ref _libraryProjectionClosed) == 0 && ReferenceEquals(source, _source))
+        {
+            _lastProjectedLibrarySource = source;
+            OnLibraryProjectionPublished(source);
+        }
     }
 
     public async Task RefreshSubscriptions()
@@ -431,14 +694,19 @@ public partial class ProfilesViewModel : MyReactiveObject
         await AdjustMainLvColWidthInteraction.HandleSafe(RxVoid.Default);
     }
 
-    private async Task<List<ProfileItemModel>?> GetProfileItemsEx(string subid, string filter)
+    private async Task<List<ProfileItemModel>?> GetProfileItemsEx(string subid, string filter, Func<bool> stillCurrent)
     {
-        var lstModel = await ConfigDbQuery.ProfileModels(_config.SubIndexId, filter);
+        var lstModel = DesktopConnectionPolicy.UseExplicitConnect
+            ? await ConfigDbQuery.ProfileModelsForDesktop(subid, filter)
+            : await ConfigDbQuery.ProfileModels(subid, filter);
+        if (lstModel is null || !stillCurrent()) return null;
 
         await ConfigTextHandler.SetDefaultServer(lstModel);
+        if (!stillCurrent()) return null;
 
         var lstServerStat = (_config.GuiItem.EnableStatistics ? StatisticsManager.Instance.ServerStat : null) ?? [];
         var lstProfileExs = await ProfileExManager.Instance.GetProfileExs();
+        if (!stillCurrent()) return null;
         lstModel = (from t in lstModel
                     join t2 in lstServerStat on t.IndexId equals t2.IndexId into t2b
                     from t22 in t2b.DefaultIfEmpty()
@@ -475,6 +743,7 @@ public partial class ProfilesViewModel : MyReactiveObject
         if (aetherRows.Count > 0)
         {
             var aetherProfiles = await ConfigDbQuery.GetProfileItemsByIndexIdsAsMap(aetherRows.Select(t => t.IndexId));
+            if (!stillCurrent()) return null;
             foreach (var row in aetherRows)
             {
                 if (aetherProfiles.TryGetValue(row.IndexId, out var profile))
@@ -491,25 +760,13 @@ public partial class ProfilesViewModel : MyReactiveObject
 
     #region Add Servers
 
-    private async Task<List<ProfileItem>?> GetProfileItems(bool latest)
+    private async Task<List<ProfileItem>?> GetProfileItems()
     {
-        var lstSelected = new List<ProfileItem>();
-        if (SelectedProfiles == null || SelectedProfiles.Count <= 0)
-        {
-            return null;
-        }
-
-        var orderProfiles = SelectedProfiles?.OrderBy(t => t.Sort).ToList();
-        if (latest)
-        {
-            lstSelected.AddRange(await ConfigDbQuery.GetProfileItemsOrderedByIndexIds(orderProfiles.Select(sp => sp?.IndexId)));
-        }
-        else
-        {
-            lstSelected = JsonUtils.Deserialize<List<ProfileItem>>(JsonUtils.Serialize(orderProfiles));
-        }
-
-        return lstSelected;
+        if (SelectedProfiles == null || SelectedProfiles.Count == 0) return null;
+        // A display row is intentionally a lossy projection. Never reconstruct an editable/exportable
+        // configuration from it; retrieve the authoritative records, including protocol extras.
+        return await ConfigDbQuery.GetProfileItemsOrderedByIndexIds(SelectedProfiles.OrderBy(r => r.Sort)
+            .Select(r => r.IndexId).ToArray());
     }
 
     public async Task EditServerAsync()
@@ -521,7 +778,7 @@ public partial class ProfilesViewModel : MyReactiveObject
         var item = await ConfigDbQuery.GetProfileItem(SelectedProfile.IndexId);
         if (item is null)
         {
-            NoticeManager.Instance.Enqueue(ResUI.PleaseSelectServer);
+            NoticeManager.Instance.Enqueue(ResUI.PleaseSelectServer, NoticeKind.Warning);
             return;
         }
         var eConfigType = item.ConfigType;
@@ -560,7 +817,7 @@ public partial class ProfilesViewModel : MyReactiveObject
 
     public async Task RemoveServerAsync()
     {
-        var lstSelected = await GetProfileItems(true);
+        var lstSelected = await GetProfileItems();
         if (lstSelected == null)
         {
             return;
@@ -572,7 +829,7 @@ public partial class ProfilesViewModel : MyReactiveObject
         var exists = lstSelected.Exists(t => t.IndexId == _config.IndexId);
 
         await ConfigDbHandler.RemoveServers(lstSelected);
-        NoticeManager.Instance.Enqueue(ResUI.OperationSuccess);
+        NoticeManager.Instance.Enqueue(ResUI.OperationSuccess, NoticeKind.Success);
         if (lstSelected.Count == ProfileItems.Count)
         {
             ProfileItems.Clear();
@@ -618,7 +875,7 @@ public partial class ProfilesViewModel : MyReactiveObject
 
     private async Task CopyServer()
     {
-        var lstSelected = await GetProfileItems(false);
+        var lstSelected = await GetProfileItems();
         if (lstSelected == null)
         {
             return;
@@ -626,7 +883,7 @@ public partial class ProfilesViewModel : MyReactiveObject
         if (await ConfigDbHandler.CopyServer(lstSelected) == 0)
         {
             await RefreshServers();
-            NoticeManager.Instance.Enqueue(ResUI.OperationSuccess);
+            NoticeManager.Instance.Enqueue(ResUI.OperationSuccess, NoticeKind.Success);
         }
     }
 
@@ -639,28 +896,80 @@ public partial class ProfilesViewModel : MyReactiveObject
         await SetDefaultServer(SelectedProfile.IndexId);
     }
 
+    private readonly SemaphoreSlim _desktopChoiceGate = new(1, 1);
+    private readonly Func<bool>? _desktopReloadIdle;
+    private int _desktopSelectionRevision;
+    private int _explicitDesktopChoiceInFlight;
+
+    private bool CanSetNextDesktopProfile()
+        => Volatile.Read(ref _explicitDesktopChoiceInFlight) == 0 && _desktopReloadIdle?.Invoke() != false &&
+            CoreManager.Instance.ReadDesktopCore() is { IsInitialized: true, IsRunning: false, Operation: DesktopCoreOperation.Idle };
+
+    // Passive user selection (pointer, arrows, Enter, double-click, or Choose). Never starts a
+    // core, enables a system proxy, or changes the profile of a running session.
+    public async Task SelectDesktopProfileAsync(string? indexId)
+    {
+        if (string.IsNullOrWhiteSpace(indexId) || !CanSetNextDesktopProfile()) return;
+        var revision = Interlocked.Increment(ref _desktopSelectionRevision);
+        await _desktopChoiceGate.WaitAsync();
+        try
+        {
+            if (revision != Volatile.Read(ref _desktopSelectionRevision) || !CanSetNextDesktopProfile() || indexId == _config.IndexId) return;
+            if (await ConfigDbQuery.GetProfileItem(indexId) is null) return;
+            if (revision != Volatile.Read(ref _desktopSelectionRevision) || !CanSetNextDesktopProfile()) return;
+            if (await ConfigTextHandler.SetDefaultServerIndex(indexId) == 0) await RefreshServers();
+        }
+        finally { _desktopChoiceGate.Release(); }
+    }
+
+    // Only controls actually labelled Connect may call this path. Carry the exact requested
+    // profile across the dispatcher hop; a later passive selection cannot redirect this request.
+    public async Task ConnectDesktopProfileAsync(string? indexId)
+    {
+        if (!DesktopConnectionPolicy.UseExplicitConnect || string.IsNullOrWhiteSpace(indexId) ||
+            _desktopReloadIdle?.Invoke() == false || Interlocked.Exchange(ref _explicitDesktopChoiceInFlight, 1) != 0) return;
+        Interlocked.Increment(ref _desktopSelectionRevision);
+        try
+        {
+            await _desktopChoiceGate.WaitAsync();
+            try
+            {
+                var core = CoreManager.Instance.ReadDesktopCore();
+                if (_desktopReloadIdle?.Invoke() == false || (core.IsRunning && core.ProfileId == indexId)) return;
+                if (indexId != _config.IndexId && !await PersistProfileChoiceAsync(indexId, _desktopReloadIdle)) return;
+                // Do not release the choice between the UI request and core validation; the
+                // verified-running identity must still match the persisted selected profile.
+                await ConnectDesktopProfileInteraction.HandleSafe(indexId);
+            }
+            finally { _desktopChoiceGate.Release(); }
+        }
+        finally { Volatile.Write(ref _explicitDesktopChoiceInFlight, 0); }
+    }
+
     public async Task SetDefaultServer(string? indexId)
     {
-        if (indexId.IsNullOrEmpty())
+        if (DesktopConnectionPolicy.UseExplicitConnect)
         {
-            return;
-        }
-        if (indexId == _config.IndexId)
-        {
-            return;
-        }
-        var item = await ConfigDbQuery.GetProfileItem(indexId);
-        if (item is null)
-        {
-            NoticeManager.Instance.Enqueue(ResUI.PleaseSelectServer);
+            await SelectDesktopProfileAsync(indexId);
             return;
         }
 
-        if (await ConfigTextHandler.SetDefaultServerIndex(indexId) == 0)
+        // Unchanged legacy WPF behavior: its "Set as active" command also reloads.
+        if (string.IsNullOrEmpty(indexId) || indexId == _config.IndexId) return;
+        if (await PersistProfileChoiceAsync(indexId)) Reload();
+    }
+
+    private async Task<bool> PersistProfileChoiceAsync(string indexId, Func<bool>? canPersist = null)
+    {
+        if (await ConfigDbQuery.GetProfileItem(indexId) is null)
         {
-            await RefreshServers();
-            Reload();
+            NoticeManager.Instance.Enqueue(ResUI.PleaseSelectServer, NoticeKind.Warning);
+            return false;
         }
+
+        if (canPersist?.Invoke() == false || await ConfigTextHandler.SetDefaultServerIndex(indexId) != 0) return false;
+        await RefreshServers();
+        return true;
     }
 
     public async Task ShareServerAsync()
@@ -668,7 +977,7 @@ public partial class ProfilesViewModel : MyReactiveObject
         var item = await ConfigDbQuery.GetProfileItem(SelectedProfile.IndexId);
         if (item is null)
         {
-            NoticeManager.Instance.Enqueue(ResUI.PleaseSelectServer);
+            NoticeManager.Instance.Enqueue(ResUI.PleaseSelectServer, NoticeKind.Warning);
             return;
         }
         var url = FmtHandler.GetShareUri(item);
@@ -685,7 +994,7 @@ public partial class ProfilesViewModel : MyReactiveObject
         var ret = await ConfigDbHandler.AddGroupAllServer(SelectedSub);
         if (ret.Success != true)
         {
-            NoticeManager.Instance.Enqueue(ResUI.OperationFailed);
+            NoticeManager.Instance.Enqueue(ResUI.OperationFailed, NoticeKind.Error);
             return;
         }
         _pendingSelectIndexId = ret.Data?.ToString();
@@ -697,7 +1006,7 @@ public partial class ProfilesViewModel : MyReactiveObject
         var ret = await ConfigDbHandler.AddGroupRegionServer(SelectedSub);
         if (ret.Success != true)
         {
-            NoticeManager.Instance.Enqueue(ResUI.OperationFailed);
+            NoticeManager.Instance.Enqueue(ResUI.OperationFailed, NoticeKind.Error);
             return;
         }
         var indexIdList = ret.Data as List<string>;
@@ -714,6 +1023,14 @@ public partial class ProfilesViewModel : MyReactiveObject
 
         _dicHeaderSort.TryAdd(colName, true);
         _dicHeaderSort.TryGetValue(colName, out var asc);
+        if (colName is nameof(EServerColName.DelayVal) or nameof(EServerColName.Remarks))
+        {
+            _dicHeaderSort[colName] = !asc;
+            await ApplyLibraryOrderAsync((colName == nameof(EServerColName.DelayVal) ? "latency" : "name") + (asc ? "Asc" : "Desc"));
+            return;
+        }
+        _order = "manual";
+        this.RaisePropertyChanged(nameof(LibraryOrder));
         if (await ConfigDbHandler.SortServers(_config.SubIndexId, colName, asc) != 0)
         {
             return;
@@ -732,14 +1049,14 @@ public partial class ProfilesViewModel : MyReactiveObject
     //move server
     private async Task MoveToGroup()
     {
-        var lstSelected = await GetProfileItems(true);
+        var lstSelected = await GetProfileItems();
         if (lstSelected == null)
         {
             return;
         }
 
         await ConfigDbHandler.MoveToGroup(lstSelected, SelectedMoveToGroup.Id);
-        NoticeManager.Instance.Enqueue(ResUI.OperationSuccess);
+        NoticeManager.Instance.Enqueue(ResUI.OperationSuccess, NoticeKind.Success);
 
         await RefreshServers();
         SelectedMoveToGroup = null;
@@ -752,7 +1069,7 @@ public partial class ProfilesViewModel : MyReactiveObject
         var index = lstProfile.IndexOf(SelectedProfile.IndexId);
         if (index < 0)
         {
-            NoticeManager.Instance.Enqueue(ResUI.PleaseSelectServer);
+            NoticeManager.Instance.Enqueue(ResUI.PleaseSelectServer, NoticeKind.Warning);
             return;
         }
 
@@ -811,11 +1128,11 @@ public partial class ProfilesViewModel : MyReactiveObject
                 actionType = ESpeedActionType.Realping;
             }
 
-            lstSelected = JsonUtils.Deserialize<List<ProfileItem>>(JsonUtils.Serialize(ProfileItems?.OrderBy(t => t.Sort).ToList()));
+            lstSelected = await ConfigDbQuery.GetProfileItemsOrderedByIndexIds(ProfileItems.Select(t => t.IndexId).ToArray());
         }
         else
         {
-            lstSelected = await GetProfileItems(false);
+            lstSelected = await GetProfileItems();
         }
 
         if (lstSelected is null || lstSelected.Count <= 0)
@@ -831,7 +1148,17 @@ public partial class ProfilesViewModel : MyReactiveObject
             });
             await Task.CompletedTask;
         });
-        _speedtestService?.RunLoop(actionType, lstSelected);
+        await _speedtestService.RunLoop(actionType, lstSelected);
+        if (_order.StartsWith("latency", StringComparison.Ordinal) || _reachableOnly)
+        {
+            // Reapply once per batch, never after every individual result.
+            RxSchedulers.MainThreadScheduler.Schedule(() =>
+            {
+                foreach (var row in _source)
+                    row.Latency = ProfileExManager.Instance.Probes.Read(row.IndexId, row.Delay);
+                ApplyProjection();
+            });
+        }
     }
 
     public void ServerSpeedtestStop()
@@ -844,7 +1171,7 @@ public partial class ProfilesViewModel : MyReactiveObject
         var item = await ConfigDbQuery.GetProfileItem(SelectedProfile.IndexId);
         if (item is null)
         {
-            NoticeManager.Instance.Enqueue(ResUI.PleaseSelectServer);
+            NoticeManager.Instance.Enqueue(ResUI.PleaseSelectServer, NoticeKind.Warning);
             return;
         }
 
@@ -897,7 +1224,7 @@ public partial class ProfilesViewModel : MyReactiveObject
 
     public async Task Export2ShareUrlAsync(bool blEncode)
     {
-        var lstSelected = await GetProfileItems(true);
+        var lstSelected = await GetProfileItems();
         if (lstSelected == null)
         {
             return;
@@ -930,7 +1257,7 @@ public partial class ProfilesViewModel : MyReactiveObject
 
     public async Task Export2InnerUrlAsync()
     {
-        var lstSelected = await GetProfileItems(true);
+        var lstSelected = await GetProfileItems();
         if (lstSelected == null)
         {
             return;
@@ -950,7 +1277,7 @@ public partial class ProfilesViewModel : MyReactiveObject
         }
         else
         {
-            NoticeManager.Instance.Enqueue(ResUI.OperationFailed);
+            NoticeManager.Instance.Enqueue(ResUI.OperationFailed, NoticeKind.Error);
         }
     }
 

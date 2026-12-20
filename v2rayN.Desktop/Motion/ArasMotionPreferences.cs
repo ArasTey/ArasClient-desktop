@@ -64,9 +64,10 @@ internal static class ArasMotionPreferences
         return _platformReduced;
     }
 
-    public static bool CanAnimate(Control owner) => owner.IsEffectivelyVisible &&
-        TopLevel.GetTopLevel(owner) is { IsVisible: true } top &&
-        top is not Window { WindowState: WindowState.Minimized } && !IsReduced(owner);
+    public static bool CanAnimate(Control owner) => CanAnimate(owner, TopLevel.GetTopLevel(owner));
+
+    internal static bool CanAnimate(Control owner, TopLevel? top) => owner.IsEffectivelyVisible &&
+        top is { IsVisible: true } && top is not Window { WindowState: WindowState.Minimized } && !IsReduced(owner);
 
     [DllImport("user32.dll", ExactSpelling = true)]
     private static extern int SystemParametersInfoW(uint action, uint param, out int output, uint flags);

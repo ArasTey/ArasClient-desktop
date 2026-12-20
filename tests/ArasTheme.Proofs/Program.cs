@@ -118,6 +118,32 @@ internal static class ThemeProofs
                 Require(host["UserSettingSentinel"] is 421 && host.TryGetResource("AnotherLayer",null,out var retained) && (string?)retained=="preserved", "preserve neighboring settings");
             }
         }
-        Console.WriteLine($"PASS: {checks} checks, {palettes.Count} palettes, {palettes.Count * palettes.Count} ordered dictionary replacements. No network, cores, devices or account data.");
+        // Exercise mixed order instead of only the deterministic 10x10 matrix above;
+        // these are dictionary substitutions, not 1,000 user-visible animations.
+        var random = new Random(11439);
+        var destinations = palettes.Values.ToArray();
+        var prior = (ResourceDictionary)host.MergedDictionaries[1];
+        var applied = 0;
+        while (applied < 1000)
+        {
+            var next = destinations[random.Next(destinations.Length)];
+            if (ReferenceEquals(next, prior)) continue;
+            host.MergedDictionaries[1] = next;
+            foreach (var k in prior.Keys.Except(next.Keys))
+                Require(!host.TryGetResource(k, null, out _), $"stale resource after replay: {k}");
+            foreach (var k in next.Keys)
+                Require(host.TryGetResource(k, null, out var v) && Equals(next[k], v), $"wrong resource after replay: {k}");
+            Require(ReferenceEquals(host.MergedDictionaries[0], oldOtherResources), "theme replay replaced an unrelated resource layer");
+            prior = next;
+            applied++;
+        }
+        foreach (var palette in MaterialPalette.Choices)
+        {
+            var light = MaterialPalette.Preview(palette.Key, "light", "#04AFC6");
+            var dark = MaterialPalette.Preview(palette.Key, "dark", "#04AFC6");
+            Require(light.Key == palette.Key && dark.Key == palette.Key && light.Background != dark.Background,
+                $"independent appearance roles for {palette.Key}");
+        }
+        Console.WriteLine($"PASS: {checks} checks, {palettes.Count} palettes, {palettes.Count * palettes.Count} ordered + {applied} randomized dictionary replacements. No network, cores, devices or account data.");
     }
 }

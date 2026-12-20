@@ -1,4 +1,3 @@
-using Avalonia.Controls.Notifications;
 using Avalonia.Controls.Primitives;
 using Avalonia.Layout;
 using ArasClient.Desktop.Motion;
@@ -12,7 +11,6 @@ namespace ArasClient.Desktop.Views;
 public partial class MainWindow : WindowBase<MainWindowViewModel>
 {
     private static Config _config;
-    private readonly WindowNotificationManager? _manager;
     private CheckUpdateView? _checkUpdateView;
     private BackupAndRestoreView? _backupAndRestoreView;
     private bool _blCloseByUser = false;
@@ -50,7 +48,7 @@ public partial class MainWindow : WindowBase<MainWindowViewModel>
         Closed += NavigationClosed;
         Activated += (_, _) => ArasThemeManager.RefreshInteractionMotion();
         _config = ConfigTextHandler.Config;
-        _manager = new WindowNotificationManager(TopLevel.GetTopLevel(this)) { MaxItems = 3, Position = NotificationPosition.TopRight };
+        stageNotice.OpenLoggedNotice += ShowConnectionLogs;
 
         KeyDown += MainWindow_KeyDown;
         menuSettingsSetUWP.Click += MenuSettingsSetUWP_Click;
@@ -88,8 +86,6 @@ public partial class MainWindow : WindowBase<MainWindowViewModel>
         ArasThemeManager.ThemeChanged += OnMainThemeChanged;
         ApplyMaterialChrome();
         UpdateCrystalAmbient();
-
-        conTheme.Content ??= new ThemeSettingView();
 
         this.WhenActivated(disposables =>
         {
@@ -188,10 +184,10 @@ public partial class MainWindow : WindowBase<MainWindowViewModel>
                 interaction.SetOutput(RxVoid.Default);
             }).DisposeWith(disposables);
 
-            AppEvents.SendSnackMsgRequested
+            AppEvents.DesktopNoticeRequested
               .AsObservable()
               .ObserveOn(RxSchedulers.MainThreadScheduler)
-              .Subscribe(async content => await DelegateSnackMsg(content))
+              .Subscribe(stageNotice.Publish)
               .DisposeWith(disposables);
 
             AppEvents.AppExitRequested
@@ -242,12 +238,6 @@ public partial class MainWindow : WindowBase<MainWindowViewModel>
             DispatcherPriority.Default);
     }
 
-    private async Task DelegateSnackMsg(string content)
-    {
-        _manager?.Show(new Avalonia.Controls.Notifications.Notification(null, content, NotificationType.Information));
-        await Task.CompletedTask;
-    }
-
     private void OnHotkeyHandler(EGlobalHotkey e)
     {
         switch (e)
@@ -293,6 +283,8 @@ public partial class MainWindow : WindowBase<MainWindowViewModel>
 
     private async void MainWindow_KeyDown(object? sender, KeyEventArgs e)
     {
+        if (!e.Handled && e.Key == Key.Escape && e.KeyModifiers == KeyModifiers.None &&
+            e.Source is not (TextBox or ComboBox) && stageNotice.Dismiss()) { e.Handled = true; return; }
         if (e.KeyModifiers is KeyModifiers.Control or KeyModifiers.Meta)
         {
             switch (e.Key)
@@ -517,6 +509,22 @@ public partial class MainWindow : WindowBase<MainWindowViewModel>
         }, DispatcherPriority.Input);
     }
 
+    internal void ShowConnectionLogs()
+    {
+        if (_isCompactMode) SetCompactTab(2);
+        else
+        {
+            var tabs = _preferredOrientation == EGirdOrientation.Horizontal ? tabStripH : tabStripV;
+            if (tabs.IsEffectivelyVisible) tabs.SelectedIndex = _preferredOrientation == EGirdOrientation.Tab ? 1 : 0;
+        }
+
+        Dispatcher.UIThread.Post(() =>
+        {
+            if (_msgView is { IsEffectivelyVisible: true } view)
+                view.FindControl<Control>("cmbMsgFilter")?.Focus();
+        }, DispatcherPriority.Input);
+    }
+
     private void ApplyResponsiveMode(double width, bool force = false)
     {
         var compact = (width > 0 ? width : Width > 0 ? Width : 430) < 860;
@@ -579,6 +587,8 @@ public partial class MainWindow : WindowBase<MainWindowViewModel>
                 Grid.SetRow(tabDockPanel, 0);
                 gridSplitter.IsVisible = false;
 
+                if (_compactTab == 2 && tabContent.Content is null)
+                    tabContent.Content = GetMsgView();
                 tabProfiles.IsVisible = _compactTab == 1;
                 tabDockPanel.IsVisible = _compactTab == 2;
             }
@@ -591,6 +601,8 @@ public partial class MainWindow : WindowBase<MainWindowViewModel>
             pnlCompactBottomStack.IsVisible = false;
             brdCompactBottomNav.IsVisible = false;
             brdCompactConnectBar.IsVisible = false;
+            // This toolbar is never visible in compact mode. Construct its selectors on first wide use.
+            conTheme.Content ??= new ThemeSettingView();
             brdDesktopTopBar.IsVisible = true;
 
             contentStatusBarView.IsVisible = true;
@@ -670,6 +682,8 @@ public partial class MainWindow : WindowBase<MainWindowViewModel>
     private void NavigationClosed(object? sender, EventArgs e)
     {
         _navClosed = true;
+        stageNotice.OpenLoggedNotice -= ShowConnectionLogs;
+        stageNotice.Shutdown();
         _activeLayoutBindings = null;
         navTrack.LayoutUpdated -= NavTrackLayoutUpdated;
         foreach (var button in _navButtons) button.KeyDown -= CompactNavButton_KeyDown;
@@ -831,21 +845,19 @@ public partial class MainWindow : WindowBase<MainWindowViewModel>
         var currentLayoutDisposables = new MultipleDisposable();
         disposable.Create(currentLayoutDisposables);
         gridMain.IsVisible = true;
-        _msgView ??= new MsgView
-        {
-            DataContext = ViewModel?.MsgViewModel,
-        };
         _profilesView ??= new ProfilesView
         {
             DataContext = ViewModel?.ProfilesViewModel,
         };
-        _clashProxiesView ??= new ClashProxiesView
+        var compactLayout = currentWidth < 860;
+        // At first launch compact Configs has no visible log pane. The existing
+        // MsgViewModel still captures the bounded backlog before the editor is realized.
+        // Once realized retain the single editor, document, selection and scroll position.
+        Control? SplitContent(int index) => index switch
         {
-            DataContext = ViewModel?.ClashProxiesViewModel,
-        };
-        _clashConnectionsView ??= new ClashConnectionsView
-        {
-            DataContext = ViewModel?.ClashConnectionsViewModel,
+            1 => GetClashProxiesView(),
+            2 => GetClashConnectionsView(),
+            _ => !compactLayout || _compactTab == 2 || _msgView is not null ? GetMsgView() : null,
         };
 
         switch (orientation)
@@ -889,12 +901,7 @@ public partial class MainWindow : WindowBase<MainWindowViewModel>
                 tabStripH.GetObservable(SelectingItemsControl.SelectedIndexProperty)
                     .Subscribe(index =>
                     {
-                        tabContent.Content = index switch
-                        {
-                            1 => _clashProxiesView,
-                            2 => _clashConnectionsView,
-                            _ => _msgView,
-                        };
+                        tabContent.Content = SplitContent(index);
                     }).DisposeWith(currentLayoutDisposables);
                 break;
 
@@ -936,12 +943,7 @@ public partial class MainWindow : WindowBase<MainWindowViewModel>
                 tabStripV.GetObservable(SelectingItemsControl.SelectedIndexProperty)
                     .Subscribe(index =>
                     {
-                        tabContent.Content = index switch
-                        {
-                            1 => _clashProxiesView,
-                            2 => _clashConnectionsView,
-                            _ => _msgView,
-                        };
+                        tabContent.Content = SplitContent(index);
                     }).DisposeWith(currentLayoutDisposables);
                 break;
 
@@ -989,9 +991,9 @@ public partial class MainWindow : WindowBase<MainWindowViewModel>
                     {
                         tabContent.Content = index switch
                         {
-                            1 => _msgView,
-                            2 => _clashProxiesView,
-                            3 => _clashConnectionsView,
+                            1 => GetMsgView(),
+                            2 => GetClashProxiesView(),
+                            3 => GetClashConnectionsView(),
                             _ => _profilesView,
                         };
                     }).DisposeWith(currentLayoutDisposables);
@@ -1001,6 +1003,17 @@ public partial class MainWindow : WindowBase<MainWindowViewModel>
         RestoreUI();
         ApplyResponsiveMode(currentWidth, force: true);
     }
+
+    private MsgView GetMsgView() =>
+        _msgView ??= new MsgView { DataContext = ViewModel?.MsgViewModel };
+
+    // These optional grids are relatively heavy, and are useful only if actually opened.
+    // Do not initialize a second view/control tree for the same tab on resize or re-entry.
+    private ClashProxiesView GetClashProxiesView() =>
+        _clashProxiesView ??= new ClashProxiesView { DataContext = ViewModel?.ClashProxiesViewModel };
+
+    private ClashConnectionsView GetClashConnectionsView() =>
+        _clashConnectionsView ??= new ClashConnectionsView { DataContext = ViewModel?.ClashConnectionsViewModel };
 
     private void AddHelpMenuItem()
     {

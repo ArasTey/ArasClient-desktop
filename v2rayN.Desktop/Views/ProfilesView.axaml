@@ -2,6 +2,7 @@
     x:Class="ArasClient.Desktop.Views.ProfilesView"
     xmlns="https://github.com/avaloniaui"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:views="using:ArasClient.Desktop.Views"
     xmlns:controls="using:ArasClient.Desktop.Controls"
     xmlns:conv="using:ArasClient.Desktop.Converters"
     xmlns:lg="using:LiquidGlassAvaloniaUI"
@@ -19,6 +20,9 @@
     Design.DataContext="{x:Static dd:DesignData.Profiles}"
     mc:Ignorable="d">
     <UserControl.Resources>
+        <views:VerifiedRowConverter x:Key="VerifiedRow" />
+        <ItemsPanelTemplate x:Key="LibraryTiles"><WrapPanel Orientation="Horizontal" /></ItemsPanelTemplate>
+        <ItemsPanelTemplate x:Key="LibraryVirtualRows"><VirtualizingStackPanel /></ItemsPanelTemplate>
         <conv:LatencyBandConverter x:Key="LatencyBandConverter" />
         <conv:NonEmptyStringConverter x:Key="NonEmptyStringConverter" />
         <conv:HasAnyNonEmptyConverter x:Key="HasAnyNonEmptyConverter" />
@@ -37,26 +41,26 @@
         <StackPanel Margin="4,0,4,6" DockPanel.Dock="Top" Spacing="10">
             <Grid ColumnDefinitions="*,Auto">
                 <StackPanel VerticalAlignment="Center" Spacing="2">
-                    <TextBlock Classes="ArasLargeTitle" Text="Servers" />
+                    <TextBlock AutomationProperties.HeadingLevel="1" Classes="ArasLargeTitle refLibraryTitle" Text="{x:Static views:LibraryCopy.Title}" />
                     <TextBlock
                         FontSize="12.5"
                         Foreground="{DynamicResource ArasTextSecondaryBrush}"
-                        Text="Saved profiles &amp; subscriptions" />
+                        x:Name="libraryCount" TextTrimming="CharacterEllipsis" />
                 </StackPanel>
                 <StackPanel
                     Grid.Column="1"
                     VerticalAlignment="Center"
                     Orientation="Horizontal"
                     Spacing="8">
-                    <Button
+                    <Button AutomationProperties.Name="Ping all servers"
                         x:Name="btnFastRealPing"
-                        Classes="ArasCircleTintButton"
+                        Classes="ArasCircleTintButton refLibraryAction"
                         ToolTip.Tip="Ping all servers">
                         <PathIcon Data="{StaticResource aras_bolt}" />
                     </Button>
-                    <Button
+                    <Button AutomationProperties.Name="Add server or subscription"
                         x:Name="btnAddSub"
-                        Classes="ArasCircleAccentButton"
+                        Classes="ArasCircleAccentButton refLibraryAction"
                         ToolTip.Tip="Add server or subscription">
                         <PathIcon Data="{StaticResource aras_plus}" />
                         <Button.Flyout>
@@ -212,14 +216,22 @@
                             </MenuFlyout>
                         </Button.Flyout>
                     </Button>
-                    <Button
+                    <Button AutomationProperties.Name="More server actions"
                         x:Name="btnMoreActions"
-                        Classes="ArasCircleButton"
+                        Classes="ArasCircleButton refLibraryAction"
                         ToolTip.Tip="More actions">
                         <PathIcon Data="{StaticResource aras_more_h}" />
                         <Button.Flyout>
                             <MenuFlyout Placement="BottomEdgeAlignedRight">
-                                <MenuItem x:Name="mnuSortByPing" Header="Sort by Latency" Command="{Binding SortServerResultCmd}" />
+                                <MenuItem Header="{x:Static views:LibraryCopy.Order}">
+                                    <MenuItem x:Name="sortManual" ToggleType="Radio" GroupName="libraryOrder" IsChecked="True" Tag="manual" Click="LibrarySort_Click" Header="{x:Static views:LibraryCopy.Manual}" />
+                                    <MenuItem x:Name="mnuSortByPing" ToggleType="Radio" GroupName="libraryOrder" Tag="latencyAsc" Click="LibrarySort_Click" Header="{x:Static views:LibraryCopy.Lowest}" />
+                                    <MenuItem x:Name="sortHigh" ToggleType="Radio" GroupName="libraryOrder" Tag="latencyDesc" Click="LibrarySort_Click" Header="{x:Static views:LibraryCopy.Highest}" />
+                                    <MenuItem x:Name="sortNameA" ToggleType="Radio" GroupName="libraryOrder" Tag="nameAsc" Click="LibrarySort_Click" Header="{x:Static views:LibraryCopy.NameA}" />
+                                    <MenuItem x:Name="sortNameZ" ToggleType="Radio" GroupName="libraryOrder" Tag="nameDesc" Click="LibrarySort_Click" Header="{x:Static views:LibraryCopy.NameZ}" />
+                                </MenuItem>
+                                <MenuItem ToggleType="CheckBox" Header="{x:Static views:LibraryCopy.Reachable}" IsChecked="{Binding ReachableOnly, Mode=TwoWay}" />
+                                <MenuItem Header="{x:Static views:LibraryCopy.Refresh}" Click="LibraryRefresh_Click" />
                                 <MenuItem x:Name="mnuMixedTest" Header="Mixed Latency &amp; Speed Test" Command="{Binding MixedTestServerCmd}" />
                                 <MenuItem Header="Switch Cards / Table" Click="BtnToggleViewMode_Click" />
                                 <Separator />
@@ -230,7 +242,7 @@
                 </StackPanel>
             </Grid>
 
-            <Border Classes="ArasSearchBox">
+            <Border Classes="ArasSearchBox refLibraryField">
                 <Grid ColumnDefinitions="Auto,*">
                     <PathIcon
                         Grid.Column="0"
@@ -241,12 +253,12 @@
                         Data="{StaticResource aras_search}"
                         Foreground="{DynamicResource ArasTextSecondaryBrush}"
                         Opacity="0.85" />
-                    <TextBox
+                    <TextBox AutomationProperties.Name="Search servers"
                         x:Name="txtServerFilter"
                         Grid.Column="1"
                         Classes="ArasSearchInput"
-                        PlaceholderText="Search servers"
-                        ToolTip.Tip="Search servers (press Enter)" />
+                        PlaceholderText="{x:Static views:LibraryCopy.Search}"
+                        ToolTip.Tip="{x:Static views:LibraryCopy.SearchTip}" />
                 </Grid>
             </Border>
 
@@ -256,10 +268,10 @@
                 AllowAutoHide="True"
                 HorizontalScrollBarVisibility="Hidden"
                 VerticalScrollBarVisibility="Disabled">
-                <ListBox
+                <ListBox AutomationProperties.Name="Server groups"
                     x:Name="lstGroup"
                     ItemsSource="{Binding SubItems}"
-                    Classes="ArasGroupPills">
+                    Classes="ArasGroupPills refGroupList">
                     <ListBox.ItemTemplate>
                         <DataTemplate>
                             <TextBlock Text="{Binding Remarks, Converter={StaticResource CleanGroupNameConverter}}" />
@@ -294,13 +306,14 @@
 
         <!-- Main Server Stage: V2Box Compact Rows (Phone Mode) + Bubble Cards (Wide Mode) + Table View + Empty State -->
         <Grid>
+          <Grid x:Name="libraryLists" IsVisible="False">
             <!-- V2BOX-STYLE COMPACT PORTRAIT SERVER ROWS (Default in Phone Mode < 860px) -->
             <!-- A finite viewport keeps ListBox's native VirtualizingStackPanel effective. -->
             <Border
                 x:Name="svCompactRows"
                 Padding="0,0,8,0"
                 IsVisible="True">
-                <ListBox
+                <ListBox AutomationProperties.Name="Servers"
                     x:Name="lstCompactRows"
                     ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                     ScrollViewer.VerticalScrollBarVisibility="Auto"
@@ -361,14 +374,8 @@
 
                                     <!-- Center: Refined 2-Line Typography Hierarchy -->
                                     <StackPanel Grid.Column="2" VerticalAlignment="Center" Spacing="1.5">
-                                        <StackPanel Orientation="Horizontal" Spacing="6">
-                                            <Ellipse
-                                                Width="6"
-                                                Height="6"
-                                                VerticalAlignment="Center"
-                                                Fill="{DynamicResource ArasGreenBrush}"
-                                                IsVisible="{Binding IsActive}" />
-                                            <TextBlock
+                                        <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="4">
+                    <TextBlock Grid.Column="0" ToolTip.Tip="{Binding Remarks}"
                                                 Classes="ArasServerTitle"
                                                 VerticalAlignment="Center"
                                                 FontSize="14"
@@ -377,23 +384,27 @@
                                                 Foreground="{DynamicResource ArasTextPrimaryBrush}"
                                                 Text="{Binding Remarks, Converter={StaticResource CleanRemarksConverter}}"
                                                 TextTrimming="CharacterEllipsis" />
-                                        </StackPanel>
+                    <Border Grid.Column="1" Background="{DynamicResource ArasAccentSoftBrush}" CornerRadius="8" Padding="4,2"
+                      IsVisible="{Binding IsActive}" ToolTip.Tip="{x:Static views:LibraryCopy.Chosen}" AutomationProperties.Name="{x:Static views:LibraryCopy.Chosen}">
+                      <PathIcon Width="11" Height="11" Data="{StaticResource aras_check}" Foreground="{DynamicResource ArasAccentTextBrush}" />
+                    </Border>
+                    <Border Grid.Column="2" CornerRadius="8" Padding="5,1" Background="{DynamicResource ArasSuccessSoftBrush}"
+                            ToolTip.Tip="{x:Static views:LibraryCopy.Online}" AutomationProperties.Name="{x:Static views:LibraryCopy.Online}">
+                      <Border.IsVisible>
+                       <MultiBinding Converter="{StaticResource VerifiedRow}"><Binding Path="IndexId" />
+                        <Binding Path="$parent[views:ProfilesView].VerifiedProfileId" /></MultiBinding>
+                      </Border.IsVisible>
+                      <PathIcon Width="12" Height="12" Data="{StaticResource aras_link}" Foreground="{DynamicResource ArasGreenBrush}"/>
+                    </Border>
+                 </Grid>
 
-                                        <TextBlock
-                                            VerticalAlignment="Center"
-                                            FontSize="11.5"
-                                            FontWeight="Regular"
-                                            Foreground="{DynamicResource ArasTextSecondaryBrush}"
-                                            TextTrimming="CharacterEllipsis">
-                                            <TextBlock.Text>
-                                                <MultiBinding Converter="{StaticResource EndpointDisplayConverter}">
-                                                    <Binding Path="Address" />
-                                                    <Binding Path="Port" />
-                                                    <Binding Path="Network" />
-                                                    <Binding Path="StreamSecurity" />
-                                                </MultiBinding>
-                                            </TextBlock.Text>
-                                        </TextBlock>
+                                        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="6" Margin="0,3,0,0">
+                         <Border CornerRadius="6" Padding="5,1" Background="{DynamicResource ArasAccentSoftBrush}">
+                           <TextBlock Text="{Binding ConfigType}" FontSize="10" FontWeight="SemiBold" Foreground="{DynamicResource ArasAccentTextBrush}" />
+                         </Border>
+                         <TextBlock Grid.Column="1" VerticalAlignment="Center" FontSize="11.5" Foreground="{DynamicResource ArasTextSecondaryBrush}"
+                           Text="{Binding SubRemarks}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Address}" />
+                       </Grid>
                                     </StackPanel>
 
                                     <!-- iOS Semantic Latency Capsule -->
@@ -406,6 +417,8 @@
                                         BorderThickness="1"
                                         CornerRadius="10"
                                         IsVisible="{Binding DelayVal, Converter={StaticResource NonEmptyStringConverter}}">
+                                        <StackPanel Orientation="Horizontal" Spacing="4">
+                                        <controls:ArasSignalBarsControl Width="13" Height="11" Delay="{Binding Delay}" />
                                         <TextBlock
                                             VerticalAlignment="Center"
                                             FontSize="10.5"
@@ -413,20 +426,17 @@
                                             Classes="ArasLatency"
                                             Tag="{Binding Delay, Converter={StaticResource LatencyBandConverter}}"
                                             Text="{Binding DelayVal, Mode=OneWay, Converter={StaticResource DelayDisplayConverter}}" />
+                                    </StackPanel>
                                     </Border>
 
                                     <!-- Far Right: Minimal Borderless Action Menu Button -->
-                                    <Button
+                                    <Button AutomationProperties.HelpText="{Binding Remarks}" AutomationProperties.Name="Server actions"
                                         Grid.Column="6"
-                                        Width="26"
-                                        Height="26"
-                                        MinWidth="26"
                                         Padding="0"
                                         VerticalAlignment="Center"
                                         Background="Transparent"
                                         BorderThickness="0"
-                                        Classes="ArasRowIconBtn"
-                                        CornerRadius="8"
+                                        Classes="ArasRowIconBtn refRowAction"
                                         ToolTip.Tip="Server actions">
                                         <PathIcon
                                             Width="13"
@@ -436,8 +446,12 @@
                                         <Button.Flyout>
                                             <MenuFlyout Placement="BottomEdgeAlignedRight">
                                                 <MenuItem
+                                                    Click="BtnRowChoose_Click"
+                                                    Header="{x:Static views:LibraryCopy.Choose}"
+                                                    Tag="{Binding}" />
+                                                <MenuItem
                                                     Click="BtnRowConnect_Click"
-                                                    Header="Set Active"
+                                                    Header="{x:Static views:LibraryCopy.ConnectUsing}"
                                                     Tag="{Binding}" />
                                                 <MenuItem
                                                     Click="BtnRowPing_Click"
@@ -470,12 +484,12 @@
             </Border>
 
             <!-- SIGNATURE BUBBLE CARD GRID (Wide Desktop View >= 860px) -->
-            <ScrollViewer
-                x:Name="svProfileCards"
-                HorizontalScrollBarVisibility="Disabled"
-                VerticalScrollBarVisibility="Auto">
-                <ListBox
+            <Border x:Name="svProfileCards">
+                <ListBox AutomationProperties.Name="Server cards"
                     x:Name="lstProfileCards"
+                    ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                    ScrollViewer.VerticalScrollBarVisibility="Auto"
+                    ItemsPanel="{StaticResource LibraryTiles}"
                     Classes="ArasBubbleGrid"
                     ItemsSource="{Binding ProfileItems}"
                     SelectionMode="Multiple">
@@ -483,8 +497,9 @@
         <ContextMenu>
             <MenuItem
                 x:Name="menuSetDefaultServer"
-                Header="{x:Static resx:ResUI.menuSetDefaultServer}"
+                Header="{x:Static views:LibraryCopy.Choose}"
                 InputGesture="Enter" />
+            <MenuItem x:Name="menuConnectProfile" Header="{x:Static views:LibraryCopy.ConnectUsing}" />
             <MenuItem
                 x:Name="menuEditServer"
                 Header="{x:Static resx:ResUI.menuEditServer}"
@@ -574,11 +589,6 @@
                         <KeyBinding Command="{Binding Export2ShareUrlCmd}" Gesture="Ctrl+C" />
                         <KeyBinding Command="{Binding SetDefaultServerCmd}" Gesture="Enter" />
                     </ListBox.KeyBindings>
-                    <ListBox.ItemsPanel>
-                        <ItemsPanelTemplate>
-                            <WrapPanel Orientation="Horizontal" />
-                        </ItemsPanelTemplate>
-                    </ListBox.ItemsPanel>
                     <ListBox.ItemTemplate>
                         <DataTemplate x:DataType="models:ProfileItemModel">
                             <Border Classes="ArasServerBubble" Padding="11,9">
@@ -591,36 +601,34 @@
                                         Address="{Binding Address}"
                                         Remarks="{Binding Remarks}" />
                                     <StackPanel Grid.Column="2" VerticalAlignment="Center" Spacing="2">
-                                        <StackPanel Orientation="Horizontal" Spacing="6">
-                                            <Ellipse
-                                                Width="6"
-                                                Height="6"
-                                                VerticalAlignment="Center"
-                                                Fill="{DynamicResource ArasGreenBrush}"
-                                                IsVisible="{Binding IsActive}" />
-                                            <TextBlock
+                                        <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="4">
+                    <TextBlock Grid.Column="0" ToolTip.Tip="{Binding Remarks}"
                                                 VerticalAlignment="Center"
                                                 FontSize="12.5"
                                                 FontWeight="Medium"
                                                 Foreground="{DynamicResource ArasTextPrimaryBrush}"
                                                 Text="{Binding Remarks, Converter={StaticResource CleanRemarksConverter}}"
                                                 TextTrimming="CharacterEllipsis" />
-                                        </StackPanel>
-                                        <TextBlock
-                                            FontSize="10.5"
-                                            FontWeight="Regular"
-                                            Foreground="{DynamicResource ArasTextSecondaryBrush}"
-                                            Opacity="0.62"
-                                            TextTrimming="CharacterEllipsis">
-                                            <TextBlock.Text>
-                                                <MultiBinding Converter="{StaticResource EndpointDisplayConverter}">
-                                                    <Binding Path="Address" />
-                                                    <Binding Path="Port" />
-                                                    <Binding Path="Network" />
-                                                    <Binding Path="StreamSecurity" />
-                                                </MultiBinding>
-                                            </TextBlock.Text>
-                                        </TextBlock>
+                    <Border Grid.Column="1" Background="{DynamicResource ArasAccentSoftBrush}" CornerRadius="8" Padding="4,2"
+                      IsVisible="{Binding IsActive}" ToolTip.Tip="{x:Static views:LibraryCopy.Chosen}" AutomationProperties.Name="{x:Static views:LibraryCopy.Chosen}">
+                      <PathIcon Width="11" Height="11" Data="{StaticResource aras_check}" Foreground="{DynamicResource ArasAccentTextBrush}" />
+                    </Border>
+                    <Border Grid.Column="2" CornerRadius="8" Padding="5,1" Background="{DynamicResource ArasSuccessSoftBrush}"
+                            ToolTip.Tip="{x:Static views:LibraryCopy.Online}" AutomationProperties.Name="{x:Static views:LibraryCopy.Online}">
+                      <Border.IsVisible>
+                       <MultiBinding Converter="{StaticResource VerifiedRow}"><Binding Path="IndexId" />
+                        <Binding Path="$parent[views:ProfilesView].VerifiedProfileId" /></MultiBinding>
+                      </Border.IsVisible>
+                      <PathIcon Width="12" Height="12" Data="{StaticResource aras_link}" Foreground="{DynamicResource ArasGreenBrush}"/>
+                    </Border>
+                 </Grid>
+                                        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="6" Margin="0,3,0,0">
+                         <Border CornerRadius="6" Padding="5,1" Background="{DynamicResource ArasAccentSoftBrush}">
+                           <TextBlock Text="{Binding ConfigType}" FontSize="10" FontWeight="SemiBold" Foreground="{DynamicResource ArasAccentTextBrush}" />
+                         </Border>
+                         <TextBlock Grid.Column="1" VerticalAlignment="Center" FontSize="11.5" Foreground="{DynamicResource ArasTextSecondaryBrush}"
+                           Text="{Binding SubRemarks}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Address}" />
+                       </Grid>
                                     </StackPanel>
                                     <StackPanel
                                         Grid.Column="4"
@@ -647,7 +655,7 @@
                         </DataTemplate>
                     </ListBox.ItemTemplate>
                 </ListBox>
-            </ScrollViewer>
+            </Border>
 
             <!-- OPTIONAL CLASSIC TABLE VIEW (Hidden by Default, 1-Click Toggle) -->
             <Border
@@ -657,7 +665,7 @@
                 ClipToBounds="True"
                 CornerRadius="16"
                 IsVisible="False">
-            <DataGrid
+            <DataGrid AutomationProperties.Name="Server table"
                 x:Name="lstProfiles"
                 AutoGenerateColumns="False"
                 Background="Transparent"
@@ -859,7 +867,18 @@
             </DataGrid>
             </Border>
 
-            <!-- CALM iOS EMPTY STATE (Shown Automatically When ProfileItems.Count == 0) -->
+          </Grid>
+            <controls:AdaptiveSkeleton x:Name="librarySkeleton" AutomationProperties.AccessibilityView="Raw"
+                IsVisible="False" IsHitTestVisible="False" Focusable="False"
+                CardBrush="{DynamicResource ArasServerCardBgBrush}" BarBrush="{DynamicResource ArasTextPrimaryBrush}"/>
+            <StackPanel x:Name="libraryLoadFailure" IsVisible="False" MaxWidth="305" Margin="20" Spacing="12"
+                        HorizontalAlignment="Center" VerticalAlignment="Center">
+                <TextBlock x:Name="libraryLoadFailureText" TextWrapping="Wrap" TextAlignment="Center"
+                           AutomationProperties.LiveSetting="Polite" Foreground="{DynamicResource ArasTextPrimaryBrush}"/>
+                <Button x:Name="btnRetryLibraryLoad" Classes="ArasSecondaryButton" HorizontalAlignment="Center" />
+            </StackPanel>
+
+            <!-- CALM iOS EMPTY STATE (Shown only once the matching profile read succeeds and returns zero rows) -->
             <StackPanel
                 x:Name="brdEmptyState"
                 MaxWidth="310"
@@ -883,31 +902,27 @@
                         Data="{StaticResource aras_shield}"
                         Foreground="{DynamicResource ArasAccentFgBrush}" />
                 </Border>
-                <TextBlock
+                <TextBlock AutomationProperties.HeadingLevel="2" Classes="refEmptyTitle"
                     Margin="0,20,0,0"
                     HorizontalAlignment="Center"
-                    FontSize="22"
-                    FontWeight="Bold"
                     Foreground="{DynamicResource ArasTextPrimaryBrush}"
                     LetterSpacing="-0.3"
-                    Text="No Servers Yet" />
+                    x:Name="emptyHeading" Text="{x:Static views:LibraryCopy.EmptyTitle}" />
                 <TextBlock
                     Margin="0,8,0,0"
                     HorizontalAlignment="Center"
                     FontSize="13.5"
                     Foreground="{DynamicResource ArasTextSecondaryBrush}"
                     LineHeight="19"
-                    Text="Add a server, subscription, or paste a config to start browsing privately."
+                    x:Name="emptyHint" Text="{x:Static views:LibraryCopy.EmptyHint}"
                     TextAlignment="Center"
                     TextWrapping="Wrap" />
-                <Button
+                <Button AutomationProperties.Name="Add server or subscription"
                     x:Name="btnEmptyAddServer"
-                    Height="46"
                     Margin="0,22,0,0"
                     Padding="24,0"
                     HorizontalAlignment="Center"
-                    Classes="ArasAccentButton"
-                    CornerRadius="14">
+                    Classes="ArasAccentButton refLibraryPrimary">
                     <StackPanel Orientation="Horizontal" Spacing="8">
                         <PathIcon
                             Width="15"
@@ -917,7 +932,7 @@
                             VerticalAlignment="Center"
                             FontSize="14.5"
                             FontWeight="SemiBold"
-                            Text="Add Server or Subscription" />
+                            Text="{x:Static views:LibraryCopy.Add}" />
                     </StackPanel>
                     <Button.Flyout>
                         <MenuFlyout Placement="BottomEdgeAlignedRight">
@@ -1072,12 +1087,14 @@
                         </MenuFlyout>
                     </Button.Flyout>
                 </Button>
-                <Button
+                <Button x:Name="clearFilter" HorizontalAlignment="Center" Classes="ArasLinkButton" IsVisible="False"
+                  Click="ClearLibraryQuery_Click" Content="{x:Static views:LibraryCopy.Clear}" />
+                <Button AutomationProperties.Name="Paste configuration from clipboard"
                     x:Name="btnEmptyImportClipboard"
                     Margin="0,12,0,0"
                     HorizontalAlignment="Center"
                     Classes="ArasLinkButton"
-                    Content="Paste from Clipboard" />
+                    Content="{x:Static views:LibraryCopy.Paste}" />
             </StackPanel>
         </Grid>
     </DockPanel>

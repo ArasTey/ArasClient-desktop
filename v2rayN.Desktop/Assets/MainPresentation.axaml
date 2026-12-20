@@ -33,7 +33,7 @@
         <Setter Property="Width" Value="17" />
     </Style>
 
-    <!-- Expressive: a tonal surface hierarchy, generous targets and a fixed connection-stage footprint. -->
+    <!-- Material only: flat chrome, isolated active tile and type hierarchy. -->
     <Style Selector="Grid.m3Chrome Border.brandTile">
         <Setter Property="Width" Value="31" />
         <Setter Property="Height" Value="31" />
@@ -50,27 +50,29 @@
         <Setter Property="LetterSpacing" Value="-0.55" />
     </Style>
     <Style Selector="Grid.m3Chrome TextBlock.brandVersion">
-        <Setter Property="FontSize" Value="10" />
+        <Setter Property="IsVisible" Value="False" />
     </Style>
     <Style Selector="Grid.m3Chrome Border.actionCapsule">
-        <Setter Property="Background" Value="{DynamicResource M3SurfaceContainerBrush}" />
+        <Setter Property="Background" Value="Transparent" />
         <Setter Property="BorderThickness" Value="0" />
         <Setter Property="BoxShadow" Value="0 0 0 0 Transparent" />
         <Setter Property="CornerRadius" Value="18" />
-        <Setter Property="Height" Value="36" />
-        <Setter Property="Padding" Value="4,0" />
+        <Setter Property="Height" Value="44" />
+        <Setter Property="Padding" Value="0" />
     </Style>
     <Style Selector="Grid.m3Chrome StackPanel.navStack">
-        <Setter Property="Margin" Value="0,0,0,0" />
+        <Setter Property="Margin" Value="12,0,12,10" />
         <Setter Property="Spacing" Value="6" />
     </Style>
     <Style Selector="Grid.m3Chrome Grid.navTrack">
-        <Setter Property="Margin" Value="8,5" />
-        <Setter Property="MinHeight" Value="50" />
+        <Setter Property="Margin" Value="1,2" />
+        <Setter Property="MinHeight" Value="55" />
     </Style>
     <Style Selector="Grid.m3Chrome Button.tabItem">
         <Setter Property="CornerRadius" Value="18" />
         <Setter Property="Padding" Value="6,5" />
+        <Setter Property="Margin" Value="7,0" />
+        <Setter Property="MinHeight" Value="52" />
     </Style>
     <Style Selector="Grid.m3Chrome PathIcon.tabSymbol">
         <Setter Property="Height" Value="20" />
@@ -79,6 +81,13 @@
     <Style Selector="Grid.m3Chrome TextBlock.tabLabel">
         <Setter Property="FontSize" Value="12" />
         <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+    <Style Selector="Grid.m3Chrome Border.actionCapsule Button.IconButton">
+        <Setter Property="MinHeight" Value="44" />
+        <Setter Property="MinWidth" Value="36" />
+    </Style>
+    <Style Selector="Grid.m3Chrome Border.chromeSeparator">
+        <Setter Property="IsVisible" Value="False" />
     </Style>
     <Style Selector="Grid.m3Chrome lg|LiquidGlassSurface.lowerRail">
         <Setter Property="CornerRadius" Value="20,20,0,0" />

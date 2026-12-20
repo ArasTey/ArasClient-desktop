@@ -848,11 +848,106 @@ public class AddServerAetherViewModelTests
     }
 
     [Test]
+    public async Task TransportDraftPersistsAndReopensIn216CombinationsWithoutRewritingAnUnrelatedField()
+    {
+        var expected = new (int Index, AetherEditorTransportState State, string? Value, bool HasHttp2)[]
+        {
+            (AddServerAetherViewModel.CoreDefaultTransportIndex, AetherEditorTransportState.CoreDefault, null, false),
+            (0, AetherEditorTransportState.Http3, AetherTransport.Http3.Type, false),
+            (1, AetherEditorTransportState.Http2, AetherTransport.Http2.Type, true),
+        };
+        for (var i = 0; i < 216; ++i)
+        {
+            var initial = expected[(i / 3) % expected.Length].Value;
+            var choice = expected[i % expected.Length];
+            var source = new FakeSource();
+            var profile = With(new ProtocolExtraItem
+            {
+                AetherProtocol = AetherProtocol.Masque.Type,
+                AetherTransport = initial,
+                AetherDns = "127.0.0.1",
+            }, "fixture-" + i);
+            var vm = await Editor(source, profile);
+            try
+            {
+                vm.TransportIndex = choice.Index;
+                await vm.TransportState.Should().BeEqualTo(choice.State);
+                await vm.CanEditTransport.Should().BeTrue();
+                // The caller's original data still belongs to Cancel, not the draft.
+                await (profile.GetProtocolExtra().AetherTransport == initial).Should().BeTrue();
+                await source.Saved.Count.Should().BeEqualTo(0);
+                await vm.SaveAsync();
+                var saved = source.Saved.Single();
+                var text = JsonUtils.Serialize(saved, false)!;
+                var restored = JsonUtils.Deserialize<ProfileItem>(text)!;
+                await (restored.GetProtocolExtra().AetherTransport == choice.Value).Should().BeTrue();
+                await restored.GetProtocolExtra().AetherDns.Should().BeEqualTo("127.0.0.1");
+                await restored.Remarks.Should().BeEqualTo(profile.Remarks);
+                var arguments = AetherCore.Of(restored, vm.ListenPort).Arguments;
+                await arguments.Contains("--h2").Should().BeEqualTo(choice.HasHttp2);
+                var reopened = await Editor(new FakeSource(), restored);
+                try
+                {
+                    await reopened.TransportIndex.Should().BeEqualTo(choice.Index);
+                    await reopened.TransportState.Should().BeEqualTo(choice.State);
+                }
+                finally { reopened.OnClosed(); }
+            }
+            finally { vm.OnClosed(); }
+        }
+    }
+
+    [Test]
+    public async Task TransportAvailabilityAndRestoreRespectExistingSettingsAndOverrides()
+    {
+        var source = new FakeSource();
+        var vm = await Editor(source, With(new ProtocolExtraItem
+        {
+            AetherProtocol = AetherProtocol.Masque.Type,
+            AetherTransport = AetherTransport.Http3.Type,
+            AetherDns = "127.0.0.1",
+        }));
+        try
+        {
+            vm.ProtocolIndex = AetherProtocol.All.ToList().IndexOf(AetherProtocol.WireGuard);
+            await vm.TransportState.Should().BeEqualTo(AetherEditorTransportState.NotApplicable);
+            vm.RestoreTransportDefault();
+            await vm.TransportIndex.Should().BeEqualTo(0);
+            vm.ProtocolIndex = AetherProtocol.All.ToList().IndexOf(AetherProtocol.Masque);
+            foreach (var overrideCarrier in new Action[]
+                     {
+                         () => vm.TorIndex = AetherTor.All.ToList().IndexOf(AetherTor.Reverse),
+                         () => vm.PsiphonIndex = AetherPsiphon.All.ToList().IndexOf(AetherPsiphon.Reverse),
+                     })
+            {
+                overrideCarrier();
+                await vm.TransportState.Should().BeEqualTo(AetherEditorTransportState.ConstrainedToHttp2);
+                await vm.CanEditTransport.Should().BeFalse();
+                vm.RestoreTransportDefault();
+                await vm.TransportIndex.Should().BeEqualTo(0);
+                vm.TorIndex = 0;
+                vm.PsiphonIndex = 0;
+            }
+            vm.Command = "aether --protocol masque --h2";
+            await vm.TransportState.Should().BeEqualTo(AetherEditorTransportState.CustomCommand);
+            await vm.CanEditTransport.Should().BeFalse();
+            vm.Command = string.Empty;
+            vm.TransportIndex = 1;
+            vm.RestoreTransportDefault();
+            await vm.TransportIndex.Should().BeEqualTo(AddServerAetherViewModel.CoreDefaultTransportIndex);
+            await vm.TransportState.Should().BeEqualTo(AetherEditorTransportState.CoreDefault);
+            await vm.ToProfileItem().GetProtocolExtra().AetherDns.Should().BeEqualTo("127.0.0.1");
+            await source.Saved.Count.Should().BeEqualTo(0);
+        }
+        finally { vm.OnClosed(); }
+    }
+
+    [Test]
     public async Task TheListsNameTheOptionsInTheirOrder()
     {
         var vm = await Editor(new FakeSource());
         await vm.ProtocolLabels.Should().BeEquivalentTo(["MASQUE", "WireGuard", "WARP-in-WARP", "MASQUE-in-MASQUE", "WireGuard over MASQUE"], CollectionOrdering.Matching);
-        await vm.TransportLabels.Should().BeEquivalentTo(["HTTP/3", "HTTP/2"], CollectionOrdering.Matching);
+        await vm.TransportLabels.Should().BeEquivalentTo(["HTTP/3", "HTTP/2", ResUI.TbPresetDefault], CollectionOrdering.Matching);
         await vm.FingerprintLabels.Should().BeEquivalentTo(["Chrome", "Chrome 120", "Firefox", "Semi-Python", "Go"], CollectionOrdering.Matching);
         await vm.ScanModeLabels.Count.Should().BeEqualTo(AetherScanMode.All.Count);
         await vm.ObfuscationLabels.Count.Should().BeEqualTo(AetherObfuscation.All.Count);

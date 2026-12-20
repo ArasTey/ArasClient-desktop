@@ -599,6 +599,13 @@ namespace LiquidGlassAvaloniaUI
         {
             base.OnPropertyChanged(change);
 
+            if (change.Property == IsVisibleProperty)
+            {
+                if (!IsEffectivelyVisible)
+                    LiquidGlassBackdropProvider.ReleaseSubscriber(this);
+                UpdateAdaptiveLuminanceTimer();
+            }
+
             if (change.Property == IsTonalSurfaceProperty)
             {
                 SetGlassPassesVisible(!IsTonalSurface);
@@ -694,13 +701,14 @@ namespace LiquidGlassAvaloniaUI
 
         protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
         {
+            LiquidGlassBackdropProvider.ReleaseSubscriber(this, e.RootVisual as TopLevel);
             StopAdaptiveLuminanceTimer();
             base.OnDetachedFromVisualTree(e);
         }
 
         private void UpdateAdaptiveLuminanceTimer()
         {
-            if (!this.IsAttachedToVisualTree())
+            if (!this.IsAttachedToVisualTree() || !IsEffectivelyVisible)
             {
                 StopAdaptiveLuminanceTimer();
                 return;
@@ -747,7 +755,7 @@ namespace LiquidGlassAvaloniaUI
 
         private void TickAdaptiveLuminance()
         {
-            if (!AdaptiveLuminanceEnabled)
+            if (!AdaptiveLuminanceEnabled || !IsEffectivelyVisible)
                 return;
 
             if (LiquidGlassBackdropProvider.IsCapturing)

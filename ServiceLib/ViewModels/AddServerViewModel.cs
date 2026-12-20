@@ -513,32 +513,32 @@ public partial class AddServerViewModel : MyReactiveObject, ICloseable
 
         if (SelectedSource.Remarks.IsNullOrEmpty())
         {
-            NoticeManager.Instance.Enqueue(ResUI.PleaseFillRemarks);
+            NoticeManager.Instance.Enqueue(ResUI.PleaseFillRemarks, NoticeKind.Warning);
             return;
         }
 
         if (SelectedSource.Address.IsNullOrEmpty())
         {
-            NoticeManager.Instance.Enqueue(ResUI.FillServerAddress);
+            NoticeManager.Instance.Enqueue(ResUI.FillServerAddress, NoticeKind.Warning);
             return;
         }
         var port = SelectedSource.Port.ToString();
         if (port.IsNullOrEmpty() || !Utils.IsNumeric(port)
             || SelectedSource.Port <= 0 || SelectedSource.Port >= Global.MaxPort)
         {
-            NoticeManager.Instance.Enqueue(ResUI.FillCorrectServerPort);
+            NoticeManager.Instance.Enqueue(ResUI.FillCorrectServerPort, NoticeKind.Warning);
             return;
         }
         if (SelectedSource.ConfigType == EConfigType.Shadowsocks)
         {
             if (SelectedSource.Password.IsNullOrEmpty())
             {
-                NoticeManager.Instance.Enqueue(ResUI.FillPassword);
+                NoticeManager.Instance.Enqueue(ResUI.FillPassword, NoticeKind.Warning);
                 return;
             }
             if (SsMethod.IsNullOrEmpty())
             {
-                NoticeManager.Instance.Enqueue(ResUI.PleaseSelectEncryption);
+                NoticeManager.Instance.Enqueue(ResUI.PleaseSelectEncryption, NoticeKind.Warning);
                 return;
             }
         }
@@ -662,12 +662,12 @@ public partial class AddServerViewModel : MyReactiveObject, ICloseable
 
         if (await ConfigDbHandler.AddServer(SelectedSource) == 0)
         {
-            NoticeManager.Instance.Enqueue(ResUI.OperationSuccess);
+            NoticeManager.Instance.Enqueue(ResUI.OperationSuccess, NoticeKind.Success);
             RequestClose?.Invoke(this, EventArgs.Empty);
         }
         else
         {
-            NoticeManager.Instance.Enqueue(ResUI.OperationFailed);
+            NoticeManager.Instance.Enqueue(ResUI.OperationFailed, NoticeKind.Error);
         }
     }
 

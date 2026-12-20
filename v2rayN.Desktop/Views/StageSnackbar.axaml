@@ -1,0 +1,31 @@
+<UserControl x:Class="ArasClient.Desktop.Views.StageSnackbar"
+ xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+ <UserControl.Styles>
+  <Style Selector="Border.snackSurface"><Setter Property="Background" Value="{DynamicResource ArasTextPrimaryBrush}" /></Style>
+  <Style Selector="Window.ArasMaterial Border.snackSurface"><Setter Property="Background" Value="{DynamicResource M3InverseSurfaceBrush}" /></Style>
+  <Style Selector="TextBlock.snackCopy"><Setter Property="Foreground" Value="{DynamicResource ArasWindowBgBrush}" /></Style>
+  <Style Selector="Button.snackAction"><Setter Property="Foreground" Value="{DynamicResource ArasWindowBgBrush}" /></Style>
+  <Style Selector="Window.ArasMaterial TextBlock.snackCopy"><Setter Property="Foreground" Value="{DynamicResource M3InverseOnSurfaceBrush}" /></Style>
+  <Style Selector="Window.ArasMaterial Button.snackAction"><Setter Property="Foreground" Value="{DynamicResource M3InverseOnSurfaceBrush}" /></Style>
+ </UserControl.Styles>
+ <Border x:Name="card" Classes="snackSurface" CornerRadius="18"
+         Padding="12,8,8,8" MinHeight="48" ClipToBounds="True"
+         AutomationProperties.AutomationId="stage-snackbar">
+  <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="8">
+   <Border Width="28" Height="28" CornerRadius="11" Background="{DynamicResource ArasWindowBgBrush}"
+           VerticalAlignment="Center">
+    <PathIcon x:Name="symbol" Width="16" Height="16" Foreground="{DynamicResource ArasTextPrimaryBrush}" />
+   </Border>
+   <TextBlock x:Name="copy" Grid.Column="1" VerticalAlignment="Center"
+     FontSize="13" FontWeight="Medium" TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis"
+     Classes="snackCopy" AutomationProperties.LiveSetting="Polite" />
+   <Button x:Name="action" Grid.Column="2" Classes="snackAction" Padding="8,4" IsVisible="False"
+     Background="Transparent" BorderThickness="0" />
+   <Button x:Name="close" Grid.Column="3" Classes="snackAction" Padding="0"
+     Width="32" Height="32" CornerRadius="16" HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+     Background="Transparent" BorderThickness="0">
+    <PathIcon x:Name="closeGlyph" Width="12" Height="12" Foreground="{Binding Foreground, ElementName=copy}" />
+   </Button>
+  </Grid>
+ </Border>
+</UserControl>

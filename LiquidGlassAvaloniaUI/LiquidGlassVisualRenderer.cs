@@ -16,8 +16,9 @@ namespace LiquidGlassAvaloniaUI
                 return;
 
             Rect targetClip = new(clipRect.Size);
-            using (context.PushTransform(Matrix.CreateTranslation(-clipRect.Position.X, -clipRect.Position.Y)))
+            // Establish the render target's local clip before translating the window source.
             using (context.PushClip(targetClip))
+            using (context.PushTransform(Matrix.CreateTranslation(-clipRect.Position.X, -clipRect.Position.Y)))
             {
                 Render(context, visual, new Rect(visual.Bounds.Size), Matrix.Identity, clipRect, excludedRoots);
             }

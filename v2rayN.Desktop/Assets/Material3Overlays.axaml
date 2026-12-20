@@ -76,4 +76,5 @@
     <Style Selector="Window.ArasMaterial.m3-message-box Border.m3-message-surface">
         <Setter Property="Background" Value="{DynamicResource M3SurfaceContainerHighBrush}" />
     </Style>
+  <StyleInclude Source="avares://ArasClient/Assets/Material3LibrarySurfaces.axaml" />
 </Styles>

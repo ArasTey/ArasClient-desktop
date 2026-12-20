@@ -1,406 +1,201 @@
-<UserControl
-    x:Class="ArasClient.Desktop.Views.StatusBarView"
-    xmlns="https://github.com/avaloniaui"
-    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-    xmlns:dd="clr-namespace:ArasClient.Desktop.DesignData"
-    xmlns:controls="clr-namespace:ArasClient.Desktop.Controls"
-    xmlns:lg="using:LiquidGlassAvaloniaUI"
-    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-    xmlns:resx="clr-namespace:ServiceLib.Resx;assembly=ServiceLib"
-    xmlns:vms="clr-namespace:ServiceLib.ViewModels;assembly=ServiceLib"
-    x:DataType="vms:StatusBarViewModel"
-    Design.DataContext="{x:Static dd:DesignData.StatusBar}"
-    mc:Ignorable="d">
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:d="http://schemas.microsoft.com/expression/blend/2008" xmlns:dd="clr-namespace:ArasClient.Desktop.DesignData" xmlns:controls="clr-namespace:ArasClient.Desktop.Controls" xmlns:lg="using:LiquidGlassAvaloniaUI" xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" xmlns:resx="clr-namespace:ServiceLib.Resx;assembly=ServiceLib" xmlns:vms="clr-namespace:ServiceLib.ViewModels;assembly=ServiceLib" x:Class="ArasClient.Desktop.Views.StatusBarView" x:DataType="vms:StatusBarViewModel" Design.DataContext="{x:Static dd:DesignData.StatusBar}" mc:Ignorable="d">
     <UserControl.Styles>
-        <StyleInclude Source="avares://ArasClient/Assets/HomePresentation.axaml" />
+        <StyleInclude Source="avares://ArasClient/Assets/HomePresentation.axaml"/>
     </UserControl.Styles>
     <Border Background="Transparent">
-        <ScrollViewer
-            AllowAutoHide="True"
-            HorizontalScrollBarVisibility="Disabled"
-            VerticalScrollBarVisibility="Auto">
+        <ScrollViewer AllowAutoHide="True" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
             <StackPanel x:Name="homeDashboard" Margin="3,2,3,10" Spacing="8">
                 <!-- Brand Header (Visible only in Wide Desktop Mode) -->
-                <StackPanel
-                    x:Name="pnlBrandHeader"
-                    Margin="4,2,4,2"
-                    IsVisible="False"
-                    Orientation="Horizontal"
-                    Spacing="10">
-                    <Border
-                        Width="34"
-                        Height="34"
-                        ClipToBounds="True"
-                        CornerRadius="10">
-                        <Image Source="/Assets/ArasClientLogo.png" Stretch="Uniform" />
+                <StackPanel x:Name="pnlBrandHeader" Margin="4,2,4,2" IsVisible="False" Orientation="Horizontal" Spacing="10">
+                    <Border Width="34" Height="34" ClipToBounds="True" CornerRadius="10">
+                        <Image Source="/Assets/ArasClientLogo.png" Stretch="Uniform"/>
                     </Border>
-                    <TextBlock
-                        VerticalAlignment="Center"
-                        FontSize="19"
-                        FontWeight="SemiBold"
-                        Foreground="{DynamicResource ArasTextPrimaryBrush}"
-                        Text="ArasClient" />
+                    <TextBlock VerticalAlignment="Center" FontSize="19" FontWeight="SemiBold" Foreground="{DynamicResource ArasTextPrimaryBrush}" Text="ArasClient"/>
                 </StackPanel>
 
                 <!-- Hero iOS 26 Connect Orb Stage (Matches Sample: Orb + Status + Session Timer + Clean Mode Pill) -->
-                <Border x:Name="heroSurface" Classes="heroSurface"
-                    BorderBrush="{DynamicResource ArasHairlineBrush}"
-                    ClipToBounds="True">
+                <Border x:Name="heroSurface" Classes="heroSurface" BorderBrush="{DynamicResource ArasHairlineBrush}" ClipToBounds="True">
                     <StackPanel Classes="heroFlow" HorizontalAlignment="Center">
-                        <Grid Classes="heroGlyphStage"
-                            HorizontalAlignment="Center"
-                            ClipToBounds="False">
-                            <Ellipse
-                                x:Name="orbPulseRingSecondary"
-                                HorizontalAlignment="Center"
-                                VerticalAlignment="Center"
-                                Classes="ArasOrbPulseSecondary heroPulse" />
-                            <Ellipse
-                                x:Name="orbPulseRing"
-                                HorizontalAlignment="Center"
-                                VerticalAlignment="Center"
-                                Classes="ArasOrbPulse heroPulse" />
+                        <Grid Classes="heroGlyphStage" HorizontalAlignment="Center" ClipToBounds="False" x:Name="heroGlyphStage">
+                            <Ellipse x:Name="orbPulseRingSecondary" HorizontalAlignment="Center" VerticalAlignment="Center" Classes="ArasOrbPulseSecondary heroPulse"/>
+                            <Ellipse x:Name="orbPulseRing" HorizontalAlignment="Center" VerticalAlignment="Center" Classes="ArasOrbPulse heroPulse"/>
 
-                            <controls:ArasLiquidConnectButton Classes="heroGlyph"
-                                x:Name="btnConnectOrb"
-                                HorizontalAlignment="Center"
-                                VerticalAlignment="Center"
-                                ToolTip.Tip="Click to Connect or Disconnect" />
+                            <controls:ArasLiquidConnectButton Classes="heroGlyph" x:Name="btnConnectOrb" HorizontalAlignment="Center" VerticalAlignment="Center" ToolTip.Tip="Click to Connect or Disconnect"/>
                         </Grid>
 
                         <StackPanel Classes="heroAnnotations" HorizontalAlignment="Center">
                             <StackPanel HorizontalAlignment="Center" Orientation="Horizontal" Spacing="6">
-                                <Ellipse Classes="heroDot"
-                                    x:Name="dotStatus"
-                                    Width="8"
-                                    Height="8"
-                                    VerticalAlignment="Center"
-                                    Fill="{DynamicResource ArasStatusDisconnectedBrush}" />
-                                <TextBlock Classes="heroStatus"
-                                    x:Name="txtConnectStatus"
-                                    VerticalAlignment="Center"
-                                    Foreground="{DynamicResource ArasTextPrimaryBrush}"
-                                    Text="Disconnected" />
-                            </StackPanel>
+                                <Ellipse Classes="heroDot" x:Name="dotStatus" Width="8" Height="8" VerticalAlignment="Center" Fill="{DynamicResource ArasStatusDisconnectedBrush}"/>
+                                <Viewbox Stretch="Uniform" StretchDirection="DownOnly" HorizontalAlignment="Center" x:Name="headlineFitter"><TextBlock Classes="heroStatus" x:Name="txtConnectStatus" VerticalAlignment="Center" Foreground="{DynamicResource ArasTextPrimaryBrush}" Text="Disconnected"/>
+                            </Viewbox></StackPanel>
 
                             <StackPanel Classes="heroModeStack" HorizontalAlignment="Center">
                                 <Border x:Name="timerSlot"><!-- Live Session Timer Pill (Visible when Connected, matches sample 00:12:36) -->
-                                <Border Classes="heroTimer"
-                                    x:Name="brdSessionTimer"
-                                    VerticalAlignment="Center"
-                                    BorderBrush="{DynamicResource ArasSuccessEdgeBrush}"
-                                    CornerRadius="12"
-                                    IsVisible="False">
-                                    <TextBlock Classes="heroTimeText"
-                                        x:Name="txtSessionTimer"
-                                        FontFamily="Consolas, monospace"
-                                        Text="00:00:00" />
+                                <Border Classes="heroTimer" x:Name="brdSessionTimer" VerticalAlignment="Center" BorderBrush="{DynamicResource ArasSuccessEdgeBrush}" CornerRadius="12" IsVisible="False">
+                                    <TextBlock Classes="heroTimeText" x:Name="txtSessionTimer" FontFamily="Consolas, monospace" Text="00:00:00"/>
                                 </Border>
 
                                 </Border>
                                 <!-- Generously Padded Proxy Mode Pill (Zero Text Clipping!) -->
-                                <Button
-                                    x:Name="btnProxyModeMore"
-                                    Classes="ArasModePill heroMode"
-                                    ToolTip.Tip="Change System Proxy Mode">
+                                <Button x:Name="btnProxyModeMore" Classes="ArasModePill heroMode" ToolTip.Tip="Change System Proxy Mode">
                                     <StackPanel Orientation="Horizontal" Spacing="5">
-                                        <TextBlock Classes="heroModeText"
-                                            x:Name="txtProxyModePill"
-                                            VerticalAlignment="Center"
-                                            Foreground="{DynamicResource ArasTextPrimaryBrush}"
-                                            Text="Clear Proxy" />
-                                        <PathIcon
-                                            Width="11"
-                                            Height="11"
-                                            VerticalAlignment="Center"
-                                            Data="{StaticResource aras_chevron_down}"
-                                            Foreground="{DynamicResource ArasTextSecondaryBrush}" />
+                                        <TextBlock Classes="heroModeText" x:Name="txtProxyModePill" VerticalAlignment="Center" Foreground="{DynamicResource ArasTextPrimaryBrush}" Text="Clear Proxy"/>
+                                        <PathIcon Width="11" Height="11" VerticalAlignment="Center" Data="{StaticResource aras_chevron_down}" Foreground="{DynamicResource ArasTextSecondaryBrush}"/>
                                     </StackPanel>
                                     <Button.Flyout>
                                         <MenuFlyout Placement="Bottom">
-                                            <MenuItem x:Name="menuModeSet" Header="System Proxy" />
-                                            <MenuItem x:Name="menuModeClear" Header="Clear Proxy" />
-                                            <MenuItem x:Name="menuModeNothing" Header="Manual" />
-                                            <MenuItem x:Name="menuModePac" Header="PAC" />
+                                            <MenuItem x:Name="menuModeSet" ToggleType="Radio" GroupName="systemProxyMode" Header="System Proxy"/>
+                                            <MenuItem x:Name="menuModeClear" ToggleType="Radio" GroupName="systemProxyMode" Header="Clear Proxy"/>
+                                            <MenuItem x:Name="menuModeNothing" ToggleType="Radio" GroupName="systemProxyMode" Header="Manual"/>
+                                            <MenuItem x:Name="menuModePac" ToggleType="Radio" GroupName="systemProxyMode" Header="PAC"/>
                                         </MenuFlyout>
                                     </Button.Flyout>
                                 </Button>
                             </StackPanel>
-                        </StackPanel>
+                        <Button IsVisible="False" HorizontalAlignment="Center" MinHeight="30" Padding="10,2" x:Name="materialLogAction"/></StackPanel>
                     </StackPanel>
                 </Border>
 
                 <!-- Active Server Card (Matches Sample: Clean Icon + Name + Subtitle + Chevron, Silky iOS Hover) -->
-                <Border
-                    x:Name="brdActiveNode"
-                    Classes="ArasSubCard ArasInteractiveCard nodeCard"
-                    Cursor="Hand"
-                    ToolTip.Tip="Tap to test server latency">
+                <Border x:Name="brdActiveNode" Classes="ArasSubCard ArasInteractiveCard nodeCard" Cursor="Hand" ToolTip.Tip="Tap to test server latency">
                     <Grid ColumnDefinitions="32,10,*,Auto">
-                        <PathIcon x:Name="materialServerGlobe" IsVisible="False" Width="26" Height="26" Grid.Column="0"
-                            HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False"
-                            Foreground="{DynamicResource ArasAccentBrush}"
-                            Data="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm0 2c.9.5 2 1.9 2.6 4h-5.2c.6-2.1 1.7-3.5 2.6-4Zm-3.3.7A15 15 0 0 0 7.3 8H5.1a8 8 0 0 1 3.6-3.3Zm6.6 0A8 8 0 0 1 18.9 8h-2.2a15 15 0 0 0-1.4-3.3ZM4.3 10H7a15.3 15.3 0 0 0 0 4H4.3a8 8 0 0 1 0-4ZM9 10h6a14 14 0 0 1 0 4H9a14 14 0 0 1 0-4Zm8 0h2.7a8 8 0 0 1 0 4H17a15.3 15.3 0 0 0 0-4ZM5.1 16h2.2a15 15 0 0 0 1.4 3.3A8 8 0 0 1 5.1 16Zm4.3 0h5.2c-.6 2.1-1.7 3.5-2.6 4-.9-.5-2-1.9-2.6-4Zm7.3 0h2.2a8 8 0 0 1-3.6 3.3 15 15 0 0 0 1.4-3.3Z" />
-                        <controls:ArasCountryFlagControl Classes="nodeFlag"
-                            x:Name="flagActiveServer"
-                            Grid.Column="0"
-                            Width="32"
-                            Height="32" />
-                        <StackPanel
-                            Grid.Column="2"
-                            VerticalAlignment="Center"
-                            Spacing="2">
-                            <TextBlock Classes="nodeName"
-                                x:Name="txtRunningServerDisplay"
-                                Foreground="{DynamicResource ArasTextPrimaryBrush}"
-                                TextTrimming="CharacterEllipsis" />
-                            <TextBlock Classes="nodeLatency"
-                                x:Name="txtRunningInfoDisplay"
-                                Foreground="{DynamicResource ArasTextSecondaryBrush}"
-                                TextTrimming="CharacterEllipsis" />
+                        <PathIcon x:Name="materialServerGlobe" IsVisible="False" Width="26" Height="26" Grid.Column="0" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False" Foreground="{DynamicResource ArasAccentBrush}" Data="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm0 2c.9.5 2 1.9 2.6 4h-5.2c.6-2.1 1.7-3.5 2.6-4Zm-3.3.7A15 15 0 0 0 7.3 8H5.1a8 8 0 0 1 3.6-3.3Zm6.6 0A8 8 0 0 1 18.9 8h-2.2a15 15 0 0 0-1.4-3.3ZM4.3 10H7a15.3 15.3 0 0 0 0 4H4.3a8 8 0 0 1 0-4ZM9 10h6a14 14 0 0 1 0 4H9a14 14 0 0 1 0-4Zm8 0h2.7a8 8 0 0 1 0 4H17a15.3 15.3 0 0 0 0-4ZM5.1 16h2.2a15 15 0 0 0 1.4 3.3A8 8 0 0 1 5.1 16Zm4.3 0h5.2c-.6 2.1-1.7 3.5-2.6 4-.9-.5-2-1.9-2.6-4Zm7.3 0h2.2a8 8 0 0 1-3.6 3.3 15 15 0 0 0 1.4-3.3Z"/>
+                        <controls:ArasCountryFlagControl Classes="nodeFlag" x:Name="flagActiveServer" Grid.Column="0" Width="32" Height="32"/>
+                        <StackPanel Grid.Column="2" VerticalAlignment="Center" Spacing="2">
+                            <TextBlock Classes="nodeName" x:Name="txtRunningServerDisplay" Foreground="{DynamicResource ArasTextPrimaryBrush}" TextTrimming="CharacterEllipsis"/>
+                            <TextBlock Classes="nodeLatency" x:Name="txtRunningInfoDisplay" Foreground="{DynamicResource ArasTextSecondaryBrush}" TextTrimming="CharacterEllipsis"/>
                         </StackPanel>
-                        <PathIcon
-                            Grid.Column="3"
-                            Width="14"
-                            Height="14"
-                            VerticalAlignment="Center"
-                            Classes="ArasChevron"
-                            Data="{StaticResource aras_chevron_right}"
-                            Foreground="{DynamicResource ArasTextSecondaryBrush}" />
-                        <Button x:Name="btnMaterialServer" Classes="materialServerTarget"
-                            Grid.ColumnSpan="4" Margin="-14,-8" Padding="0" IsVisible="False"
-                            HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
-                            Background="Transparent" BorderThickness="0" CornerRadius="17">
+                        <PathIcon Grid.Column="3" Width="14" Height="14" VerticalAlignment="Center" Classes="ArasChevron" Data="{StaticResource aras_chevron_right}" Foreground="{DynamicResource ArasTextSecondaryBrush}"/>
+                        <Button x:Name="oldMaterialServer" Classes="materialServerTarget" Grid.ColumnSpan="4" Margin="-14,-8" Padding="0" IsVisible="False" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" Background="Transparent" BorderThickness="0" CornerRadius="17">
                             <Button.Template>
                                 <ControlTemplate>
-                                    <Border Name="PART_Target" CornerRadius="17"
-                                        Background="{TemplateBinding Background}" />
+                                    <Border Name="PART_Target" CornerRadius="17" Background="{TemplateBinding Background}"/>
                                 </ControlTemplate>
                             </Button.Template>
                         </Button>
                     </Grid>
                 </Border>
 
-                <!-- 2-Column Traffic Cards with Live Sparkline Wave Charts (Matches Sample: Blue Download + Purple Upload!) -->
-                <Grid ColumnDefinitions="*,10,*">
-                    <Border
-                        Grid.Column="0"
-                        Padding="0"
-                        Classes="ArasSubCard trafficDown"
-                        ClipToBounds="True">
+                <Button Classes="m3ServerSelector" IsVisible="False" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" x:Name="btnMaterialServer">
+          <Grid ColumnDefinitions="Auto,*,Auto,Auto,Auto" ColumnSpacing="8" VerticalAlignment="Center">
+            <PathIcon Data="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm0 2c.9.5 2 1.9 2.6 4h-5.2c.6-2.1 1.7-3.5 2.6-4Zm-3.3.7A15 15 0 0 0 7.3 8H5.1a8 8 0 0 1 3.6-3.3Zm6.6 0A8 8 0 0 1 18.9 8h-2.2a15 15 0 0 0-1.4-3.3ZM4.3 10H7a15.3 15.3 0 0 0 0 4H4.3a8 8 0 0 1 0-4ZM9 10h6a14 14 0 0 1 0 4H9a14 14 0 0 1 0-4Zm8 0h2.7a8 8 0 0 1 0 4H17a15.3 15.3 0 0 0 0-4ZM5.1 16h2.2a15 15 0 0 0 1.4 3.3A8 8 0 0 1 5.1 16Zm4.3 0h5.2c-.6 2.1-1.7 3.5-2.6 4-.9-.5-2-1.9-2.6-4Zm7.3 0h2.2a8 8 0 0 1-3.6 3.3 15 15 0 0 0 1.4-3.3Z" Width="24" Height="24" Foreground="{Binding #btnMaterialServer.Foreground}"/>
+            <TextBlock Grid.Column="1" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" FontSize="18" FontWeight="Bold" Foreground="{Binding #btnMaterialServer.Foreground}" x:Name="materialServerName"/>
+            <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center" Spacing="2" IsHitTestVisible="False" x:Name="materialScaleBars">
+              <Border Height="5" Width="3" VerticalAlignment="Bottom" CornerRadius="1.5" Background="{Binding #btnMaterialServer.Foreground}" x:Name="materialBar1"/>
+              <Border Height="9" Width="3" VerticalAlignment="Bottom" CornerRadius="1.5" Background="{Binding #btnMaterialServer.Foreground}" x:Name="materialBar2"/>
+              <Border Height="13" Width="3" VerticalAlignment="Bottom" CornerRadius="1.5" Background="{Binding #btnMaterialServer.Foreground}" x:Name="materialBar3"/>
+              <Border Height="17" Width="3" VerticalAlignment="Bottom" CornerRadius="1.5" Background="{Binding #btnMaterialServer.Foreground}" x:Name="materialBar4"/>
+            </StackPanel>
+            <TextBlock Grid.Column="3" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center" Foreground="{Binding #btnMaterialServer.Foreground}" x:Name="materialLatency"/>
+            <PathIcon Grid.Column="4" Data="M7 2 L15 10 L7 18 L5 16 L11 10 L5 4 Z" Width="12" Height="16" Foreground="{Binding #btnMaterialServer.Foreground}"/>
+          </Grid>
+        </Button>
+<!-- 2-Column Traffic Cards with Live Sparkline Wave Charts (Matches Sample: Blue Download + Purple Upload!) -->
+                <Grid ColumnDefinitions="*,10,*" x:Name="classicTraffic">
+                    <Border Grid.Column="0" Padding="0" Classes="ArasSubCard trafficDown" ClipToBounds="True">
                         <Grid>
                             <!-- Live Cyan-Blue Sparkline Wave -->
-                            <controls:ArasSparklineControl Classes="trafficChart"
-                                x:Name="sparkProxy"
-                                Height="34"
-                                Margin="36,0,0,0"
-                                VerticalAlignment="Bottom"
-                                StrokeColor="{DynamicResource ArasRxColor}" />
+                            <controls:ArasSparklineControl Classes="trafficChart" x:Name="sparkProxy" Height="34" Margin="36,0,0,0" VerticalAlignment="Bottom" StrokeColor="{DynamicResource ArasRxColor}"/>
                             <Grid Margin="11,10" ColumnDefinitions="32,9,*">
-                                <Border Classes="trafficPlate0"
-                                    Grid.Column="0"
-                                    Width="32"
-                                    Height="32"
-                                    VerticalAlignment="Center"
-                                    CornerRadius="16">
-                                    <PathIcon Classes="trafficArrow"
-                                        HorizontalAlignment="Center"
-                                        VerticalAlignment="Center"
-                                        Data="{StaticResource aras_arrow_down}"
-                                        Foreground="{DynamicResource ArasChartRxBrush}" />
+                                <Border Classes="trafficPlate0" Grid.Column="0" Width="32" Height="32" VerticalAlignment="Center" CornerRadius="16">
+                                    <PathIcon Classes="trafficArrow" HorizontalAlignment="Center" VerticalAlignment="Center" Data="{StaticResource aras_arrow_down}" Foreground="{DynamicResource ArasChartRxBrush}"/>
                                 </Border>
                                 <StackPanel Grid.Column="2" VerticalAlignment="Center" Spacing="1">
-                                    <TextBlock Classes="trafficValue"
-                                        x:Name="txtSpeedProxyDisplay"
-                                        Foreground="{DynamicResource ArasTextPrimaryBrush}"
-                                        TextTrimming="CharacterEllipsis" />
-                                    <TextBlock Classes="trafficLabel"
-                                        x:Name="txtDownloadLabel"
-                                        Foreground="{DynamicResource ArasTextSecondaryBrush}"
-                                        TextTrimming="CharacterEllipsis"
-                                        Text="Download" />
+                                    <TextBlock Classes="trafficValue" x:Name="txtSpeedProxyDisplay" Foreground="{DynamicResource ArasTextPrimaryBrush}" TextTrimming="CharacterEllipsis"/>
+                                    <TextBlock Classes="trafficLabel" x:Name="txtDownloadLabel" Foreground="{DynamicResource ArasTextSecondaryBrush}" TextTrimming="CharacterEllipsis" Text="Download"/>
                                 </StackPanel>
                             </Grid>
                         </Grid>
                     </Border>
 
-                    <Border
-                        Grid.Column="2"
-                        Padding="0"
-                        Classes="ArasSubCard trafficUp"
-                        ClipToBounds="True">
+                    <Border Grid.Column="2" Padding="0" Classes="ArasSubCard trafficUp" ClipToBounds="True">
                         <Grid>
                             <!-- Live Purple-Violet Sparkline Wave -->
-                            <controls:ArasSparklineControl Classes="trafficChart"
-                                x:Name="sparkDirect"
-                                Height="34"
-                                Margin="36,0,0,0"
-                                VerticalAlignment="Bottom"
-                                StrokeColor="{DynamicResource ArasTxColor}" />
+                            <controls:ArasSparklineControl Classes="trafficChart" x:Name="sparkDirect" Height="34" Margin="36,0,0,0" VerticalAlignment="Bottom" StrokeColor="{DynamicResource ArasTxColor}"/>
                             <Grid Margin="11,10" ColumnDefinitions="32,9,*">
-                                <Border Classes="trafficPlate1"
-                                    Grid.Column="0"
-                                    Width="32"
-                                    Height="32"
-                                    VerticalAlignment="Center"
-                                    CornerRadius="16">
-                                    <PathIcon Classes="trafficArrow"
-                                        HorizontalAlignment="Center"
-                                        VerticalAlignment="Center"
-                                        Data="{StaticResource aras_arrow_up}"
-                                        Foreground="{DynamicResource ArasChartTxBrush}" />
+                                <Border Classes="trafficPlate1" Grid.Column="0" Width="32" Height="32" VerticalAlignment="Center" CornerRadius="16">
+                                    <PathIcon Classes="trafficArrow" HorizontalAlignment="Center" VerticalAlignment="Center" Data="{StaticResource aras_arrow_up}" Foreground="{DynamicResource ArasChartTxBrush}"/>
                                 </Border>
                                 <StackPanel Grid.Column="2" VerticalAlignment="Center" Spacing="1">
-                                    <TextBlock Classes="trafficValue"
-                                        x:Name="txtSpeedDirectDisplay"
-                                        Foreground="{DynamicResource ArasTextPrimaryBrush}"
-                                        TextTrimming="CharacterEllipsis" />
-                                    <TextBlock Classes="trafficLabel"
-                                        x:Name="txtUploadLabel"
-                                        Foreground="{DynamicResource ArasTextSecondaryBrush}"
-                                        TextTrimming="CharacterEllipsis"
-                                        Text="Upload" />
+                                    <TextBlock Classes="trafficValue" x:Name="txtSpeedDirectDisplay" Foreground="{DynamicResource ArasTextPrimaryBrush}" TextTrimming="CharacterEllipsis"/>
+                                    <TextBlock Classes="trafficLabel" x:Name="txtUploadLabel" Foreground="{DynamicResource ArasTextSecondaryBrush}" TextTrimming="CharacterEllipsis" Text="Upload"/>
                                 </StackPanel>
                             </Grid>
                         </Grid>
                     </Border>
                 </Grid>
 
-                <!-- Grouped 3-Row iOS Inset Control Card (Matches Sample: TUN Mode / Routing / Subscription — Zero Ugly ComboBox!) -->
-                <Border
-                    Classes="ArasSubCard groupSurface">
-                    <StackPanel Spacing="2">
+                <StackPanel IsVisible="False" Spacing="4" Margin="2,2" x:Name="materialTraffic">
+          <Grid ColumnDefinitions="*,*" ColumnSpacing="8" Margin="4,0">
+            <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="8" HorizontalAlignment="Left" VerticalAlignment="Center">
+              <PathIcon Data="M10 2 L13 2 L13 17 L18.5 11.5 L20.8 13.8 L11.5 23 L2.2 13.8 L4.5 11.5 L10 17 Z" Width="20" Height="23" Foreground="{DynamicResource M3DownloadBrush}"/>
+              <TextBlock Text="0 B/s" FontSize="22" FontWeight="Bold" VerticalAlignment="Center" Foreground="{DynamicResource M3OnSurfaceBrush}" x:Name="materialDownText"/>
+            </StackPanel>
+            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right" VerticalAlignment="Center">
+              <PathIcon Data="M10 23 L13 23 L13 8 L18.5 13.5 L20.8 11.2 L11.5 2 L2.2 11.2 L4.5 13.5 L10 8 Z" Width="20" Height="23" Foreground="{DynamicResource M3UploadBrush}"/>
+              <TextBlock Text="0 B/s" FontSize="22" FontWeight="Bold" VerticalAlignment="Center" Foreground="{DynamicResource M3OnSurfaceBrush}" x:Name="materialUpText"/>
+            </StackPanel>
+          </Grid>
+          <controls:MaterialTrafficPlot Height="45" DownloadColor="{DynamicResource M3DownloadColor}" UploadColor="{DynamicResource M3UploadColor}" x:Name="materialHistory"/>
+        </StackPanel>
+<!-- Grouped 3-Row iOS Inset Control Card (Matches Sample: TUN Mode / Routing / Subscription — Zero Ugly ComboBox!) -->
+                <Border Classes="ArasSubCard groupSurface">
+                    <StackPanel Spacing="2" Classes="m3GroupFlow">
                         <!-- Row 1: TUN Mode -->
-                        <Grid Classes="tunRow" ColumnDefinitions="34,11,*,Auto">
-                            <Border Classes="tunIconPlate"
-                                Grid.Column="0"
-                                Width="34"
-                                Height="34"
-                                CornerRadius="17">
-                                <PathIcon Classes="tunIcon"
-                                    HorizontalAlignment="Center"
-                                    VerticalAlignment="Center" />
+                        <Border Classes="m3TunTile"><Grid Classes="tunRow" ColumnDefinitions="34,11,*,Auto">
+                            <Border Classes="tunIconPlate" Grid.Column="0" Width="34" Height="34" CornerRadius="17">
+                                <PathIcon Classes="tunIcon" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                             </Border>
                             <StackPanel Grid.Column="2" VerticalAlignment="Center" Spacing="1">
                                 <StackPanel Orientation="Horizontal" Spacing="6">
-                                    <TextBlock Classes="groupTitle"
-                                        VerticalAlignment="Center"
-                                        Foreground="{DynamicResource ArasTextPrimaryBrush}"
-                                        Text="TUN Mode" />
-                                    <Border
-                                        x:Name="brdTunAdminBadge"
-                                        Padding="6,1"
-                                        VerticalAlignment="Center"
-                                        Background="{DynamicResource ArasWarningSoftBrush}"
-                                        BorderBrush="{DynamicResource ArasWarningEdgeBrush}"
-                                        BorderThickness="1"
-                                        CornerRadius="6"
-                                        IsVisible="False"
-                                        ToolTip.Tip="TUN mode requires running ArasClient as Administrator">
-                                        <TextBlock
-                                            FontSize="9.5"
-                                            FontWeight="SemiBold"
-                                            Foreground="{DynamicResource ArasOrangeBrush}"
-                                            Text="Admin" />
+                                    <TextBlock Classes="groupTitle" VerticalAlignment="Center" Foreground="{DynamicResource ArasTextPrimaryBrush}" Text="TUN Mode"/>
+                                    <Border x:Name="brdTunAdminBadge" Padding="6,1" VerticalAlignment="Center" Background="{DynamicResource ArasWarningSoftBrush}" BorderBrush="{DynamicResource ArasWarningEdgeBrush}" BorderThickness="1" CornerRadius="6" IsVisible="False" ToolTip.Tip="TUN mode requires running ArasClient as Administrator">
+                                        <TextBlock FontSize="9.5" FontWeight="SemiBold" Foreground="{DynamicResource ArasOrangeBrush}" Text="Admin"/>
                                     </Border>
                                 </StackPanel>
-                                <TextBlock
-                                    FontSize="12"
-                                    Foreground="{DynamicResource ArasTextSecondaryBrush}"
-                                    Text="System-wide tunnel" />
+                                <TextBlock FontSize="12" Foreground="{DynamicResource ArasTextSecondaryBrush}" Text="System-wide tunnel" Classes="m3HideSubtitle"/>
                             </StackPanel>
-                            <ToggleSwitch
-                                x:Name="togEnableTun"
-                                Grid.Column="3"
-                                VerticalAlignment="Center"
-                                Theme="{DynamicResource SimpleToggleSwitch}" />
+                            <ToggleSwitch x:Name="togEnableTun" Grid.Column="3" VerticalAlignment="Center" Theme="{DynamicResource SimpleToggleSwitch}"/>
                         </Grid>
 
-                        <Border Classes="groupDiv" Height="1" Margin="54,0,10,0" Background="{DynamicResource ArasSeparatorBrush}" Opacity="1" />
+                        </Border><Border Classes="groupDiv" Height="1" Margin="54,0,10,0" Background="{DynamicResource ArasSeparatorBrush}" Opacity="1"/>
 
                         <!-- Row 2: Routing (Clean iOS Row + MenuFlyout, Replaces Ugly Bordered ComboBox!) -->
-                        <Button
-                            x:Name="btnRoutingRow"
-                            Classes="ArasIosRowBtn groupRow"
-                            ToolTip.Tip="Select Routing Mode">
-                            <Grid ColumnDefinitions="34,11,*,Auto">
-                                <Border Classes="routingIconPlate"
-                                    Grid.Column="0"
-                                    Width="34"
-                                    Height="34"
-                                    CornerRadius="17">
-                                    <PathIcon Classes="routingIcon"
-                                        HorizontalAlignment="Center"
-                                        VerticalAlignment="Center" />
+                        <Button x:Name="btnRoutingRow" Classes="ArasIosRowBtn groupRow" ToolTip.Tip="Select Routing Mode">
+                            <Grid ColumnDefinitions="34,11,*,Auto,Auto">
+                                <Border Classes="routingIconPlate" Grid.Column="0" Width="34" Height="34" CornerRadius="17">
+                                    <PathIcon Classes="routingIcon" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                                 </Border>
                                 <StackPanel Grid.Column="2" VerticalAlignment="Center" Spacing="1">
-                                    <TextBlock Classes="groupTitle"
-                                        Foreground="{DynamicResource ArasTextPrimaryBrush}"
-                                        Text="Routing" />
-                                    <TextBlock
-                                        x:Name="txtRoutingDisplay"
-                                        FontSize="12"
-                                        Foreground="{DynamicResource ArasTextSecondaryBrush}"
-                                        Text="Smart Bypass"
-                                        TextTrimming="CharacterEllipsis" />
+                                    <TextBlock Classes="groupTitle" Foreground="{DynamicResource ArasTextPrimaryBrush}" Text="Routing"/>
+                                    <TextBlock x:Name="txtRoutingDisplay" FontSize="12" Foreground="{DynamicResource ArasTextSecondaryBrush}" Text="Smart Bypass" TextTrimming="CharacterEllipsis" Classes="m3HideSubtitle"/>
                                 </StackPanel>
-                                <PathIcon
-                                    Grid.Column="3"
-                                    Width="14"
-                                    Height="14"
-                                    VerticalAlignment="Center"
-                                    Classes="ArasChevron"
-                                    Data="{StaticResource aras_chevron_right}"
-                                    Foreground="{DynamicResource ArasTextSecondaryBrush}" />
+                                <TextBlock IsVisible="False" MaxWidth="126" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" FontSize="14" Margin="4,0" Foreground="{DynamicResource M3OnSurfaceVariantBrush}" x:Name="materialRouting" Grid.Column="3"/><PathIcon Grid.Column="4" Width="14" Height="14" VerticalAlignment="Center" Classes="ArasChevron" Data="{StaticResource aras_chevron_right}" Foreground="{DynamicResource ArasTextSecondaryBrush}"/>
                             </Grid>
 
                         </Button>
 
-                        <Border Classes="groupDiv" Height="1" Margin="54,0,10,0" Background="{DynamicResource ArasSeparatorBrush}" Opacity="1" />
+                        <Border Classes="groupDiv" Height="1" Margin="54,0,10,0" Background="{DynamicResource ArasSeparatorBrush}" Opacity="1"/>
 
                         <!-- Row 3: Subscription (Matches Sample: Clean iOS Row with Quick Update & Paste Actions) -->
-                        <Button
-                            x:Name="btnSubscriptionRow"
-                            Classes="ArasIosRowBtn groupRow"
-                            ToolTip.Tip="Subscription actions (Update / Paste Config)">
+                        <Button x:Name="btnSubscriptionRow" Classes="ArasIosRowBtn groupRow" ToolTip.Tip="Subscription actions (Update / Paste Config)">
                             <Grid ColumnDefinitions="34,11,*,Auto">
-                                <Border Classes="subsIconPlate"
-                                    Grid.Column="0"
-                                    Width="34"
-                                    Height="34"
-                                    CornerRadius="17">
-                                    <PathIcon Classes="subsIcon"
-                                        HorizontalAlignment="Center"
-                                        VerticalAlignment="Center" />
+                                <Border Classes="subsIconPlate" Grid.Column="0" Width="34" Height="34" CornerRadius="17">
+                                    <PathIcon Classes="subsIcon" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                                 </Border>
                                 <StackPanel Grid.Column="2" VerticalAlignment="Center" Spacing="1">
-                                    <TextBlock Classes="groupTitle"
-                                        Foreground="{DynamicResource ArasTextPrimaryBrush}"
-                                        Text="Subscription" />
-                                    <TextBlock
-                                        x:Name="txtSubscriptionSubtitle"
-                                        FontSize="12"
-                                        Foreground="{DynamicResource ArasTextSecondaryBrush}"
-                                        Text="Update subs · Paste config"
-                                        TextTrimming="CharacterEllipsis" />
+                                    <TextBlock Classes="groupTitle" Foreground="{DynamicResource ArasTextPrimaryBrush}" Text="Subscription"/>
+                                    <TextBlock x:Name="txtSubscriptionSubtitle" FontSize="12" Foreground="{DynamicResource ArasTextSecondaryBrush}" Text="Update subs · Paste config" TextTrimming="CharacterEllipsis" Classes="m3HideSubtitle"/>
                                 </StackPanel>
-                                <PathIcon
-                                    Grid.Column="3"
-                                    Width="14"
-                                    Height="14"
-                                    VerticalAlignment="Center"
-                                    Classes="ArasChevron"
-                                    Data="{StaticResource aras_chevron_right}"
-                                    Foreground="{DynamicResource ArasTextSecondaryBrush}" />
+                                <PathIcon Grid.Column="3" Width="14" Height="14" VerticalAlignment="Center" Classes="ArasChevron" Data="{StaticResource aras_chevron_right}" Foreground="{DynamicResource ArasTextSecondaryBrush}"/>
                             </Grid>
                             <Button.Flyout>
                                 <MenuFlyout Placement="TopEdgeAlignedRight">
-                                    <MenuItem x:Name="menuQuickUpdateSubs" Header="Update Subscriptions" />
-                                    <MenuItem x:Name="menuQuickPasteConfig" Header="Paste Config / Sub (Ctrl+V)" />
-                                    <Separator />
-                                    <MenuItem x:Name="menuQuickManageSubs" Header="Manage Subscriptions..." />
-                                    <MenuItem x:Name="menuQuickSubscriptionWorkflow" Header="{x:Static resx:ResUI.LvSubscriptionWorkflow}" />
+                                    <MenuItem x:Name="menuQuickUpdateSubs" Header="Update Subscriptions"/>
+                                    <MenuItem x:Name="menuQuickPasteConfig" Header="Paste Config / Sub (Ctrl+V)"/>
+                                    <Separator/>
+                                    <MenuItem x:Name="menuQuickManageSubs" Header="Manage Subscriptions..."/>
+                                    <MenuItem x:Name="menuQuickSubscriptionWorkflow" Header="{x:Static resx:ResUI.LvSubscriptionWorkflow}"/>
                                 </MenuFlyout>
                             </Button.Flyout>
                         </Button>
@@ -408,49 +203,26 @@
                 </Border>
 
                 <!-- Compact Bottom Ports Row (Sits Cleanly Above Floating Bottom Tab Bar with Zero Dead Gap!) -->
-                <Border
-                    Classes="ArasSubCard portInfo">
+                <Border Classes="ArasSubCard portInfo" x:Name="classicPorts">
                     <Grid ColumnDefinitions="Auto,10,*,Auto">
-                        <PathIcon Classes="portDecoration"
-                            Grid.Column="0"
-                            Width="15"
-                            Height="15"
-                            VerticalAlignment="Center"
-                            Data="{StaticResource aras_network}"
-                            Foreground="{DynamicResource ArasAccentTextBrush}" />
-                        <TextBlock Classes="portDetails"
-                            x:Name="txtPortsSummary"
-                            Grid.Column="2"
-                            VerticalAlignment="Center"
-                            FontFamily="SF Mono, Menlo, Consolas, monospace"
-                            Foreground="{DynamicResource ArasTextSecondaryBrush}"
-                            Text="Local: 10808  ·  LAN: Off"
-                            TextTrimming="CharacterEllipsis" />
-                        <PathIcon Classes="portDecoration"
-                            x:Name="icoLanStatus"
-                            Grid.Column="3"
-                            Width="15"
-                            Height="15"
-                            VerticalAlignment="Center"
-                            Data="{StaticResource aras_wifi}"
-                            Foreground="{DynamicResource ArasTextSecondaryBrush}"
-                            Opacity="0.32"
-                            ToolTip.Tip="LAN proxy is off" />
+                        <PathIcon Classes="portDecoration" Grid.Column="0" Width="15" Height="15" VerticalAlignment="Center" Data="{StaticResource aras_network}" Foreground="{DynamicResource ArasAccentTextBrush}"/>
+                        <TextBlock Classes="portDetails" x:Name="txtPortsSummary" Grid.Column="2" VerticalAlignment="Center" FontFamily="SF Mono, Menlo, Consolas, monospace" Foreground="{DynamicResource ArasTextSecondaryBrush}" Text="Local: 10808  ·  LAN: Off" TextTrimming="CharacterEllipsis"/>
+                        <PathIcon Classes="portDecoration" x:Name="icoLanStatus" Grid.Column="3" Width="15" Height="15" VerticalAlignment="Center" Data="{StaticResource aras_wifi}" Foreground="{DynamicResource ArasTextSecondaryBrush}" Opacity="0.32" ToolTip.Tip="LAN proxy is off"/>
                     </Grid>
                 </Border>
 
-                <!-- Hidden legacy bindings kept for ViewModel compatibility -->
-                <TextBlock x:Name="txtInboundDisplay" IsVisible="False" />
-                <TextBlock x:Name="txtInboundLanDisplay" IsVisible="False" />
-                <ComboBox
-                    x:Name="cmbRoutings2"
-                    IsVisible="False"
-                    DisplayMemberBinding="{Binding Remarks}"
-                    ItemsSource="{Binding RoutingItems}" />
-                <ComboBox
-                    x:Name="cmbSystemProxy"
-                    IsVisible="False"
-                    SelectedIndex="{Binding SystemProxySelected}" />
+                <Expander IsVisible="False" IsExpanded="False" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" x:Name="materialDetails">
+          <StackPanel Spacing="7">
+            <TextBlock Text="{Binding #txtPortsSummary.Text}" TextWrapping="Wrap"/><TextBlock TextWrapping="Wrap" x:Name="materialProbeDetails"/>
+            <Button HorizontalAlignment="Stretch" x:Name="materialTestLatency"/>
+            <TextBlock TextWrapping="Wrap" x:Name="materialTotalDetails"/>
+          </StackPanel>
+        </Expander>
+<!-- Hidden legacy bindings kept for ViewModel compatibility -->
+                <TextBlock x:Name="txtInboundDisplay" IsVisible="False"/>
+                <TextBlock x:Name="txtInboundLanDisplay" IsVisible="False"/>
+                <ComboBox x:Name="cmbRoutings2" IsVisible="False" DisplayMemberBinding="{Binding Remarks}" ItemsSource="{Binding RoutingItems}"/>
+                <ComboBox x:Name="cmbSystemProxy" IsVisible="False" SelectedIndex="{Binding SystemProxySelected}"/>
             </StackPanel>
         </ScrollViewer>
     </Border>

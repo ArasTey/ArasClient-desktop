@@ -11,6 +11,8 @@ public static class AppEvents
 
     public static readonly EventChannel<ServerSpeedItem> DispatcherStatisticsRequested = new();
 
+    // Desktop consumes typed notices; the legacy event remains for existing Windows clients.
+    public static readonly EventChannel<UiNotice> DesktopNoticeRequested = new();
     public static readonly EventChannel<string> SendSnackMsgRequested = new();
     public static readonly EventChannel<string> SendMsgViewRequested = new();
 

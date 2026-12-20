@@ -113,11 +113,15 @@ public class ProcessService : IDisposable
             }
             catch { }
 
-            await Task.Delay(100);
+            // Kill is asynchronous. Release ownership only after the actual process exit;
+            // a fixed sleep both delays fast exits and misreports slow exits as success.
+            using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+            await _process.WaitForExitAsync(deadline.Token);
         }
         catch (Exception ex)
         {
-            await _updateFunc?.Invoke(true, ex.Message);
+            if (_updateFunc is not null) await _updateFunc(true, ex.Message);
+            throw;
         }
     }
 

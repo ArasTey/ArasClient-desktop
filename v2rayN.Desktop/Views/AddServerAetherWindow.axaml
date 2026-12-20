@@ -6,6 +6,7 @@
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:resx="clr-namespace:ServiceLib.Resx;assembly=ServiceLib"
     xmlns:controls="using:ArasClient.Desktop.Controls"
+    xmlns:views="using:ArasClient.Desktop.Views"
     xmlns:converters="using:Avalonia.Data.Converters"
     xmlns:vms="clr-namespace:ServiceLib.ViewModels;assembly=ServiceLib"
     Title="{x:Static resx:ResUI.menuAddAetherServer}"
@@ -29,9 +30,20 @@
     WindowStartupLocation="CenterOwner"
     mc:Ignorable="d">
     <!--  PattN: fork-only window, the Aether editor (design 3.2): one row per setting, in PattNG's order, each shown as its settings call for  -->
-    <Border Classes="ArasIosSettings" CornerRadius="20" ClipToBounds="True" Background="Transparent">
+    <Window.Styles>
+        <Style Selector="Border.aetherSheet">
+            <Setter Property="Background" Value="Transparent" />
+        </Style>
+        <Style Selector="Window.ArasMaterial Border.aetherSheet">
+            <Setter Property="Background" Value="{DynamicResource M3BackgroundBrush}" />
+        </Style>
+        <Style Selector="Window.ArasMaterial ExperimentalAcrylicBorder.aetherAcrylic, Window.ArasMaterial Border.aetherAcrylicTint">
+            <Setter Property="IsVisible" Value="False" />
+        </Style>
+    </Window.Styles>
+    <Border Classes="ArasIosSettings aetherSheet" CornerRadius="20" ClipToBounds="True">
         <Grid>
-            <ExperimentalAcrylicBorder CornerRadius="20" IsHitTestVisible="False">
+            <ExperimentalAcrylicBorder Classes="aetherAcrylic" CornerRadius="20" IsHitTestVisible="False">
                 <ExperimentalAcrylicBorder.Material>
                     <ExperimentalAcrylicMaterial
                         BackgroundSource="Digger"
@@ -41,6 +53,7 @@
                 </ExperimentalAcrylicBorder.Material>
             </ExperimentalAcrylicBorder>
             <Border
+                Classes="aetherAcrylicTint"
                 Background="{DynamicResource ArasHoverBgBrush}"
                 CornerRadius="20"
                 IsHitTestVisible="False" />
@@ -97,7 +110,7 @@
 
                 <TabControl HorizontalContentAlignment="Stretch" Classes="ArasSettingsTabs">
                     <!--  Servers: keys, protocol, endpoint and scan  -->
-                    <TabItem Padding="8,7" Header="{x:Static resx:ResUI.menuServers}">
+                    <TabItem Padding="8,7" Header="{x:Static views:AetherEditorCopy.General}">
                         <ScrollViewer Padding="0,0,4,4" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
                             <StackPanel
                                 Margin="2,10,4,14"
@@ -135,6 +148,7 @@
                                                     <TextBlock Classes="ArasSettingLabel" Text="{x:Static resx:ResUI.TbAetherProtocol}" />
                                                     <ComboBox
                                                         x:Name="cmbProtocol"
+                                                        AutomationProperties.Name="{x:Static resx:ResUI.TbAetherProtocol}"
                                                         Grid.Column="1"
                                                         Width="200" />
                                                 </Grid>
@@ -148,6 +162,33 @@
                                                         Grid.Column="1"
                                                         Width="200" />
                                                 </Grid>
+                                            </Border>
+                                        </StackPanel>
+                                    </Border>
+                                </StackPanel>
+
+                                <StackPanel Spacing="7">
+                                    <TextBlock Margin="14,0,0,0" Classes="ArasSettingsSectionHeader" Text="{x:Static views:AetherEditorCopy.TransportPreference}" />
+                                    <Border Classes="ArasSettingsGroup">
+                                        <StackPanel>
+                                            <Border Classes="ArasSettingRow">
+                                                <Grid ColumnDefinitions="*,12,Auto">
+                                                    <TextBlock Classes="ArasSettingLabel" Text="{x:Static views:AetherEditorCopy.MasqueMode}" TextWrapping="Wrap" />
+                                                    <ComboBox x:Name="cmbTransport" Grid.Column="2" Width="176" MaxDropDownHeight="200"
+                                                        AutomationProperties.Name="{x:Static views:AetherEditorCopy.TransportPreference}"
+                                                        AutomationProperties.HelpText="{Binding #transportDescription.Text}" />
+                                                </Grid>
+                                            </Border>
+                                            <Border Classes="ArasSettingDivider" />
+                                            <Border Classes="ArasSettingRow ArasSettingRowTall">
+                                                <StackPanel Spacing="7">
+                                                    <TextBlock Classes="ArasSettingLabel" Text="{x:Static views:AetherEditorCopy.ConfigurationPreview}" />
+                                                    <TextBlock x:Name="transportDescription"
+                                                        FontSize="12" TextWrapping="Wrap"
+                                                        Foreground="{DynamicResource ArasTextSecondaryBrush}" />
+                                                    <Button x:Name="btnRestoreTransport" HorizontalAlignment="Left"
+                                                        Content="{x:Static views:AetherEditorCopy.RestoreTransport}" />
+                                                </StackPanel>
                                             </Border>
                                         </StackPanel>
                                     </Border>
@@ -245,20 +286,20 @@
                                 Margin="2,10,4,14"
                                 Spacing="18">
 
-                                <StackPanel Spacing="7" IsVisible="{Binding #rowTransport.IsVisible}">
+                                <Border Classes="ArasSettingsGroup">
+                                    <Border Classes="ArasSettingRow ArasSettingRowTall">
+                                        <StackPanel Spacing="6">
+                                            <TextBlock Classes="ArasSettingLabel" Text="{x:Static views:AetherEditorCopy.ConfigurationPreview}" />
+                                            <TextBlock x:Name="advancedTransportDescription" FontSize="12" TextWrapping="Wrap"
+                                                Foreground="{DynamicResource ArasTextSecondaryBrush}" />
+                                        </StackPanel>
+                                    </Border>
+                                </Border>
+
+                                <StackPanel Spacing="7" IsVisible="{Binding #rowMasqueSni.IsVisible}">
                                     <TextBlock Margin="14,0,0,0" Classes="ArasSettingsSectionHeader" Text="{x:Static resx:ResUI.TbAetherTransport}" />
                                     <Border Classes="ArasSettingsGroup">
                                         <StackPanel>
-                                            <Border x:Name="rowTransport" Classes="ArasSettingRow">
-                                                <Grid ColumnDefinitions="*,Auto">
-                                                    <TextBlock Classes="ArasSettingLabel" Text="{x:Static resx:ResUI.TbAetherTransport}" />
-                                                    <ComboBox
-                                                        x:Name="cmbTransport"
-                                                        Grid.Column="1"
-                                                        Width="200" />
-                                                </Grid>
-                                            </Border>
-                                            <Border IsVisible="{Binding #rowMasqueSni.IsVisible}" Classes="ArasSettingDivider" />
                                             <Border x:Name="rowMasqueSni" Classes="ArasSettingRow ArasSettingRowTall">
                                                 <StackPanel Spacing="6">
                                                     <TextBlock Margin="0,0,0,2" Classes="ArasSettingLabel" Text="{x:Static resx:ResUI.TbAetherMasqueSni}" />

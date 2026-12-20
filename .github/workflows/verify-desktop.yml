@@ -1,0 +1,58 @@
+name: Verify desktop without publishing
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  native-build-and-proofs:
+    name: ${{ matrix.rid }} native build and offline proofs
+    timeout-minutes: 25
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: ubuntu-24.04
+            rid: linux-x64
+          - runner: windows-2025
+            rid: win-x64
+          - runner: macos-15
+            rid: osx-arm64
+          - runner: macos-15-intel
+            rid: osx-x64
+    env:
+      DOTNET_CLI_TELEMETRY_OPTOUT: 1
+      DOTNET_NOLOGO: 1
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Identify runner and SDK
+        run: dotnet --info
+      - name: Build against the runner's native runtime
+        run: dotnet publish v2rayN.Desktop/v2rayN.Desktop.csproj -c Release -r ${{ matrix.rid }} --self-contained false -p:IsAot=false -p:PublishSingleFile=false -o desktop-ci-output
+      - name: Run deterministic regression proofs
+        shell: bash
+        run: |
+          set -euo pipefail
+          for proof in ArasMotion.Proofs ArasProfiles.Proofs ArasNotice.Proofs Material3.Motion.Proofs Pattn.Connection.Proofs Desktop.Availability.Proofs; do
+            dotnet run --project "tests/$proof" -c Release -p:PublishSingleFile=false
+          done
+      - name: Install virtual display for Linux lifecycle checks
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y xvfb xauth x11-utils
+      - name: Open native Avalonia fixture windows under Xvfb
+        if: runner.os == 'Linux'
+        env:
+          LIBGL_ALWAYS_SOFTWARE: '1'
+          ARAS_EXPECT_MOTION_BATCH: '1'
+        run: xvfb-run -a -s '-screen 0 1280x800x24' python3 tests/ArasMotion.Lifecycle/run.py desktop-ci-output
+
+# Windows/macOS jobs do not interact with a desktop or certify GPU/frame rate.
+# No release, package upload, connection, host proxy, or host TUN changes.

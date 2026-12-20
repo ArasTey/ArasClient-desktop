@@ -852,7 +852,7 @@ public static class ConfigDbHandler
     public static async Task<int> SortServers(string subId, string colName, bool asc)
     {
         var lstModel = await ConfigDbQuery.ProfileModels(subId, "");
-        if (lstModel.Count <= 0)
+        if (lstModel is not { Count: > 0 })
         {
             return -1;
         }
@@ -874,6 +874,9 @@ public static class ConfigDbHandler
                               Network = t.Network,
                               StreamSecurity = t.StreamSecurity,
                               Delay = t33?.Delay ?? 0,
+                              Latency = ProfileExManager.Instance.Probes.Read(t.IndexId, t33?.Delay ?? 0),
+                              SubRemarks = t.SubRemarks,
+                              Subid = t.Subid,
                               Speed = t33?.Speed ?? 0,
                               Sort = t33?.Sort ?? 0,
                               IpInfo = t33?.IpInfo ?? string.Empty,
@@ -883,7 +886,7 @@ public static class ConfigDbHandler
                               TotalUp = (t22?.TotalUp ?? 0).ToString("D16"),
                           }).ToList();
 
-        Enum.TryParse(colName, true, out EServerColName name);
+        if (!Enum.TryParse(colName, true, out EServerColName name)) return -1;
 
         if (asc)
         {
@@ -895,10 +898,10 @@ public static class ConfigDbHandler
                 EServerColName.Port => lstProfile.OrderBy(t => t.Port).ToList(),
                 EServerColName.Network => lstProfile.OrderBy(t => t.Network).ToList(),
                 EServerColName.StreamSecurity => lstProfile.OrderBy(t => t.StreamSecurity).ToList(),
-                EServerColName.DelayVal => lstProfile.OrderBy(t => t.Delay).ToList(),
-                EServerColName.SpeedVal => lstProfile.OrderBy(t => t.Speed).ToList(),
+                EServerColName.DelayVal => ProfileLatency.Order(lstProfile, t => t.Latency, t => t.Sort, t => t.IndexId, true).ToList(),
+                EServerColName.SpeedVal => lstProfile.OrderBy(t => t.Speed <= 0).ThenBy(t => t.Speed).ThenBy(t => t.Sort).ThenBy(t => t.IndexId, StringComparer.Ordinal).ToList(),
                 EServerColName.IpInfo => lstProfile.OrderBy(t => t.IpInfo).ToList(),
-                EServerColName.SubRemarks => lstProfile.OrderBy(t => t.Subid).ToList(),
+                EServerColName.SubRemarks => lstProfile.OrderBy(t => t.SubRemarks).ToList(),
                 EServerColName.TodayDown => lstProfile.OrderBy(t => t.TodayDown).ToList(),
                 EServerColName.TodayUp => lstProfile.OrderBy(t => t.TodayUp).ToList(),
                 EServerColName.TotalDown => lstProfile.OrderBy(t => t.TotalDown).ToList(),
@@ -916,10 +919,10 @@ public static class ConfigDbHandler
                 EServerColName.Port => lstProfile.OrderByDescending(t => t.Port).ToList(),
                 EServerColName.Network => lstProfile.OrderByDescending(t => t.Network).ToList(),
                 EServerColName.StreamSecurity => lstProfile.OrderByDescending(t => t.StreamSecurity).ToList(),
-                EServerColName.DelayVal => lstProfile.OrderByDescending(t => t.Delay).ToList(),
-                EServerColName.SpeedVal => lstProfile.OrderByDescending(t => t.Speed).ToList(),
+                EServerColName.DelayVal => ProfileLatency.Order(lstProfile, t => t.Latency, t => t.Sort, t => t.IndexId, false).ToList(),
+                EServerColName.SpeedVal => lstProfile.OrderBy(t => t.Speed <= 0).ThenByDescending(t => t.Speed).ThenBy(t => t.Sort).ThenBy(t => t.IndexId, StringComparer.Ordinal).ToList(),
                 EServerColName.IpInfo => lstProfile.OrderByDescending(t => t.IpInfo).ToList(),
-                EServerColName.SubRemarks => lstProfile.OrderByDescending(t => t.Subid).ToList(),
+                EServerColName.SubRemarks => lstProfile.OrderByDescending(t => t.SubRemarks).ToList(),
                 EServerColName.TodayDown => lstProfile.OrderByDescending(t => t.TodayDown).ToList(),
                 EServerColName.TodayUp => lstProfile.OrderByDescending(t => t.TodayUp).ToList(),
                 EServerColName.TotalDown => lstProfile.OrderByDescending(t => t.TotalDown).ToList(),
@@ -931,29 +934,6 @@ public static class ConfigDbHandler
         for (var i = 0; i < lstProfile.Count; i++)
         {
             ProfileExManager.Instance.SetSort(lstProfile[i].IndexId, (i + 1) * 10);
-        }
-        switch (name)
-        {
-            case EServerColName.DelayVal:
-                {
-                    var maxSort = lstProfile.Max(t => t.Sort) + 10;
-                    foreach (var item in lstProfile.Where(item => item.Delay <= 0))
-                    {
-                        ProfileExManager.Instance.SetSort(item.IndexId, maxSort);
-                    }
-
-                    break;
-                }
-            case EServerColName.SpeedVal:
-                {
-                    var maxSort = lstProfile.Max(t => t.Sort) + 10;
-                    foreach (var item in lstProfile.Where(item => item.Speed <= 0))
-                    {
-                        ProfileExManager.Instance.SetSort(item.IndexId, maxSort);
-                    }
-
-                    break;
-                }
         }
 
         return 0;
@@ -1115,6 +1095,7 @@ public static class ConfigDbHandler
             //profileItem.SetProtocolExtra();
             profileItem.SetProtocolExtra(profileItem.GetProtocolExtra());
             await SQLiteHelper.Instance.ReplaceAsync(profileItem);
+            ProfileExManager.Instance.InvalidateMeasurement(profileItem.IndexId);
         }
         return 0;
     }
@@ -2227,6 +2208,9 @@ public static class ConfigDbHandler
         {
             return -1;
         }
+        var removedIds = await SQLiteHelper.Instance.QueryAsync<ProfileItem>(
+            isSub ? "select IndexId from ProfileItem where isSub = 1 and subid = ?"
+                  : "select IndexId from ProfileItem where subid = ?", subid);
         var customProfile = await SQLiteHelper.Instance.TableAsync<ProfileItem>().Where(t => t.Subid == subid && (t.ConfigType == EConfigType.Custom || t.ConfigType == EConfigType.Outbound)).ToListAsync();
         if (isSub)
         {
@@ -2236,6 +2220,7 @@ public static class ConfigDbHandler
         {
             await SQLiteHelper.Instance.ExecuteAsync("delete from ProfileItem where subid = ?", subid);
         }
+        foreach (var removed in removedIds) ProfileExManager.Instance.Probes.Forget(removed.IndexId);
         foreach (var item in customProfile)
         {
             File.Delete(Utils.GetConfigPath(item.Address));

@@ -7,8 +7,12 @@ public partial class App : Application
 {
     public override void Initialize()
     {
+        DesktopConnectionPolicy.UseExplicitConnect = true;
         AvaloniaXamlLoader.Load(this);
-        ArasThemeManager.ApplyTheme(ArasThemeManager.DefaultThemeKey, notify: false);
+        // The desktop lifetime applies the persisted palette before building its first window.
+        // Keep the default for designer/standalone initialization without retaining an unused palette.
+        if (Design.IsDesignMode || ApplicationLifetime is not IClassicDesktopStyleApplicationLifetime)
+            ArasThemeManager.ApplyTheme(ArasThemeManager.DefaultThemeKey, notify: false);
 
         AppDomain.CurrentDomain.UnhandledException += CurrentDomain_UnhandledException;
         TaskScheduler.UnobservedTaskException += TaskScheduler_UnobservedTaskException;
@@ -21,25 +25,75 @@ public partial class App : Application
 
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
-            if (!Design.IsDesignMode)
+            if (Design.IsDesignMode)
             {
-                AppManager.Instance.InitComponents();
-                ArasThemeManager.ApplyTheme(ConfigTextHandler.Config.UiItem.CurrentTheme, notify: false);
-                DataContext = StatusBarViewModel.Instance;
+                InitializeMainWindow(desktop, viewLocator);
             }
-
-            var mainWindowViewModel = new MainWindowViewModel();
-            var mainWindow = (MainWindow)viewLocator.Build(mainWindowViewModel);
-            mainWindow.ViewModel = mainWindowViewModel;
-            desktop.MainWindow = mainWindow;
-
-            if (OperatingSystem.IsMacOS())
+            else
             {
-                Current?.TryGetFeature<IActivatableLifetime>()?.Activated += OnMacOSActivated;
+                // Config migrations never change the persisted theme. The UI can prepare
+                // the theme while the worker finishes, without constructing DB-reading VMs.
+                ArasThemeManager.ApplyTheme(ConfigTextHandler.Config.UiItem.CurrentTheme, notify: false);
+                var components = Program.ComponentSetup ?? Task.Run(AppManager.Instance.InitComponentsAsync);
+                if (components.IsCompletedSuccessfully)
+                {
+                    InitializeMainWindow(desktop, viewLocator);
+                }
+                else
+                {
+                    // The lifetime raises Startup just before its first Show/MainLoop.
+                    // Post to that loop so a completion cannot accidentally double-Show
+                    // or construct an Avalonia view off the dispatcher.
+                    desktop.Startup += StartWhenReady;
+                    void StartWhenReady(object? sender, ControlledApplicationLifetimeStartupEventArgs args)
+                    {
+                        desktop.Startup -= StartWhenReady;
+                        Dispatcher.UIThread.Post(() => _ = CompleteDesktopStartupAsync(desktop, viewLocator, components));
+                    }
+                }
             }
         }
 
         base.OnFrameworkInitializationCompleted();
+    }
+
+    private async Task CompleteDesktopStartupAsync(IClassicDesktopStyleApplicationLifetime desktop,
+        SimpleViewLocator viewLocator, Task components)
+    {
+        var exited = false;
+        desktop.Exit += OnExit;
+        try
+        {
+            await components;
+            if (exited) return; // nothing to resurrect after an OS/app shutdown
+            InitializeMainWindow(desktop, viewLocator);
+            desktop.MainWindow!.Show(); // the lifetime's automatic Show has already run
+        }
+        catch (Exception ex)
+        {
+            Logging.SaveLog("ArasClient_FatalStartup", ex);
+            if (!exited) desktop.Shutdown(1);
+        }
+        finally
+        {
+            desktop.Exit -= OnExit;
+        }
+
+        void OnExit(object? sender, ControlledApplicationLifetimeExitEventArgs args) => exited = true;
+    }
+
+    private void InitializeMainWindow(IClassicDesktopStyleApplicationLifetime desktop, SimpleViewLocator viewLocator)
+    {
+        Dispatcher.UIThread.VerifyAccess();
+        if (!Design.IsDesignMode) DataContext = StatusBarViewModel.Instance;
+        var mainWindowViewModel = new MainWindowViewModel();
+        var mainWindow = (MainWindow)viewLocator.Build(mainWindowViewModel);
+        mainWindow.ViewModel = mainWindowViewModel;
+        desktop.MainWindow = mainWindow;
+        DesktopSessionTrace.Mark("desktop-main-window-ready");
+
+        if (OperatingSystem.IsMacOS())
+            Current?.TryGetFeature<IActivatableLifetime>()?.Activated += OnMacOSActivated;
     }
 
     #region MacOS Activation

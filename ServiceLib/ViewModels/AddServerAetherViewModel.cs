@@ -5,6 +5,17 @@ namespace ServiceLib.ViewModels;
 // PattN: fork-only file, the Aether editor (design 3.2; PattNG ui/server/ServerAetherViewModel.kt, ServerUiState.kt and
 // ServerAetherActivity.kt).
 
+/// <summary>What the current editor settings would configure, not a negotiated runtime protocol.</summary>
+public enum AetherEditorTransportState
+{
+    NotApplicable,
+    CoreDefault,
+    Http2,
+    Http3,
+    ConstrainedToHttp2,
+    CustomCommand,
+}
+
 /// <summary>What the missing-keys question ends with (PattNG AetherKeysMissingDialog).</summary>
 public enum EAetherKeysChoice
 {
@@ -54,6 +65,9 @@ public partial class AddServerAetherViewModel : MyReactiveObject, ICloseable
     /// <summary>How long a WARP device id is shown in the key status lines (PattNG DEVICE_ID_LENGTH).</summary>
     private const int DeviceIdLength = 8;
 
+    // Existing H3/H2 indices are stable. This option is not another wire transport.
+    public const int CoreDefaultTransportIndex = 2;
+
     private readonly IAetherEditorSource _source;
 
     /// <summary>The profile as it was opened; never written before a save goes through.</summary>
@@ -93,7 +107,9 @@ public partial class AddServerAetherViewModel : MyReactiveObject, ICloseable
         Port = _initial.Port > 0 ? _initial.Port.ToString(CultureInfo.InvariantCulture) : string.Empty;
         // Normalized, so that the lists always hold one of their own values, whatever was stored.
         ProtocolIndex = IndexIn(AetherProtocol.All, AetherProtocol.FromString(extra.AetherProtocol));
-        TransportIndex = IndexIn(AetherTransport.All, AetherTransport.FromString(extra.AetherTransport));
+        TransportIndex = string.IsNullOrWhiteSpace(extra.AetherTransport)
+            ? CoreDefaultTransportIndex
+            : IndexIn(AetherTransport.All, AetherTransport.FromString(extra.AetherTransport));
         // Shown filled in, as the ECH settings are, so that what the core is told is in sight.
         MasqueSni = KotlinText.NullIfBlank(extra.AetherMasqueSni) ?? AetherArguments.DefaultMasqueSni;
         ScanModeIndex = IndexIn(AetherScanMode.All, AetherScanMode.FromString(extra.AetherScanMode));
@@ -175,6 +191,8 @@ public partial class AddServerAetherViewModel : MyReactiveObject, ICloseable
         ClearPsiphonCmd = ReactiveCommand.CreateFromTask(ClearPsiphonDataAsync, this.WhenAnyValue(x => x.CanClearPsiphon));
         OpenKeysCmd = ReactiveCommand.CreateFromTask(OpenKeysAsync, this.WhenAnyValue(x => x.NotScanning));
         UseSettingsCmd = ReactiveCommand.Create(() => { Command = string.Empty; });
+        RestoreTransportDefaultCmd = ReactiveCommand.Create(RestoreTransportDefault,
+            this.WhenAnyValue(x => x.CanRestoreTransportDefault));
 
         Initialized = InitAsync();
     }
@@ -267,7 +285,7 @@ public partial class AddServerAetherViewModel : MyReactiveObject, ICloseable
     #region lists
 
     public IReadOnlyList<string> ProtocolLabels { get; } = AetherLabels.Protocols;
-    public IReadOnlyList<string> TransportLabels { get; } = AetherLabels.Transports;
+    public IReadOnlyList<string> TransportLabels { get; } = [.. AetherLabels.Transports, ResUI.TbPresetDefault];
     public IReadOnlyList<string> ScanModeLabels { get; } = AetherLabels.ScanModes;
     public IReadOnlyList<string> ObfuscationLabels { get; } = AetherLabels.Obfuscations;
     public IReadOnlyList<string> FingerprintLabels { get; } = AetherLabels.Fingerprints;
@@ -317,6 +335,9 @@ public partial class AddServerAetherViewModel : MyReactiveObject, ICloseable
     [Reactive] public partial bool WarpUsed { get; set; }
 
     [Reactive] public partial bool ShowTransport { get; set; }
+    [Reactive] public partial bool CanEditTransport { get; set; }
+    [Reactive] public partial bool CanRestoreTransportDefault { get; set; }
+    [Reactive] public partial AetherEditorTransportState TransportState { get; set; }
     [Reactive] public partial bool ShowFragment { get; set; }
     [Reactive] public partial bool ShowFragmentSizes { get; set; }
     [Reactive] public partial bool ShowEch { get; set; }
@@ -503,6 +524,13 @@ public partial class AddServerAetherViewModel : MyReactiveObject, ICloseable
     public ReactiveCommand<RxVoid, RxVoid> ClearPsiphonCmd { get; }
     public ReactiveCommand<RxVoid, RxVoid> OpenKeysCmd { get; }
     public ReactiveCommand<RxVoid, RxVoid> UseSettingsCmd { get; }
+    public ReactiveCommand<RxVoid, RxVoid> RestoreTransportDefaultCmd { get; }
+
+    /// <summary>Restore the transport in this draft only; no other field is reset or saved.</summary>
+    public void RestoreTransportDefault()
+    {
+        if (CanRestoreTransportDefault) TransportIndex = CoreDefaultTransportIndex;
+    }
 
     #region the profile
 
@@ -536,7 +564,7 @@ public partial class AddServerAetherViewModel : MyReactiveObject, ICloseable
         profile.SetProtocolExtra(profile.GetProtocolExtra() with
         {
             AetherProtocol = Protocol.Type,
-            AetherTransport = Transport.Type,
+            AetherTransport = TransportIndex == CoreDefaultTransportIndex ? null : Transport.Type,
             // Kept whatever the protocol, as the transport is.
             AetherMasqueSni = KotlinText.NullIfBlank(MasqueSni),
             AetherScanMode = Pick(AetherScanMode.All, ScanModeIndex, AetherScanMode.Balanced).Type,
@@ -1171,6 +1199,16 @@ public partial class AddServerAetherViewModel : MyReactiveObject, ICloseable
             settings.SetProtocolExtra(settings.GetProtocolExtra() with { AetherCommand = null });
             BuiltCommand = AetherCore.Of(settings, ListenPort).Command;
             CommandIsCustom = !KotlinText.IsBlank(Command) && KotlinText.Trim(Command) != BuiltCommand;
+            // Ask the existing compatibility rule about H3, to distinguish an explicit H2 choice
+            // from a carrier that constrains the result to H2 regardless of the stored preference.
+            var requiresHttp2 = ShowTransport && AetherArguments.MasqueOverHttp2(protocol, AetherTransport.Http3, tor, psiphon);
+            TransportState = CommandIsCustom ? AetherEditorTransportState.CustomCommand
+                : !ShowTransport ? AetherEditorTransportState.NotApplicable
+                : requiresHttp2 ? AetherEditorTransportState.ConstrainedToHttp2
+                : TransportIndex == CoreDefaultTransportIndex ? AetherEditorTransportState.CoreDefault
+                : Transport == AetherTransport.Http2 ? AetherEditorTransportState.Http2 : AetherEditorTransportState.Http3;
+            CanEditTransport = ShowTransport && !requiresHttp2 && !CommandIsCustom && !IsScanning && !_closed;
+            CanRestoreTransportDefault = CanEditTransport && TransportIndex != CoreDefaultTransportIndex;
             DefaultTargetStrategy = AetherOutbound.DefaultTargetStrategy(DefaultsProfile());
             HasOtherSettings = !KotlinText.IsBlank(Dns) || !KotlinText.IsBlank(ExitLoc) || TcpUserTimeout > 0
                 || (!KotlinText.IsBlank(TargetStrategy) && TargetStrategy != DefaultTargetStrategy);

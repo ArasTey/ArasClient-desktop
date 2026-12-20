@@ -72,7 +72,7 @@ public static class DesignData
         var vm = StatusBarViewModel.Instance;
         vm.InboundDisplay = "socks:10808";
         vm.InboundLanDisplay = "http:10809";
-        vm.RunningServerDisplay = "🚀 Design Server (Active)";
+        vm.RunningServerDisplay = "Design Server (Active)";
         vm.RunningInfoDisplay = "ArasClient Design Mode";
         vm.SpeedProxyDisplay = "↑ 1.2 MB/s";
         vm.SpeedDirectDisplay = "↓ 5.6 MB/s";

@@ -10,5 +10,6 @@
   <ItemGroup>
     <Compile Include="../../v2rayN.Desktop/Controls/MaterialConnectionGeometry.cs" Link="MaterialConnectionGeometry.cs" />
     <Compile Include="../../v2rayN.Desktop/Motion/ArasSpring.cs" Link="ArasSpring.cs" />
+    <Compile Include="../../v2rayN.Desktop/Motion/ArasOrbMotion.cs" Link="ArasOrbMotion.cs" />
   </ItemGroup>
 </Project>

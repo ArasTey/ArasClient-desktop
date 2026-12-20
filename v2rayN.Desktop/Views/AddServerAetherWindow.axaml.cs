@@ -13,6 +13,7 @@ public partial class AddServerAetherWindow : WindowBase<AddServerAetherViewModel
         InitializeComponent();
         DropDownFit.Attach(cmbPsiphonRegion);
         DropDownFit.Attach(cmbHandshakeVia);
+        DropDownFit.Attach(cmbTransport);
 
         Loaded += Window_Loaded;
         Closed += (_, _) => ViewModel?.OnClosed();
@@ -102,7 +103,9 @@ public partial class AddServerAetherWindow : WindowBase<AddServerAetherViewModel
             this.Bind(ViewModel, vm => vm.CommandText, v => v.txtCommand.Text).DisposeWith(disposables);
 
             this.OneWayBind(ViewModel, vm => vm.WarpUsed, v => v.rowProtocol.IsVisible).DisposeWith(disposables);
-            this.OneWayBind(ViewModel, vm => vm.ShowTransport, v => v.rowTransport.IsVisible).DisposeWith(disposables);
+            this.OneWayBind(ViewModel, vm => vm.CanEditTransport, v => v.cmbTransport.IsEnabled).DisposeWith(disposables);
+            this.OneWayBind(ViewModel, vm => vm.TransportState, v => v.transportDescription.Text, AetherEditorCopy.Describe).DisposeWith(disposables);
+            this.OneWayBind(ViewModel, vm => vm.TransportState, v => v.advancedTransportDescription.Text, AetherEditorCopy.Describe).DisposeWith(disposables);
             this.OneWayBind(ViewModel, vm => vm.ShowTransport, v => v.rowMasqueSni.IsVisible).DisposeWith(disposables);
             this.OneWayBind(ViewModel, vm => vm.ShowFragment, v => v.rowFragment.IsVisible).DisposeWith(disposables);
             this.OneWayBind(ViewModel, vm => vm.ShowFragmentSizes, v => v.rowFragmentSize.IsVisible).DisposeWith(disposables);
@@ -157,6 +160,7 @@ public partial class AddServerAetherWindow : WindowBase<AddServerAetherViewModel
             this.BindCommand(ViewModel, vm => vm.ScanCmd, v => v.btnScan).DisposeWith(disposables);
             this.BindCommand(ViewModel, vm => vm.CancelScanCmd, v => v.btnCancelScan).DisposeWith(disposables);
             this.BindCommand(ViewModel, vm => vm.UseSettingsCmd, v => v.btnUseSettings).DisposeWith(disposables);
+            this.BindCommand(ViewModel, vm => vm.RestoreTransportDefaultCmd, v => v.btnRestoreTransport).DisposeWith(disposables);
             this.BindCommand(ViewModel, vm => vm.SaveCmd, v => v.btnSave).DisposeWith(disposables);
 
             ViewModel.KeysMissingInteraction.RegisterHandler(async interaction =>

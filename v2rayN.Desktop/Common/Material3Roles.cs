@@ -15,75 +15,93 @@ public static partial class ArasThemeManager
         resources["ArasMessageDialogInset"] = new Avalonia.Thickness(24);
         resources["ArasMessageDialogActionHeight"] = 44d;
         resources["ArasMessageDialogActionRadius"] = new Avalonia.CornerRadius(22);
-        void Role(string name, string hex, params string[] brushAliases)
+        var tonalRoles = MaterialPalette.ColorRoles();
+        void Role(string name, params string[] brushAliases)
         {
-            var color = Color.Parse(hex);
+            var color = Color.Parse(tonalRoles[name]);
             var brush = new ImmutableSolidColorBrush(color);
             resources["M3" + name + "Color"] = color;
             resources["M3" + name + "Brush"] = brush;
             foreach (var alias in brushAliases) resources[alias] = brush;
         }
-        Role("Background", "#101317", "ArasWindowBgBrush");
-        Role("Surface", "#15181D", "ArasSecondarySurfaceBrush");
-        Role("SurfaceContainerLowest", "#0D1014");
-        Role("SurfaceContainerLow", "#191C22");
-        Role("SurfaceContainer", "#20242C", "ArasGlassCardBrush", "ArasCardBgBrush",
+        Role("Background", "ArasWindowBgBrush");
+        Role("Surface", "ArasSecondarySurfaceBrush");
+        Role("SurfaceContainerLowest");
+        Role("SurfaceContainerLow");
+        Role("SurfaceContainer", "ArasGlassCardBrush", "ArasCardBgBrush",
             "ArasServerCardBgBrush", "DataGridColumnHeaderBackground");
-        Role("SurfaceContainerHigh", "#282D36", "ArasGlassElevatedBrush", "ArasGlassPopupBrush",
+        Role("SurfaceContainerHigh", "ArasGlassElevatedBrush", "ArasGlassPopupBrush",
             "ArasTertiarySurfaceBrush", "ArasInputBgBrush", "ArasCardHoverBrush",
             "ArasServerCardHoverBgBrush", "MenuFlyoutBackground", "FlyoutBackground",
             "ComboBoxPopupBackground", "TextBoxDefaultBackground", "TextBoxPointeroverBackground",
             "TextBoxFocusBackground", "ComboBoxSelectorBackground", "ButtonDefaultBackground");
-        Role("SurfaceContainerHighest", "#333843", "ComboBoxSelectorPointeroverBackground",
+        Role("SurfaceContainerHighest", "ComboBoxSelectorPointeroverBackground",
             "ButtonDefaultPointeroverBackground", "DataGridColumnHeaderHoveredBackground");
-        Role("Primary", "#B7B4FF", "ArasAccentBrush", "ArasAccentTextBrush", "ArasFocusBrush",
+        Role("Primary", "ArasAccentBrush", "ArasAccentTextBrush", "ArasFocusBrush",
             "ArasNavActiveBgBrush", "ArasSwitchOnBrush", "ToggleSwitchCheckedBackground",
             "ArasAccentOutlineBrush", "ArasServerCardSelectedBorderBrush");
-        Role("OnPrimary", "#27205A", "ArasAccentFgBrush", "ArasNavActiveFgBrush",
+        Role("OnPrimary", "ArasAccentFgBrush", "ArasNavActiveFgBrush",
             "ArasNavActiveIconBrush", "ToggleSwitchCheckedKnobFill");
-        Role("PrimaryHover", "#C8C6FF", "ArasAccentHoverBrush", "ArasSwitchHoverBrush",
+        Role("PrimaryHover", "ArasAccentHoverBrush", "ArasSwitchHoverBrush",
             "ToggleSwitchCheckedPointeroverBackground", "ArasServerCardSelectedHoverBorderBrush");
-        Role("PrimaryPressed", "#A5A1F3", "ArasAccentPressedBrush", "ArasSwitchPressBrush",
+        Role("PrimaryPressed", "ArasAccentPressedBrush", "ArasSwitchPressBrush",
             "ToggleSwitchCheckedPressedBackground");
-        Role("PrimaryContainer", "#37316F", "ArasAccentSoftBrush", "ArasServerCardSelectedBgBrush",
+        Role("PrimaryContainer", "ArasAccentSoftBrush", "ArasServerCardSelectedBgBrush",
             "ListBoxItemSelectedBackground", "DataGridRowSelectedBackground");
-        Role("PrimaryContainerHover", "#494579", "ArasServerCardSelectedHoverBgBrush");
-        Role("OnPrimaryContainer", "#E4DFFF", "ArasPillActiveFgBrush", "ArasServerCardSelectedTitleBrush");
-        Role("OnSurface", "#F1F0F7", "ArasTextPrimaryBrush", "ArasNavHoverFgBrush", "ButtonDefaultForeground");
-        Role("OnSurfaceVariant", "#C6C7D2", "ArasTextSecondaryBrush", "ArasNavFgBrush");
-        Role("OnSurfaceMuted", "#B4B7C4", "ArasTextTertiaryBrush");
-        Role("Outline", "#9396A3", "ArasControlLineBrush", "ArasPointerLineBrush",
+        Role("PrimaryContainerHover", "ArasServerCardSelectedHoverBgBrush");
+        Role("OnPrimaryContainer", "ArasPillActiveFgBrush", "ArasServerCardSelectedTitleBrush");
+        Role("OnSurface", "ArasTextPrimaryBrush", "ArasNavHoverFgBrush", "ButtonDefaultForeground");
+        Role("OnSurfaceVariant", "ArasTextSecondaryBrush", "ArasNavFgBrush");
+        Role("OnSurfaceMuted", "ArasTextTertiaryBrush");
+        Role("Outline", "ArasControlLineBrush", "ArasPointerLineBrush",
             "ArasServerCardHoverBorderBrush", "ArasSwitchOffBrush");
-        Role("OutlineVariant", "#454954", "ArasSeparatorBrush", "ArasHairlineBrush",
+        Role("OutlineVariant", "ArasSeparatorBrush", "ArasHairlineBrush",
             "ArasGlassBorderBrush", "ArasServerCardBorderBrush", "DataGridGridLinesBrush");
-        Role("HoverLayer", "#14F1F0F7", "ArasHoverBgBrush", "ArasNavHoverBgBrush", "ListBoxItemPointeroverBackground", "DataGridRowHoveredBackground");
-        Role("PressedLayer", "#23B7B4FF", "ArasAccentHoverSoftBrush", "ButtonDefaultPressedBackground");
-        Role("DisabledContent", "#888B96");
-        Role("DisabledContainer", "#30343C");
-        Role("DisconnectedContainer", "#232944", "ArasHeroSurfaceBrush", "ArasHeroCardBrush");
-        Role("Disconnected", "#A4B3FF", "ArasOrbDisconnectedBrush", "ArasStatusDisconnectedBrush");
-        Role("OnDisconnected", "#151C47");
-        Role("ConnectingContainer", "#403323");
-        Role("Connecting", "#FFE174", "ArasStatusConnectingBrush");
-        Role("OnConnecting", "#352600");
-        Role("ConnectedContainer", "#123A34", "ArasSuccessSoftBrush");
-        Role("Connected", "#8CF5B0", "ArasOrbConnectedBrush", "ArasStatusConnectedBrush");
-        Role("OnConnected", "#003922");
-        Role("Success", "#74F4A0", "ArasTimerFgBrush", "ArasGreenBrush", "ArasSuccessEdgeBrush");
-        Role("Warning", "#FFDD62", "ArasOrangeBrush", "ArasWarningEdgeBrush");
-        Role("WarningContainer", "#403323", "ArasWarningSoftBrush");
-        Role("Error", "#FFB4AB", "ArasRedBrush", "ArasDangerBrush", "ArasDangerEdgeBrush");
-        Role("ErrorContainer", "#5A2025", "ArasDangerSoftBrush");
-        Role("OnError", "#690005");
-        Role("DownloadContainer", "#21354A", "ArasRxSoftBrush");
-        Role("UploadContainer", "#382B49", "ArasTxSoftBrush");
-        Role("Download", "#90BAFF", "ArasRxBrush", "ArasChartRxBrush");
-        Role("Upload", "#D1A4FF", "ArasTxBrush", "ArasChartTxBrush");
-        Role("Scrim", "#99000000", "ArasWindowScrimBrush");
-        Role("Transparent", "#00000000", "ArasOrbBezelBrush", "ArasOrbSpecularBrush",
+        Role("HoverLayer", "ArasHoverBgBrush", "ArasNavHoverBgBrush", "ListBoxItemPointeroverBackground", "DataGridRowHoveredBackground");
+        Role("PressedLayer", "ArasAccentHoverSoftBrush", "ButtonDefaultPressedBackground");
+        Role("DisabledContent");
+        Role("DisabledContainer");
+        Role("DisconnectedContainer", "ArasHeroSurfaceBrush", "ArasHeroCardBrush");
+        Role("Disconnected", "ArasOrbDisconnectedBrush", "ArasStatusDisconnectedBrush");
+        Role("OnDisconnected");
+        Role("ConnectingContainer");
+        Role("Connecting", "ArasStatusConnectingBrush");
+        Role("OnConnecting");
+        Role("ConnectedContainer", "ArasSuccessSoftBrush");
+        Role("Connected", "ArasOrbConnectedBrush", "ArasStatusConnectedBrush");
+        Role("OnConnected");
+        Role("Success", "ArasTimerFgBrush", "ArasGreenBrush", "ArasSuccessEdgeBrush");
+        Role("Warning", "ArasOrangeBrush", "ArasWarningEdgeBrush");
+        Role("WarningContainer", "ArasWarningSoftBrush");
+        Role("Error", "ArasRedBrush", "ArasDangerBrush", "ArasDangerEdgeBrush");
+        Role("ErrorContainer", "ArasDangerSoftBrush");
+        Role("OnError");
+        Role("DownloadContainer", "ArasRxSoftBrush");
+        Role("UploadContainer", "ArasTxSoftBrush");
+        Role("Download", "ArasRxBrush", "ArasChartRxBrush");
+        Role("Upload", "ArasTxBrush", "ArasChartTxBrush");
+        Role("Scrim", "ArasWindowScrimBrush");
+        Role("Transparent", "ArasOrbBezelBrush", "ArasOrbSpecularBrush",
             "ArasGlassHighlightBrush", "ArasNavActiveBorderBrush", "ArasNavHoverBorderBrush",
             "ArasHeroCardBorderBrush", "ArasAmbientOrb1Brush", "ArasAmbientOrb2Brush",
             "ArasAmbientOrb3Brush", "ArasServerCardSelectSheenBrush");
+
+        // Install optional/new component roles in the same dictionary so menus and
+        // separately hosted native sheets see the same semantic palette.
+        foreach (var name in tonalRoles.Keys)
+            if (!resources.ContainsKey("M3" + name + "Brush")) Role(name);
+
+        resources["ArasServerCardPressedBgBrush"] = resources["M3PrimaryContainerHoverBrush"];
+        resources["ArasPointerLineBrush"] = resources["M3PrimaryBrush"];
+        resources["ToggleSwitchUncheckedBackground"] = resources["M3SurfaceContainerHighestBrush"];
+        resources["ToggleSwitchUncheckedPointeroverBackground"] = resources["M3OutlineVariantBrush"];
+        resources["ToggleSwitchUncheckedPressedBackground"] = resources["M3OutlineVariantBrush"];
+        resources["ToggleSwitchKnobFill"] = resources["M3OnSurfaceBrush"];
+        resources["M3TileRadius"] = new Avalonia.CornerRadius(18);
+        resources["M3PillRadius"] = new Avalonia.CornerRadius(36);
+        resources["M3FocusRingWidth"] = 2d;
+        resources["M3TrafficStrokeWidth"] = 2.8d;
+        resources["M3WindowHorizontalInset"] = 16d;
 
         // Native Semi controls in sheets and separately hosted popups read either Color
         // or Brush tokens depending on the component. Supply both from the same role.
